@@ -26,7 +26,7 @@ button.on{background:#14112B;color:#DDF2A0}
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',BG='#DDF2A0';
-const COL={body:'#FA5A84',stripe:'#F9AACB',rim:'#F95682',hi:'#FBA6C2',mouth:'#30101A',tooth:'#FBEBD2',foot:'#FEEED2'};
+const COL={body:'#FA5A84',stripe:'#FB88A8',rim:'#F95682',hi:'#FBA6C2',mouth:'#30101A',tooth:'#FBEBD2',foot:'#FEEED2'};
 let LWR=6;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
@@ -54,8 +54,9 @@ function drawStentor(o){
  bodyPath();g.fillStyle=COL.body;g.fill();
  g.save();bodyPath();g.clip();
  // полосы: дуги, как на эскизе — у левого края круто, к правому положе (обвивают ствол); идут вместе с изгибом
- {const spAt=y=>{for(let i=0;i<S.length-1;i++){const A=S[i],B=S[i+1];if(y<=A[1]&&y>=B[1]){const t=(A[1]-y)/(A[1]-B[1]);return[lerp(A[0],B[0],t),lerp(A[2],B[2],t)/2]}}const E=y>S[0][1]?S[0]:S[S.length-1];return[E[0],E[2]/2]};
-  const edge=(yk,d)=>{const P=[];const hk=spAt(yk)[1];for(let j=0;j<=12;j++){const u=-1.5+j*.25,y=yk-hk*(.8*u-.28*u*u)+d,[cx,hw]=spAt(y);P.push([cx+u*hw,y])}return P};
+ {const crv=(a,b,c2,d,t)=>.5*((2*b)+(-a+c2)*t+(2*a-5*b+4*c2-d)*t*t+(-a+3*b-3*c2+d)*t*t*t);
+  const spAt=y=>{const N=S.length;for(let i=0;i<N-1;i++){const A=S[i],B=S[i+1];if(y<=A[1]&&y>=B[1]){const t=(A[1]-y)/(A[1]-B[1]),P0=S[Math.max(0,i-1)],P3=S[Math.min(N-1,i+2)];return[crv(P0[0],A[0],B[0],P3[0],t),crv(P0[2],A[2],B[2],P3[2],t)/2]}}const E=y>S[0][1]?S[0]:S[N-1];return[E[0],E[2]/2]}; // плавная (кубическая) ось — полосы без изломов
+  const edge=(yk,d)=>{const P=[];const hk=spAt(yk)[1];for(let j=0;j<=24;j++){const u=-1.5+j*.125,y=yk-hk*(.8*u-.28*u*u)+d,[cx,hw]=spAt(y);P.push([cx+u*hw,y])}return P};
   for(let k=-1;k<6;k++){const yk=(-70-k*172)*o.sy,T=edge(yk,0),B=edge(yk,88*o.sy).reverse();
    g.beginPath();cr(T,false);g.lineTo(B[0][0],B[0][1]);crTo(B);g.closePath();g.fillStyle=COL.stripe;g.fill()}}
  g.restore();
