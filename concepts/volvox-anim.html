@@ -13,7 +13,7 @@ button.on{background:#14112B;color:#DDF2A0}
 </style></head><body><div class="wrap">
 <h1>Вольвокс «Матка»</h1>
 <p>Катится колесом: оболочка с пятнами и жгутиками вращается ровно под скорость, а глаза и дочки внутри остаются вертикально и плещутся по инерции. Рожает: дочка выдавливает стенку и выкатывается наружу голым шариком, без жгутиков; на её месте вырастает новая.</p>
-<canvas id="c" width="1200" height="560"></canvas>
+<canvas id="c" width="1200" height="650"></canvas>
 <div class="bar">
 <button data-a="auto" class="on">Авто</button>
 <button data-a="idle">Стоит</button>
@@ -28,7 +28,7 @@ const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',OL='#33501A',BG='#DDF2A0';
 const COL={body:'#D2F62E',spot:'#A7E138',hi:'#E2FC72',inner:'#4CCB5B',kid:'#D2F62E'};
 const R=384,FL=128,RC=R-4+FL-10;      // единицы эскиза
-const S=.36,GROUND=530;let LWR=6.4;   // масштаб, линия земли, ОДНА толщина линии на всё
+const S=.44,GROUND=610;let LWR=3;   // масштаб, линия земли; контур тонкий, реснички — толстые сужающиеся ленты
 const W=c.width;
 
 function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
@@ -54,7 +54,12 @@ function ftAt(u){for(let i=1;i<FT.length;i++)if(u<=FT[i][0]){const[a0,b0]=FT[i-1
 function flag(a,r0,len,amp,ph){if(len<4)return;
  const dx=Math.cos(a),dy=Math.sin(a),M=32,P=[[dx*r0,dy*r0]],k=(len-11)/128;
  for(const[U,V]of FT){const r=r0+11+U*k,o=(V*(1+.12*Math.sin(ph*.7))+4*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([dx*r-dy*o,dy*r+dx*o])} // кривая сама сглаживает точки профиля
- g.beginPath();cr(P,false);strokeNow()}
+ // ресничка — сплошная чёрная лента: у основания толще, к кончику тоньше, кончик круглый (как у Стентора)
+ const n=P.length,Lf=[],Rt=[],W0=5,W1=2.8;
+ for(let i=0;i<n;i++){const A=P[Math.max(0,i-1)],B=P[Math.min(n-1,i+1)];let nx=-(B[1]-A[1]),ny=B[0]-A[0];const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l;const w=W0+(W1-W0)*(i/(n-1));Lf.push([P[i][0]+nx*w,P[i][1]+ny*w]);Rt.push([P[i][0]-nx*w,P[i][1]-ny*w])}
+ const E=P[n-1],an=Math.atan2(Lf[n-1][1]-E[1],Lf[n-1][0]-E[0]);
+ g.beginPath();cr(Lf,false);g.arc(E[0],E[1],W1,an,an+Math.PI,false);Rt.reverse();g.lineTo(Rt[0][0],Rt[0][1]);crRest(Rt);g.closePath();g.fillStyle=INK;g.fill()}
+function crRest(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
 
 function rBody(f,o){if(!o.bulge)return R;let d=f-o.bulgeAng;d=Math.atan2(Math.sin(d),Math.cos(d));return R+o.bulge*Math.exp(-d*d/.16)}
 function bodyPath(o){const p=[];for(let k=0;k<48;k++){const f=k/48*TAU,r=rBody(f,o);p.push([Math.cos(f)*r,Math.sin(f)*r])}return p}
@@ -65,7 +70,7 @@ function kid(x,y,r,hl,rot){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.kid;
  crescent(x,y,r,-hl*r*.13,hl*r*.16,COL.hi);
  g.save();g.translate(x,y);g.rotate(rot||0);for(const[u,v,s]of KSPOT){g.beginPath();g.arc(u*r,v*r,s*r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
  g.restore();
- g.beginPath();g.arc(x,y,r,0,TAU);const lw0=LWR;LWR=lw0*.7;strokeNow();LWR=lw0; // на маленьком круге та же линия кажется толще — делаем тоньше
+ g.beginPath();g.arc(x,y,r,0,TAU);const lw0=LWR;LWR=lw0*.9;strokeNow();LWR=lw0; // на маленьком круге та же линия кажется толще — делаем тоньше
  dot(x-r*.37,y-r*.12,r*.115);dot(x+r*.37,y-r*.12,r*.115)}
 
 // o: th — поворот оболочки, ph — фаза волны, amp — размах, sl — плеск содержимого, bulge — выпячивание, kids — дочки
@@ -88,7 +93,7 @@ function drawVolvox(o){
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03){g.save();g.translate(k.x+(k.ox||0),k.y+(k.oy||0));g.rotate(k.a||0);kid(0,0,k.r*k.s,k.hl,o.th);g.restore()}g.restore();
  // лицо матери: глаза-овалы и рот полоской
  g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-211,29,31);dot(123,-211,29,31);
- g.beginPath();g.moveTo(-20,-186);g.lineTo(50,-186);strokeNow();g.restore();
+ g.beginPath();g.moveTo(-20,-186);g.lineTo(50,-186);{const l0=LWR;LWR=l0*1.8;strokeNow();LWR=l0}g.restore();
 }
 
 // ---------- состояние ----------
