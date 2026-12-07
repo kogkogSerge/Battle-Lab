@@ -73,8 +73,8 @@ function drawBody(o){
  rrect(PLATE[0][0],PLATE[0][1],PLATE[1][0],PLATE[1][1],30);g.fillStyle=COL.neck;g.fill();strokeNow();
  // голова с воротником наклоняются вокруг шеи
  const nk=[0,COLLAR[1][1]];g.save();g.translate(nk[0],nk[1]);g.rotate(o.lean);g.translate(-nk[0],-nk[1]);
- for(const s of SPIKES){g.beginPath();g.moveTo(...s[0]);g.lineTo(...s[1]);g.lineTo(...s[2]);g.closePath();g.fillStyle=INK;g.fill()}
- rrect(COLLAR[0][0],COLLAR[0][1],COLLAR[1][0],COLLAR[1][1],36);g.fillStyle=COL.neck;g.fill();strokeNow();
+ // голова на 12% крупнее и села глубже: низ уходит под воротник
+ g.save();g.translate(7,-590+34);g.scale(1.12,1.12);g.translate(-7,590);
  g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.fillStyle=COL.head;g.fill();
  g.save();g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.clip();
  for(const f of FACETS){g.beginPath();g.moveTo(...f[0]);for(const p of f)g.lineTo(...p);strokeNow(2.4,COL.facet)}
@@ -85,6 +85,10 @@ function drawBody(o){
  // игла
  {const b=NEEDLE.b,t=NEEDLE.tip,h=NEEDLE.h,dx=o.nd;g.beginPath();g.moveTo(b[0]+dx,b[1]-h);g.lineTo(t[0]+dx,t[1]);g.lineTo(b[0]+dx,b[1]+h);g.ellipse(b[0]+dx,b[1],14,h,0,Math.PI/2,Math.PI*1.5);g.closePath();g.fillStyle=COL.needle;g.fill();strokeNow();
 }
+ g.restore();
+ // воротник с шипами — поверх низа головы
+ for(const s of SPIKES){g.beginPath();g.moveTo(...s[0]);g.lineTo(...s[1]);g.lineTo(...s[2]);g.closePath();g.fillStyle=INK;g.fill()}
+ rrect(COLLAR[0][0],COLLAR[0][1],COLLAR[1][0],COLLAR[1][1],36);g.fillStyle=COL.neck;g.fill();strokeNow();
  g.restore()}
 
 // ---------- состояние ----------
