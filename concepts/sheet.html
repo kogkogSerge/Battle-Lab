@@ -1,0 +1,121 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Battle Lab — персонажи</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;700&display=swap">
+<style>html,body{margin:0;background:#DDF2A0}canvas{display:block;width:100%;height:auto}</style></head><body>
+<canvas id="c" width="2000" height="1060"></canvas>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+const INK='#14112B',MOUTH='#6B1535',BG='#DDF2A0',TAU=Math.PI*2;let LW=2.6;
+function shade(hex,k){const n=parseInt(hex.slice(1),16);const f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return'#'+((1<<24)|(f(n>>16)<<16)|(f(n>>8&255)<<8)|f(n&255)).toString(16).slice(1)}
+// плавная кривая через точки (Катмулл — Ром)
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function shape(path,fill,inner){g.beginPath();path();g.fillStyle=fill;g.fill();if(inner){g.save();g.beginPath();path();g.clip();inner();g.restore()}g.beginPath();path();g.lineWidth=LW;g.strokeStyle=INK;g.lineJoin='round';g.lineCap='round';g.stroke()}
+const blob=p=>()=>cr(p,true),circ=(x,y,r)=>()=>g.arc(x,y,r,0,TAU),ell=(x,y,rx,ry,a)=>()=>g.ellipse(x,y,rx,ry,a||0,0,TAU);
+function tone(path,col){g.beginPath();path();g.fillStyle=col;g.fill()}
+function line(p,w,col,closed){g.beginPath();cr(p,closed);g.lineWidth=w||LW;g.strokeStyle=col||INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function seg(x0,y0,x1,y1,w,col){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.lineWidth=w||LW;g.strokeStyle=col||INK;g.lineCap='round';g.stroke()}
+function eyes(x,y,gap,r){r=r||8.5;for(const s of[-1,1]){g.beginPath();g.arc(x+s*gap/2,y,r,0,TAU);g.fillStyle=INK;g.fill();g.beginPath();g.arc(x+s*gap/2-r*.32,y-r*.34,r*.3,0,TAU);g.fillStyle='#fff';g.fill()}}
+function glint(x,y,a,l){g.save();g.translate(x,y);g.rotate(a||-.5);g.beginPath();g.ellipse(0,0,l||13,5,0,0,TAU);g.fillStyle='#fff';g.fill();g.restore()}
+function shadow(x,w){g.beginPath();g.ellipse(x,4,w,9,0,0,TAU);g.fillStyle=INK;g.fill()}
+// рот: органичная фигура + мелкие неровные зубы по верхнему краю
+function maw(p,teeth){shape(blob(p),MOUTH);if(teeth){g.fillStyle='#fff';for(const[x,y,w,h,a]of teeth){g.save();g.translate(x,y);g.rotate(a||0);g.beginPath();g.moveTo(-w/2,0);g.lineTo(w/2,0);g.lineTo(0,h);g.closePath();g.fill();g.lineWidth=LW*.7;g.strokeStyle=INK;g.stroke();g.restore()}}}
+
+const CH=[
+['Амёба «Пожиратель»','перетекает, глотает целиком',()=>{const col='#4FC9BD',d=shade(col,.82);shadow(5,150);
+ const body=blob([[-150,0],[-158,-34],[-118,-58],[-128,-104],[-92,-128],[-62,-104],[-30,-150],[18,-166],[58,-140],[60,-104],[104,-96],[150,-112],[176,-96],[160,-70],[108,-58],[92,-30],[128,-14],[120,0],[40,4],[-60,4]]);
+ shape(body,col,()=>{tone(blob([[-96,-62],[-70,-86],[-34,-80],[-26,-52],[-56,-34],[-90,-40]]),d);tone(circ(40,-22,10),d);tone(circ(62,-34,5),d);tone(circ(24,-40,4),d)});
+ g.lineWidth=LW*.8;g.strokeStyle=d;for(const[x,y,r]of[[-104,-22,13],[-44,-116,10]]){g.beginPath();g.arc(x,y,r,0,TAU);g.stroke()}
+ glint(-112,-96,-.9,12);eyes(22,-118,34);
+ maw([[-12,-92],[20,-98],[58,-94],[72,-82],[60,-68],[26,-62],[-4,-70],[-18,-82]],[[2,-90,9,9,.1],[18,-94,8,11],[34,-95,9,8,-.05],[50,-92,8,10,-.1],[30,-65,8,-8],[12,-67,7,-7]])}],
+['Туфелька «Налётчик»','бегает на ресничках, как многоножка',()=>{const col='#4C8DF0',d=shade(col,.8);shadow(0,140);
+ const B=[[-138,-78],[-120,-112],[-70,-128],[-10,-134],[60,-150],[112,-146],[140,-118],[136,-88],[104,-74],[70,-80],[52,-62],[0,-52],[-70,-50],[-116,-56]];
+ // длинные реснички-ножки снизу
+ for(let i=0;i<7;i++){const x=-108+i*30,k=i%2;line([[x,-54],[x+(k?-12:10),-30],[x+(k?-16:16),0]],LW*1.6)}
+ // бахрома сверху
+ for(let i=0;i<13;i++){const t=i/12,x=-124+t*250,y=-110-Math.sin(t*3.1)*34-t*14;seg(x,y,x-5+t*10,y-13,LW)}
+ shape(blob(B),col,()=>{tone(blob([[-72,-100],[-30,-112],[10,-104],[8,-80],[-30,-70],[-70,-78]]),d);
+  g.strokeStyle=d;g.lineWidth=LW*1.2;for(const[x,y]of[[-104,-84],[44,-118]]){for(let k=0;k<6;k++){const a=k/6*TAU;g.beginPath();g.moveTo(x+Math.cos(a)*4,y+Math.sin(a)*4);g.lineTo(x+Math.cos(a)*13,y+Math.sin(a)*13);g.stroke()}g.beginPath();g.arc(x,y,4,0,TAU);g.stroke()}});
+ glint(-96,-108,-.5,11);eyes(108,-122,30);
+ // ротовая воронка сбоку под «носом»
+ maw([[58,-82],[84,-92],[112,-90],[120,-80],[100,-72],[78,-64],[60,-66]],[[72,-87,8,9,.15],[88,-91,7,9],[103,-90,7,8,-.1]])}],
+['Бактериофаг «Шприц»','прыгает, как паук, и колет',()=>{const col='#A66BE0',d=shade(col,.8);shadow(0,128);
+ // шесть длинных изломанных ног
+ for(const[kx,ky,fx]of[[-64,-158,-128],[-48,-132,-84],[-28,-108,-40],[28,-108,40],[48,-132,84],[64,-158,128]]){g.beginPath();g.moveTo(0,-74);g.lineTo(kx,ky);g.lineTo(fx,0);g.lineWidth=LW*1.5;g.strokeStyle=INK;g.lineJoin='round';g.lineCap='round';g.stroke()}
+ // игла
+ shape(()=>{g.moveTo(-5,-66);g.lineTo(5,-66);g.lineTo(0,-22);g.closePath()},'#B9BCC9');
+ // базальная пластинка с шипами
+ shape(()=>{g.moveTo(-24,-80);g.lineTo(24,-80);g.lineTo(30,-62);g.lineTo(18,-70);g.lineTo(10,-60);g.lineTo(0,-70);g.lineTo(-10,-60);g.lineTo(-18,-70);g.lineTo(-30,-62);g.closePath()},d);
+ // сократимый чехол
+ shape(()=>g.roundRect(-13,-142,26,64,5),col,()=>{g.fillStyle=d;for(let y=-134;y<-80;y+=14)g.fillRect(-14,y,28,6)});
+ shape(()=>g.roundRect(-26,-152,52,12,6),d);
+ // голова-капсид
+ const H=[[0,-286],[52,-262],[62,-204],[30,-156],[-30,-156],[-62,-204],[-52,-262]];
+ shape(()=>{H.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()},col,()=>{tone(()=>{g.moveTo(-62,-204);g.lineTo(-10,-196);g.lineTo(-30,-156);g.closePath()},d);tone(()=>{g.moveTo(-10,-196);g.lineTo(30,-156);g.lineTo(-30,-156);g.closePath()},shade(col,.9))});
+ g.lineWidth=LW*.7;g.strokeStyle=INK;g.beginPath();for(const[a,b]of[[[0,-286],[-10,-196]],[[-62,-204],[-10,-196]],[[-10,-196],[30,-156]],[[-10,-196],[-30,-156]],[[52,-262],[-10,-196]]]){g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();
+ glint(-28,-262,-.6,10);eyes(26,-222,30)}],
+['Вольвокс «Матка»','катится колесом, рожает дочерей',()=>{const col='#6CCB5F',d=shade(col,.82),R=104,cy=-108;shadow(0,104);
+ for(let i=0;i<22;i++){const a=i/22*TAU+.1;line([[Math.cos(a)*R,cy+Math.sin(a)*R],[Math.cos(a+.06)*(R+9),cy+Math.sin(a+.06)*(R+9)],[Math.cos(a+.2)*(R+17),cy+Math.sin(a+.2)*(R+17)]],LW)}
+ shape(circ(0,cy,R),col,()=>{for(let i=0;i<26;i++){const a=i/26*TAU;tone(circ(Math.cos(a)*(R-13),cy+Math.sin(a)*(R-13),4.5),d)}});
+ for(const[x,y,r]of[[-40,-64,27],[22,-52,23],[-62,-118,19],[50,-98,17]]){shape(circ(x,y,r),'#DDEB5A');g.fillStyle=INK;for(const s of[-1,1]){g.beginPath();g.arc(x+s*r*.3,y-r*.1,2.8,0,TAU);g.fill()}}
+ glint(-58,-178,-.7,13);eyes(14,-158,36);
+ shape(ell(16,-134,8,6.5),MOUTH)}],
+['Стентор «Воронка»','шагает на присоске, тянет в пасть',()=>{const col='#F27E6B',d=shade(col,.84);shadow(-10,96);
+ shape(ell(-30,-6,46,12),'#9B6BE0');
+ const T=[[-52,-10],[-48,-60],[-26,-116],[-24,-170],[-52,-214],[-26,-256],[44,-282],[112,-258],[122,-222],[76,-184],[46,-140],[30,-80],[-8,-10]];
+ shape(blob(T),col,()=>{g.strokeStyle=d;g.lineWidth=7;g.lineCap='round';for(const o of[-22,0,22]){g.beginPath();cr([[-30+o*.9,-14],[-8+o,-80],[10+o,-140],[10+o*1.3,-186]],false);g.stroke()}});
+ // венец ресничек по краю раструба
+ for(let i=0;i<12;i++){const a=Math.PI*(1.02+i/11*.96)-.33,x=44+Math.cos(a)*92,y=-238+Math.sin(a)*40;seg(x,y,x+Math.cos(a)*14,y+Math.sin(a)*15-4,LW)}
+ g.save();g.translate(44,-238);g.rotate(-.33);shape(ell(0,0,86,31),shade(col,1.08));shape(ell(0,2,70,22),MOUTH);
+ g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=LW*.7;for(let i=0;i<13;i++){const a=i/13*TAU,x=Math.cos(a)*68,y=2+Math.sin(a)*21,h=(i%3?12:17);const tx=-Math.sin(a)*5,ty=Math.cos(a)*1.6,k=1-h/40;g.beginPath();g.moveTo(x-tx,y-ty);g.lineTo(x+tx,y+ty);g.lineTo(x*k,2+(y-2)*k*.9);g.closePath();g.fill();g.stroke()}g.restore();
+ glint(-26,-196,-1.2,11);eyes(12,-150,30)}],
+['Радиолярия «Ёж»','скачет, как мяч, стреляет иглами',()=>{const col='#F6CF3D',d=shade(col,.84),R=74,cy=-128;shadow(0,86);
+ for(let i=0;i<8;i++){const a=i/8*TAU+TAU/16,L=i%2?52:64;shape(()=>{g.moveTo(Math.cos(a-.13)*R,cy+Math.sin(a-.13)*R);g.lineTo(Math.cos(a)*(R+L),cy+Math.sin(a)*(R+L));g.lineTo(Math.cos(a+.13)*R,cy+Math.sin(a+.13)*R);g.closePath()},'#FFF3B0')}
+ shape(circ(0,cy,R),col,()=>{for(const[x,y,r]of[[-40,-160,17],[-52,-118,14],[-28,-86,16],[10,-74,13],[-6,-178,12],[44,-92,12],[-10,-126,12]]){g.beginPath();for(let k=0;k<6;k++){const a=k/6*TAU+.3;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath();g.fillStyle=d;g.fill()}});
+ glint(-44,-184,-.7,10);eyes(28,-146,30);
+ line([[8,-120],[16,-112],[24,-121],[32,-112],[40,-121],[48,-113]],LW*1.6,MOUTH)}],
+['Слизевик «Сеть»','подтягивается на жилах',()=>{const col='#F6D84A',yk='#F2A32C',d=shade(col,.82);shadow(0,160);
+ // жилы-пальцы по дну
+ for(const[y0,x1,y1]of[[-22,168,-10],[-10,136,-3],[-32,112,-26]])shape(blob([[30,y0-8],[x1-34,y1-9],[x1-6,y1-11],[x1+6,y1],[x1-6,y1+10],[x1-34,y1+7],[30,y0+8]]),col);
+ // плоская лужа с волнистым краем
+ const B=[[-160,0],[-166,-16],[-140,-26],[-118,-18],[-96,-30],[-60,-26],[-20,-34],[20,-30],[48,-40],[70,-28],[66,-8],[50,2],[-60,4]];
+ shape(blob(B),col,()=>{g.strokeStyle=d;g.lineWidth=4.5;g.lineCap='round';for(const p of[[[-146,-10],[-110,-12],[-70,-8],[-20,-12],[40,-14]],[[-110,-12],[-100,-22]],[[-20,-12],[-8,-24]],[[30,-13],[44,-28]]]){g.beginPath();cr(p,false);g.stroke()}});
+ // бугор-«желток» с лицом
+ shape(()=>{g.moveTo(-104,-24);g.bezierCurveTo(-104,-96,-8,-104,-4,-28);g.bezierCurveTo(-30,-18,-80,-16,-104,-24);g.closePath()},yk,()=>{tone(circ(-84,-40,9),shade(yk,.85));tone(circ(-66,-30,5),shade(yk,.85))});
+ glint(-78,-76,-.6,10);eyes(-40,-62,40,8);
+ line([[-62,-40],[-46,-45],[-30,-44],[-18,-38]],LW*1.6,MOUTH)}],
+['Трипаносома «Бур»','ползёт волной, пробивает строй',()=>{const col='#EE6FA8',d=shade(col,.82);shadow(0,160);
+ const C=[[-150,-18],[-120,-22],[-90,-46],[-56,-60],[-22,-44],[10,-22],[44,-24],[76,-46],[104,-56]],W=20;
+ // хвост-жгутик
+ line([[-150,-18],[-172,-30],[-186,-20],[-200,-34]],LW);
+ const up=[],dn=[];for(let i=0;i<C.length;i++){const a=C[Math.max(0,i-1)],b=C[Math.min(C.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),w=W*(i===0?.5:1);up.push([C[i][0]+dy/l*w,C[i][1]-dx/l*w]);dn.unshift([C[i][0]-dy/l*w,C[i][1]+dx/l*w])}
+ const body=()=>{cr(up,false);g.lineTo(dn[0][0],dn[0][1]);const q=dn;for(let i=1;i<q.length;i++)g.lineTo(q[i][0],q[i][1]);g.closePath()};
+ const body2=()=>{g.moveTo(up[0][0],up[0][1]);cr(up,false);const q=dn;g.lineTo(q[0][0],q[0][1]);cr(q,false);g.closePath()};
+ shape(()=>{g.moveTo(up[0][0],up[0][1]);const p=up.concat(dn);cr(p,true)},col,()=>{g.strokeStyle=d;g.lineWidth=9;for(let i=1;i<C.length-2;i++){g.beginPath();g.moveTo(up[i][0],up[i][1]);g.lineTo(dn[C.length-1-i][0],dn[C.length-1-i][1]);g.stroke()}});
+ // сверло
+ const hx=112,hy=-58;g.save();g.translate(hx,hy);g.rotate(-.28);shape(()=>{g.moveTo(-4,-20);g.lineTo(62,0);g.lineTo(-4,20);g.closePath()},'#B9BCC9',()=>{g.strokeStyle=INK;g.lineWidth=LW*.8;for(const x of[12,28,44]){g.beginPath();g.moveTo(x-6,-24);g.lineTo(x+4,24);g.stroke()}});shape(()=>g.roundRect(-12,-23,10,46,4),d);g.restore();
+ glint(-60,-70,-.2,10);eyes(84,-64,0.01,0.01);
+ for(const[x,y]of[[78,-66],[94,-46]]){}
+ g.beginPath();g.arc(84,-62,8,0,TAU);g.fillStyle=INK;g.fill();g.beginPath();g.arc(81.5,-65,2.6,0,TAU);g.fillStyle='#fff';g.fill();
+ maw([[70,-44],[84,-46],[94,-40],[86,-32],[72,-34]],[[78,-44,6,6],[87,-43,5,5]])}],
+['Эвглена «Стрелок»','парит на жгутике, бьёт издалека',()=>{const col='#57C87A',d=shade(col,.8);shadow(0,84);
+ // жгутик-хлыст
+ line([[52,-232],[70,-262],[52,-286],[76,-304],[104,-296]],LW*1.2);
+ const B=[[58,-230],[84,-196],[80,-150],[40,-104],[-30,-64],[-74,-52],[-64,-84],[-40,-150],[-6,-206],[28,-234]];
+ shape(blob(B),col,()=>{for(const[x,y,rx,ry,a]of[[-22,-112,19,10,-.8],[14,-140,17,9,-.9],[-34,-82,14,8,-.5]])tone(ell(x,y,rx,ry,a),d)});
+ // красный глазок — её оружие
+ shape(circ(30,-208,14),'#E8384F');tone(circ(30,-208,6),'#8E1226');g.beginPath();g.arc(26,-212,3,0,TAU);g.fillStyle='#fff';g.fill();
+ glint(-22,-172,-1,10);eyes(42,-172,28,8);
+ maw([[30,-150],[46,-154],[62,-150],[56,-141],[38,-140]],[[40,-151,6,6],[52,-151,6,6]])}],
+['Диатомея «Щит»','ходит вразвалку, закрывает своих',()=>{const col='#A9D8F5',d=shade(col,.84);shadow(0,84);
+ line([[-22,-34],[-30,-14],[-40,0]],LW*3);line([[22,-34],[26,-14],[40,0]],LW*3);seg(-54,0,-36,0,LW*3);seg(30,0,50,0,LW*3);
+ g.save();g.translate(0,-140);g.rotate(.09);
+ shape(ell(0,0,74,112),col,()=>{g.strokeStyle='#fff';g.lineWidth=4;g.lineCap='round';for(let i=0;i<16;i++){const a=i/16*TAU+.2;g.beginPath();g.moveTo(Math.cos(a)*34,Math.sin(a)*58);g.lineTo(Math.cos(a)*60,Math.sin(a)*96);g.stroke()}tone(ell(0,0,30,50),d)});
+ g.lineWidth=LW;g.strokeStyle=INK;g.beginPath();g.ellipse(0,0,62,99,0,0,TAU);g.stroke();g.beginPath();g.ellipse(0,0,30,50,0,0,TAU);g.stroke();
+ glint(-40,-74,-1,11);eyes(0,-10,30,8);
+ maw([[-16,10],[0,6],[16,10],[12,18],[-12,18]],[[-8,9,6,6],[0,7,6,7],[8,9,6,6]]);g.restore()}]
+];
+function draw(){g.fillStyle=BG;g.fillRect(0,0,c.width,c.height);
+ CH.forEach((ch,i)=>{const cx=200+(i%5)*400,gy=400+Math.floor(i/5)*520;
+  g.save();g.translate(cx,gy);seg(-170,4,170,4,LW*.8);g.scale(1.05,1.05);LW=2.5;ch[2]();g.restore();
+  g.fillStyle=INK;g.textAlign='center';g.font='700 30px Onest,sans-serif';g.fillText(ch[0],cx,gy+58);g.font='400 22px Onest,sans-serif';g.fillText(ch[1],cx,gy+90)})}
+document.fonts.ready.then(draw);draw();
+</script></body></html>
