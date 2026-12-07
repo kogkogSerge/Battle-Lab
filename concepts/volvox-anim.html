@@ -75,7 +75,13 @@ function drawVolvox(o){
  g.save();g.beginPath();cr(bp,true);g.clip();
  crescent(0,0,R,42,52,COL.hi);crescent(0,0,R,-14,-40,COL.hi);
  g.save();g.rotate(o.th);for(const[x,y,r]of SPOTS){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
- g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);fillPath(INNER,COL.inner);g.restore();
+ g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);
+ // живот дышит: каждая точка контура плавно гуляет, при плеске вытягивается в сторону плеска
+ {const t=o.t||0,cx=0,cy=120,sx=(o.sl[0]||0)*.9;
+  const P=INNER.map(([x,y],i)=>{const dx=x-cx,dy=y-cy,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,
+   w=11*Math.sin(t*1.25+i*1.9)+7*Math.sin(t*2.05+i*.8)+ux*sx;return[x+ux*w,y+uy*w*.8]});
+  fillPath(P,COL.inner)}
+ g.restore();
  g.restore();
  g.beginPath();cr(bp,true);strokeNow();
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03){g.save();g.translate(k.x+(k.ox||0),k.y+(k.oy||0));g.rotate(k.a||0);kid(0,0,k.r*k.s,k.hl,o.th);g.restore()}g.restore();
@@ -142,7 +148,7 @@ function draw(){
  g.beginPath();g.ellipse(st.x,GROUND+10,R*.85*S*(1+sq),10,0,0,TAU);g.fillStyle=INK;g.fill();
  for(const mi of st.minis){g.beginPath();g.ellipse(mi.x,GROUND+4,mi.r*.85,5,0,0,TAU);g.fillStyle=INK;g.fill()}
  g.save();g.translate(st.x+shx,GROUND);g.scale(S*(1+sq),S*(1-sq));g.translate(0,-RC);
- drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?.6:1,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
+ drawVolvox({t:st.t,th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?.6:1,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
  g.restore();
  for(const mi of st.minis){g.save();g.translate(mi.x,mi.y);g.scale(S,S);kid(0,0,mi.r/S,mi.hl,mi.th);g.restore()}
 }
