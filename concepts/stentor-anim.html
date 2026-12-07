@@ -1,0 +1,146 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Стентор «Воронка» — анимация</title>
+<meta name="claude:search" content="Анимация игрового персонажа — розового полосатого стентора-воронки на кремовой присоске, с зубастой пастью и венцом ресничек. Кнопками включаются прыжки на присоске влево и вправо, укус, удар и ступенчатые 12 кадров в секунду или плавные 60. Плоская векторная графика на салатовом фоне, спрайт для автобаттлера.">
+<style>
+html,body{margin:0;background:#DDF2A0;font-family:system-ui,-apple-system,sans-serif;color:#14112B}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 2px}
+p{margin:0 0 10px;font-size:14px;opacity:.75;line-height:1.35}
+canvas{width:100%;height:auto;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:600 15px system-ui,sans-serif;border:2px solid #14112B;background:#fff;border-radius:999px;padding:9px 14px;color:#14112B;cursor:pointer}
+button.on{background:#14112B;color:#DDF2A0}
+</style></head><body><div class="wrap">
+<h1>Стентор «Воронка»</h1>
+<p>Ходит прыжками на присоске: приседает, отталкивается, летит и мягко приземляется — двигается только в воздухе, присоска не скользит. Ствол гнётся, воронка качается с запаздыванием, реснички всё время гонят волну. Кусает: раскрывает пасть, отклоняется и резко бросается вперёд, захлопывая зубы.</p>
+<canvas id="c" width="1200" height="620"></canvas>
+<div class="bar">
+<button data-a="auto" class="on">Авто</button>
+<button data-a="idle">Стоит</button>
+<button data-a="left">← Прыжки</button>
+<button data-a="right">Прыжки →</button>
+<button data-a="bite">Кусает</button>
+<button data-a="hit">Удар</button>
+<button data-a="step" class="on">12 кадров/с</button>
+</div></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#FA5A84',stripe:'#F9AACB',rim:'#F95682',hi:'#FBA6C2',mouth:'#30101A',tooth:'#FBEBD2',foot:'#FEEED2'};
+let LWR=6;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function crTo(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function dot(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+
+// ресничка — тот же профиль, что у Вольвокса (обведён по эскизу)
+const FT=[[0,0],[10,-4.4],[20,-5.9],[30,-4.9],[40,-1.6],[50,4],[60,10.1],[70,14.5],[80,16.4],[90,15.8],[100,12.7],[110,6.4],[120,-4.1],[128,-12.5]];
+function cil(bx,by,a,len,amp,ph){const dx=Math.cos(a),dy=Math.sin(a),k=len/128,P=[[bx-dx*8,by-dy*8]];
+ for(const[U,V]of FT){const r=U*k,o=(V*(1+.15*Math.sin(ph*.7))+5*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([bx+dx*r-dy*o,by+dy*r+dx*o])}
+ g.beginPath();cr(P,false);strokeNow()}
+
+// осевая линия ствола (снята с эскиза): x, y, ширина. Начало координат — земля под присоской
+const SP=[[-8,-100,262],[-8,-155,260],[-19,-255,240],[-60,-355,255],[-90,-455,280],[-85,-555,322],[-38,-655,384],[10,-738,430],[36,-830,360]];
+function spine(o){const n=SP.length,P=SP.map(([x,y,w],i)=>{const s=i/(n-1);return[x+o.bend*s*s+o.lean*s,y*o.sy,w*o.sw]});
+ return P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;return[p[0],p[1],p[2],-ty/l,tx/l]})}
+function onSpine(S,f,v){const i=Math.min(S.length-2,Math.floor(f)),t=f-i,A=S[i],B=S[i+1];const x=lerp(A[0],B[0],t),y=lerp(A[1],B[1],t),w=lerp(A[2],B[2],t),nx=lerp(A[3],B[3],t),ny=lerp(A[4],B[4],t);return[x+nx*v*w/2,y+ny*v*w/2,nx,ny,w]}
+
+function drawStentor(o){
+ const S=spine(o),n=S.length;
+ // ствол
+ const L=S.map(p=>[p[0]-p[3]*p[2]/2,p[1]-p[4]*p[2]/2]),Rr=S.map(p=>[p[0]+p[3]*p[2]/2,p[1]+p[4]*p[2]/2]).reverse();
+ const bodyPath=()=>{g.beginPath();g.moveTo(L[0][0],L[0][1]);crTo(L);g.lineTo(Rr[0][0],Rr[0][1]);crTo(Rr);g.closePath()};
+ bodyPath();g.fillStyle=COL.body;g.fill();
+ g.save();bodyPath();g.clip();
+ // полосы идут по стволу и гнутся вместе с ним
+ for(let k=-2;k<7;k++){const a=k*1.75,P1=[],P2=[];
+  for(let j=0;j<=8;j++){const v=-1.2+j*.3;P1.push(onSpine(S,clamp(a+1.1*v,0,n-1.001),v));P2.push(onSpine(S,clamp(a+.85+1.1*v,0,n-1.001),v))}
+  g.beginPath();cr(P1.map(p=>[p[0],p[1]]),false);P2.reverse();g.lineTo(P2[0][0],P2[0][1]);crTo(P2.map(p=>[p[0],p[1]]));g.closePath();g.fillStyle=COL.stripe;g.fill()}
+ g.restore();
+ g.beginPath();g.moveTo(L[0][0],L[0][1]);crTo(L);strokeNow();
+ g.beginPath();g.moveTo(Rr[0][0],Rr[0][1]);crTo(Rr);strokeNow();
+ // глаза — на стволе, держатся оси
+ {const e=onSpine(S,4.9,.1);dot(e[0]-72,e[1],33);dot(e[0]+72,e[1],33)}
+ // присоска
+ drawFoot(o);
+ // воронка
+ const top=S[n-1];
+ // воронка крепится к верху ствола и поворачивается вокруг этого места
+ g.save();g.translate(top[0],top[1]);g.rotate(clamp(o.bend*.0008+o.tilt,-.18,.18));g.translate(56,-52);drawFunnel(o);g.restore();
+}
+
+function drawFoot(o){const W=276*o.fw,H=125*o.fh;const h=x=>H*Math.sqrt(Math.max(0,1-(x/W)**2))*.96+6;
+ const xs=[-W,-207/276*W,-115/276*W,-1,112/276*W,203/276*W,W];
+ for(let i=0;i<6;i++){const xa=xs[i],xb=xs[i+1],ta=xa*.8,tb=xb*.8,m=(ta+tb)/2;
+  g.beginPath();g.moveTo(xa,0);g.lineTo(xb,0);g.quadraticCurveTo(xb*.95,-h(xb)*.6,tb,-h(tb));g.quadraticCurveTo(m,-h(m)-26,ta,-h(ta));g.quadraticCurveTo(xa*.95,-h(xa)*.6,xa,0);g.closePath();
+  g.fillStyle=COL.foot;g.fill();strokeNow(LWR*.8)}}
+
+function drawFunnel(o){const RX=373,RY=155+(o.open-1)*60,IX=316,IY=Math.max(8,105*o.open);
+ // реснички по краю, кроме передней нижней части
+ for(let i=0;i<36;i++){const th=i/36*TAU;if(Math.sin(th)>.62&&Math.abs(Math.cos(th))<.62)continue;
+  const x=Math.cos(th)*RX,y=Math.sin(th)*RY,nx=Math.cos(th)/RX,ny=Math.sin(th)/RY;cil(x,y,Math.atan2(ny,nx),104,o.amp,o.ph+i*1.3)}
+ g.beginPath();g.ellipse(0,0,RX,RY,0,0,TAU);g.fillStyle=COL.rim;g.fill();
+ g.save();g.beginPath();g.ellipse(0,0,RX,RY,0,0,TAU);g.clip();g.beginPath();g.ellipse(-8,-4,RX-22,RY-18,0,Math.PI*1.06,Math.PI*1.32);g.lineWidth=20;g.strokeStyle=COL.hi;g.lineCap='round';g.stroke();g.restore();
+ g.beginPath();g.ellipse(0,0,RX,RY,0,0,TAU);strokeNow();
+ // пасть
+ g.save();g.beginPath();g.ellipse(2,2,IX,IY,0,0,TAU);g.fillStyle=COL.mouth;g.fill();g.clip();
+ g.fillStyle=COL.tooth;
+ const tooth=(t,top)=>{const x=t*IX,e=Math.sqrt(1-t*t),by=2+(top?-1:1)*e*IY,h=72*(1-.45*t*t)*Math.min(1,o.open*1.3),w=30*(1-.3*t*t);g.beginPath();g.moveTo(x-w,by+(top?-6:6));g.lineTo(x+w,by+(top?-6:6));g.lineTo(x,by+(top?h:-h));g.closePath();g.fill()};
+ for(const t of[-.86,-.6,-.3,0,.3,.6,.86])tooth(t,true);
+ for(const t of[-.88,-.64,-.38,-.12,.14,.4,.65,.88])tooth(t,false);
+ g.restore();
+ g.beginPath();g.ellipse(2,2,IX,IY,0,0,TAU);strokeNow();
+}
+
+// ---------- состояние ----------
+const W=c.width,GROUND=580,SC=.44;
+const st={x:330,t:0,ph:0,mode:'idle',dir:1,hop:-1,hops:0,bite:-1,bend:0,bv:0,tilt:0,tv:0,sy:1,syv:0,air:0,shake:0};
+let auto=true,stepped=true,si=0,stT=0;
+const SCRIPT=[['idle',1.4],['right',3.0],['idle',1.0],['bite',1.6],['left',3.0],['idle',.8],['hit',1.2],['bite',1.6]];
+function act(a){if(a==='bite'){st.bite=0;st.mode='idle';return}
+ if(a==='hit'){st.syv-=3;st.bv+=(Math.random()<.5?-1:1)*900;st.shake=.28;st.mode='idle';return}
+ st.mode=a;if(a==='left'||a==='right')st.dir=a==='right'?1:-1}
+function update(dt){st.t+=dt;
+ if(auto){stT+=dt;if(stT>=SCRIPT[si][1]){stT=0;si=(si+1)%SCRIPT.length;act(SCRIPT[si][0])}}
+ let bendT=22*Math.sin(st.t*1.3),syT=1+.015*Math.sin(st.t*2.1),open=1+.05*Math.sin(st.t*1.9),amp=1,phs=4;
+ // прыжки на присоске: присел — оттолкнулся — летит — приземлился (двигается только в воздухе)
+ const walking=st.mode==='left'||st.mode==='right';
+ if(st.hop<0&&walking){if((st.dir>0&&st.x>W-230)||(st.dir<0&&st.x<230))st.mode='idle';else st.hop=0}
+ st.air=0;
+ if(st.hop>=0){st.hop+=dt;const h=st.hop;
+  if(h<.22){syT=1-.12*ease(h/.22);bendT=-st.dir*40}
+  else if(h<.6){const k=(h-.22)/.38;st.air=Math.sin(k*Math.PI)*70;st.x+=st.dir*190*dt/.38*.38/.38*0+st.dir*240*dt;syT=1.07;bendT=st.dir*90}
+  else if(h<.8){syT=1-.08*Math.sin((h-.6)/.2*Math.PI);bendT=st.dir*30}
+  else st.hop=-1;amp=.7;phs=7}
+ // укус: раскрыл пасть и отклонился — бросок вперёд и захлоп
+ if(st.bite>=0){st.bite+=dt;const b=st.bite,d=st.dir;
+  if(b<.4){const k=ease(b/.4);open=1+.4*k;bendT=-d*80*k;syT=1+.04*k;amp=1.4;phs=10}
+  else if(b<.55){const k=ease((b-.4)/.15);open=lerp(1.4,.15,k);bendT=lerp(-80,140,k)*d;syT=1.06;phs=12}
+  else if(b<1.2){const k=ease((b-.55)/.65);open=lerp(.15,1,k);bendT=lerp(140,0,k)*d}
+  else st.bite=-1}
+ st.open=open;st.amp=amp;
+ st.bv+=(-90*(st.bend-bendT)-9*st.bv)*dt;st.bend+=st.bv*dt;
+ const tiltT=clamp(-st.bv*.0005,-.2,.2);st.tv+=(-60*(st.tilt-tiltT)-6*st.tv)*dt;st.tilt+=st.tv*dt;   // воронка качается с запаздыванием
+ st.syv+=(-150*(st.sy-syT)-12*st.syv)*dt;st.sy+=st.syv*dt;
+ st.ph+=dt*phs;if(st.shake>0)st.shake-=dt;
+}
+function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
+ g.beginPath();g.moveTo(0,GROUND);g.lineTo(W,GROUND);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke();
+ const sh=1-st.air/160;g.beginPath();g.ellipse(st.x,GROUND+8,315*SC*sh,10*sh,0,0,TAU);g.fillStyle=INK;g.fill();
+ const shx=st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0;
+ g.save();g.translate(st.x+shx,GROUND-st.air);g.scale(SC,SC);
+ drawStentor({bend:st.bend,lean:0,sy:st.sy,sw:1/Math.sqrt(st.sy),fw:1+(1-st.sy)*1.2,fh:st.sy,tilt:st.tilt,open:st.open,amp:st.amp,ph:st.ph,t:st.t});
+ g.restore()}
+let last=performance.now(),acc=0,lastStep=-1;
+function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
+ const s=Math.floor(st.t*12);if(!stepped||s!==lastStep){lastStep=s;draw()}requestAnimationFrame(loop)}
+act(SCRIPT[0][0]);update(1/60);draw();requestAnimationFrame(loop);
+window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
+window.__big=(o)=>{c.width=1254;c.height=1254;g.fillStyle='#fff';g.fillRect(0,0,1254,1254);g.beginPath();g.moveTo(0,1155);g.lineTo(1254,1155);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
+ g.beginPath();g.ellipse(550,1180,315,22,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(550,1155);drawStentor(Object.assign({bend:0,lean:0,sy:1,sw:1,fw:1,fh:1,tilt:0,open:1,amp:0,ph:0,t:0},o||{}));g.restore();return c.toDataURL()};
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+ if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
+ if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}
+ auto=false;document.querySelector('[data-a=auto]').classList.remove('on');act(a)});
+</script></body></html>
