@@ -76,10 +76,10 @@ function drawVolvox(o){
  crescent(0,0,R,42,52,COL.hi);crescent(0,0,R,-14,-40,COL.hi);
  g.save();g.rotate(o.th);for(const[x,y,r]of SPOTS){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);
- // живот дышит: каждая точка контура плавно гуляет, при плеске вытягивается в сторону плеска
- {const t=o.t||0,cx=0,cy=120,sx=(o.sl[0]||0)*.9;
-  const P=INNER.map(([x,y],i)=>{const dx=x-cx,dy=y-cy,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,
-   w=11*Math.sin(t*1.25+i*1.9)+7*Math.sin(t*2.05+i*.8)+ux*sx;return[x+ux*w,y+uy*w*.8]});
+ // живот как мягкое желе: весь контур деформируется одной плавной волной (сжатие-растяжение + 2-я и 3-я гармоники)
+ {const t=o.t||0,cy=110,sl=(o.sl[0]||0),e=.04*Math.sin(t*1.6)+clamp(Math.abs(sl)*.002,0,.08);
+  const P=INNER.map(([x,y])=>{const dx=x,dy=y-cy,f=Math.atan2(dy,dx),m=1+.03*Math.sin(2*f+t*1.1)+.02*Math.sin(3*f-t*1.45+1);
+   return[dx*m*(1+e)+sl*.35+dy*sl*.0006,cy+dy*m*(1-e*.8)]});
   fillPath(P,COL.inner)}
  g.restore();
  g.restore();
