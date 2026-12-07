@@ -26,7 +26,7 @@ button.on{background:#14112B;color:#DDF2A0}
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',OL='#33501A',BG='#DDF2A0';
-const COL={body:'#D2F62E',spot:'#A7E138',hi:'#E2FC72',inner:'#2DB949',kid:'#D2F62E'};
+const COL={body:'#D2F62E',spot:'#A7E138',hi:'#E2FC72',inner:'#4CCB5B',kid:'#D2F62E'};
 const R=384,FL=128,RC=R-4+FL-10;      // единицы эскиза
 const S=.36,GROUND=530;let LWR=6.4;   // масштаб, линия земли, ОДНА толщина линии на всё
 const W=c.width;
@@ -41,7 +41,8 @@ function crescent(x,y,r,ox,oy,col){g.beginPath();g.arc(x,y,r,0,TAU);g.arc(x+ox,y
 
 const SPOTS=[[82,-335,14],[215,-163,18],[-283,-105,31],[287,-17,13],[-200,-250,10],[250,240,12]];
 const ZS=.96,KS=.9,KR=.76,ZC=[0,110],zt=([x,y],k)=>[ZC[0]+(x-ZC[0])*(k||ZS),ZC[1]+(y-ZC[1])*(k||ZS)];
-const INNER=[[-292,170],[-255,45],[-160,-70],[-45,-150],[75,-140],[160,-45],[262,55],[288,185],[215,295],[55,338],[-120,326],[-250,272]].map(p=>zt(p));
+// желудок: круглое «яйцо», чуть уже сверху
+const INNER=Array.from({length:14},(_,i)=>{const f=i/14*TAU,sy=Math.sin(f),k=1-.08*(1-sy);return[-6+Math.cos(f)*270*k,100+sy*214]});
 // дочки: x, y, r, куда смотрит блик
 const KID0=[[-38,-15,112,1],[-147,177,113,-1],[122,168,117,1]].map(([x,y,r,h])=>[...zt([x,y],KS),r*KR,h]);
 const KSPOT=[[.29,-.64,.12],[-.6,.33,.08],[-.12,.61,.14],[.5,.3,.1]];
@@ -77,7 +78,7 @@ function drawVolvox(o){
  g.save();g.rotate(o.th);for(const[x,y,r]of SPOTS){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);
  // живот как мягкое желе: весь контур деформируется одной плавной волной (сжатие-растяжение + 2-я и 3-я гармоники)
- {const t=o.t||0,cy=110,sl=(o.sl[0]||0),e=.04*Math.sin(t*1.6)+clamp(Math.abs(sl)*.002,0,.08);
+ {const t=o.t||0,cy=100,sl=(o.sl[0]||0),e=.04*Math.sin(t*1.6)+clamp(Math.abs(sl)*.002,0,.08);
   const P=INNER.map(([x,y])=>{const dx=x,dy=y-cy,f=Math.atan2(dy,dx),m=1+.03*Math.sin(2*f+t*1.1)+.02*Math.sin(3*f-t*1.45+1);
    return[dx*m*(1+e)+sl*.35+dy*sl*.0006,cy+dy*m*(1-e*.8)]});
   fillPath(P,COL.inner)}
