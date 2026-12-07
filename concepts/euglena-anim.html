@@ -1,0 +1,119 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Эвглена «Стрелок» — анимация</title>
+<meta name="claude:search" content="Анимация игрового персонажа — салатовой эвглены-капли с красным глазком, зелёными хлоропластами и длинным жгутиком. Кнопками включаются полёт влево и вправо, выстрел из глазка, лечение на свету, удар и ступенчатые 12 кадров в секунду или плавные 60. Плоская векторная графика на салатовом фоне, спрайт для автобаттлера.">
+<style>
+html,body{margin:0;background:#DDF2A0;font-family:system-ui,-apple-system,sans-serif;color:#14112B}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 2px}
+p{margin:0 0 10px;font-size:14px;opacity:.75;line-height:1.35}
+canvas{width:100%;height:auto;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:600 15px system-ui,sans-serif;border:2px solid #14112B;background:#fff;border-radius:999px;padding:9px 14px;color:#14112B;cursor:pointer}
+button.on{background:#14112B;color:#DDF2A0}
+</style></head><body><div class="wrap">
+<h1>Эвглена «Стрелок»</h1>
+<p>Парит над землёй: покачивается, жгутик всё время гонит волну. Летит, наклоняясь вперёд, жгутик бьёт чаще. Стреляет: красный глазок набухает и вспыхивает, тело отдаёт назад, луч летит вперёд. Лечится: греется на свету — сверху падают лучи, хлоропласты светлеют.</p>
+<canvas id="c" width="1200" height="660"></canvas>
+<div class="bar">
+<button data-a="auto" class="on">Авто</button>
+<button data-a="idle">Парит</button>
+<button data-a="left">← Летит</button>
+<button data-a="right">Летит →</button>
+<button data-a="shoot">Выстрел</button>
+<button data-a="heal">Лечится</button>
+<button data-a="hit">Удар</button>
+<button data-a="step" class="on">12 кадров/с</button>
+</div></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#D6F45A',chl:'#55A010',spot:'#F41616',spotHi:'#FF7A6A',light:'#FFFBD0'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function crTo(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function dot(x,y,r,col){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col||INK;g.fill()}
+
+// обведено по эскизу; начало координат — земля под телом
+const BODY=[[39,-1152],[-5,-1152],[1,-1133],[5,-1111],[6,-1093],[3,-1090],[-10,-1104],[-32,-1120],[-62,-1133],[-82,-1136],[-103,-1136],[-116,-1134],[-123,-1131],[-101,-1125],[-87,-1118],[-69,-1106],[-54,-1092],[-42,-1077],[-29,-1056],[-20,-1035],[-23,-1030],[-41,-1048],[-59,-1059],[-68,-1063],[-83,-1066],[-101,-1067],[-129,-1061],[-152,-1049],[-169,-1033],[-178,-1018],[-164,-1027],[-146,-1034],[-131,-1037],[-107,-1036],[-86,-1029],[-71,-1019],[-59,-1005],[-54,-993],[-54,-981],[-59,-970],[-103,-923],[-122,-897],[-139,-869],[-161,-823],[-171,-795],[-170,-794],[-172,-792],[-171,-791],[-180,-763],[-188,-719],[-188,-590],[-175,-513],[-173,-510],[-164,-469],[-161,-463],[-161,-458],[-147,-416],[-148,-415],[-144,-407],[-145,-406],[-128,-363],[-129,-362],[-114,-328],[-115,-327],[-59,-207],[-60,-206],[-56,-200],[-43,-169],[-44,-168],[-41,-164],[-42,-163],[-39,-159],[-40,-158],[-34,-146],[-35,-145],[-30,-135],[-18,-99],[-3,-39],[16,-110],[34,-160],[121,-353],[120,-354],[146,-420],[145,-421],[164,-479],[163,-480],[171,-507],[171,-513],[175,-524],[184,-578],[186,-582],[185,-584],[190,-610],[189,-613],[194,-654],[194,-709],[190,-744],[183,-778],[184,-780],[182,-783],[183,-785],[168,-834],[149,-878],[133,-905],[103,-945],[77,-971],[70,-985],[69,-998],[71,-1008],[86,-1044],[94,-1086],[93,-1104],[85,-1133],[80,-1143],[74,-1150],[74,-1137],[70,-1115],[58,-1083],[50,-1070],[47,-1073],[49,-1105],[47,-1113],[48,-1116]];
+const FLAG=[[17,-1150,44],[12,-1172,40],[-7,-1200,39.4],[-32,-1231,36.8],[-63,-1258,32.8],[-94,-1276,31.3],[-125,-1289,29.7],[-156,-1298,27.9],[-187,-1303,26.0],[-218,-1303,24.0],[-249,-1300,20.4],[-279,-1294,18.1],[-310,-1283,17.1],[-341,-1267,17.1],[-372,-1245,17.0],[-401,-1217,15.6],[-423,-1186,15.2],[-437,-1155,15.2],[-445,-1124,16.0],[-446,-1093,14.6],[-439,-1062,13.4],[-424,-1032,11.7],[-400,-1001,11.7],[-371,-971,11.3],[-343,-940,10.0],[-326,-909,10.0],[-317,-878,8.9],[-316,-847,10.0],[-325,-816,7.2],[-348,-785,5.7],[-379,-770,2.0]];
+const CHL=[[[-135,-740],[-146,-732],[-153,-721],[-158,-710],[-162,-699],[-165,-688],[-166,-677],[-167,-666],[-167,-655],[-167,-644],[-166,-633],[-163,-622],[-159,-611],[-151,-613],[-146,-624],[-139,-635],[-133,-646],[-127,-657],[-123,-668],[-120,-679],[-117,-690],[-116,-701],[-117,-712],[-119,-723],[-124,-734],[-134,-740]],[[153,-726],[143,-714],[137,-701],[132,-688],[126,-675],[123,-662],[121,-649],[122,-636],[126,-623],[133,-610],[141,-597],[145,-584],[151,-573],[159,-584],[164,-597],[167,-610],[169,-623],[171,-636],[172,-649],[172,-662],[172,-675],[171,-688],[169,-701],[166,-714],[158,-726]],[[-71,-662],[-95,-649],[-116,-625],[-129,-601],[-138,-577],[-143,-553],[-145,-529],[-144,-505],[-140,-481],[-135,-457],[-127,-433],[-116,-409],[-101,-385],[-85,-397],[-82,-421],[-75,-445],[-64,-469],[-52,-493],[-42,-517],[-34,-541],[-29,-565],[-27,-589],[-28,-613],[-34,-637],[-51,-659]],[[72,-625],[51,-609],[41,-587],[36,-565],[35,-543],[39,-521],[45,-499],[54,-477],[59,-455],[59,-433],[55,-411],[55,-389],[72,-378],[93,-396],[106,-418],[116,-440],[123,-462],[128,-484],[131,-506],[132,-528],[130,-550],[124,-572],[115,-594],[99,-616],[77,-625]],[[-29,-449],[-48,-433],[-58,-412],[-64,-391],[-66,-370],[-67,-349],[-65,-328],[-61,-307],[-55,-286],[-48,-265],[-40,-244],[-30,-223],[-16,-203],[3,-211],[10,-232],[15,-253],[19,-274],[22,-295],[24,-316],[24,-337],[23,-358],[20,-379],[14,-400],[5,-421],[-9,-441]],[[74,-339],[64,-332],[56,-322],[50,-312],[45,-302],[41,-292],[38,-282],[36,-272],[34,-262],[33,-252],[33,-242],[33,-232],[37,-224],[44,-234],[50,-244],[56,-254],[61,-264],[66,-274],[71,-284],[75,-294],[79,-304],[81,-314],[83,-324],[83,-334]]];
+const SPOT=[15,-891,58.5],EYES=[[-71,-801,34.7],[100,-801,34.8]],CX=10,CY=-800;
+
+// жгутик: лента по снятой с эскиза осевой; по нему бежит волна, основание неподвижно
+function flagellum(o){const n=FLAG.length,P=[];let acc=0;
+ for(let i=0;i<n;i++){const[x,y,w]=FLAG[i];const s=i/(n-1);
+  const a=FLAG[Math.max(0,i-1)],b=FLAG[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;
+  const off=o.amp*Math.sin(s*7-o.ph)*s*s*60;P.push([x-ty*off,y+tx*off,Math.max(3,w)])}
+ const L=[],R=[];for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;const w=P[i][2]/2;L.push([P[i][0]-ty*w,P[i][1]+tx*w]);R.push([P[i][0]+ty*w,P[i][1]-tx*w])}
+ const E=P[n-1];R.reverse();
+ const outline=()=>{g.beginPath();cr(L,false);g.lineTo(E[0],E[1]);g.lineTo(R[0][0],R[0][1]);crTo(R)};
+ outline();g.closePath();g.fillStyle=COL.body;g.fill();outline();strokeNow()} // основание без контура — жгутик вырастает из тела без шва
+
+function drawEug(o){const t=o.t||0;
+ flagellum(o);
+ g.beginPath();cr(BODY,true);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();cr(BODY,true);g.clip();
+ if(o.glow>0){g.globalAlpha=o.glow*.5;g.fillStyle=COL.light;g.fillRect(-500,-1400,1000,1400);g.globalAlpha=1}
+ CHL.forEach((p,i)=>{const cx=p.reduce((a,q)=>a+q[0],0)/p.length,cy=p.reduce((a,q)=>a+q[1],0)/p.length,k=1+.04*Math.sin(t*1.6+i*1.3)+o.glow*.06*Math.sin(t*8+i);
+  g.beginPath();cr(p.map(([x,y])=>[cx+(x-cx)*k+3*Math.sin(t*.9+i*2),cy+(y-cy)*k+3*Math.cos(t*.8+i)]),true);g.fillStyle=o.glow>0?mix(COL.chl,'#8FD43A',o.glow):COL.chl;g.fill()});
+ g.restore();
+ // контур тела без верхнего среза, где из него растёт жгутик
+ g.beginPath();cr([...BODY.slice(1),BODY[0]],false);strokeNow();
+ // красный глазок — оружие
+ {const r=SPOT[2]*o.spot;dot(SPOT[0],SPOT[1],r,COL.spot);if(o.charge>0){dot(SPOT[0],SPOT[1],r*.55*o.charge,COL.spotHi);g.beginPath();g.arc(SPOT[0],SPOT[1],r+14*o.charge,0,TAU);g.lineWidth=6;g.strokeStyle=COL.spot;g.globalAlpha=.5*o.charge;g.stroke();g.globalAlpha=1}}
+ for(const[x,y,r]of EYES)dot(x,y,r)}
+function mix(a,b,k){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=(s)=>Math.round(((A>>s)&255)*(1-k)+((B>>s)&255)*k);return'rgb('+f(16)+','+f(8)+','+f(0)+')'}
+
+// ---------- состояние ----------
+const W=c.width,GROUND=630,SC=.42;
+const st={t:0,x:420,dir:1,mode:'idle',vx:0,rot:0,rv:0,bob:0,ph:0,spot:1,charge:0,shoot:-1,heal:-1,glow:0,shake:0,flip:1,bolts:[],sparks:[]};
+let auto=true,stepped=true,si=0,stT=0;
+const SCRIPT=[['idle',1.4],['right',2.4],['shoot',1.3],['heal',2.2],['left',2.4],['hit',1.0],['shoot',1.3],['idle',.6]];
+function act(a){st.shoot=st.heal=-1;
+ if(a==='shoot'){st.shoot=0;st.fired=false;st.mode='idle';st.dir=st.x>W/2?-1:1;return}
+ if(a==='heal'){st.heal=0;st.mode='idle';return}
+ if(a==='hit'){st.rv+=(Math.random()<.5?-1:1)*3;st.shake=.28;st.mode='idle';return}
+ st.mode=a;if(a==='left'||a==='right')st.dir=a==='right'?1:-1}
+function update(dt){st.t+=dt;
+ if(auto){stT+=dt;if(stT>=SCRIPT[si][1]){stT=0;si=(si+1)%SCRIPT.length;act(SCRIPT[si][0])}}
+ let vxT=0,rotT=.04*Math.sin(st.t*1.1),phs=4,spotT=1,charge=0;
+ if(st.mode==='left'||st.mode==='right'){if((st.dir>0&&st.x>W-230)||(st.dir<0&&st.x<230))st.mode='idle';else{vxT=st.dir*230;rotT=st.dir*.16;phs=10}}
+ st.vx=lerp(st.vx,vxT,Math.min(1,dt*3));st.x+=st.vx*dt;
+ // выстрел: глазок набухает — вспышка, отдача назад, луч вперёд
+ if(st.shoot>=0){st.shoot+=dt;const s=st.shoot;
+  if(s<.4){charge=ease(s/.4);spotT=1+.35*charge;rotT=-st.dir*.08*charge}
+  else if(!st.fired){st.fired=true;st.rv-=st.dir*2.2;st.x-=st.dir*30;
+   const sx=st.x+(SPOT[0]*st.dir)*SC,sy=GROUND-(-SPOT[1]+st.bob)*SC;st.bolts.push({x:sx,y:sy,vx:st.dir*900,life:1.4})}
+  else{spotT=.55+.45*ease((s-.4)/.6);if(s>1.1)st.shoot=-1}}
+ // лечение: свет сверху, хлоропласты светлеют, вверх летят искры
+ if(st.heal>=0){st.heal+=dt;const h=st.heal;st.glow=h<.4?ease(h/.4):h<1.7?1:1-ease((h-1.7)/.4);phs=2;
+  if(Math.random()<dt*10)st.sparks.push({x:st.x+(Math.random()-.5)*120,y:GROUND-200-Math.random()*200,t:0});if(h>2.1){st.heal=-1;st.glow=0}}
+ st.charge=lerp(st.charge,charge,Math.min(1,dt*20));st.spot=lerp(st.spot,spotT,Math.min(1,dt*14));
+ st.rv+=(-40*(st.rot-rotT)-6*st.rv)*dt;st.rot+=st.rv*dt;
+ st.bob=20*Math.sin(st.t*1.7);st.ph+=dt*phs;
+ for(const b of st.bolts){b.x+=b.vx*dt;b.life-=dt}st.bolts=st.bolts.filter(b=>b.life>0&&b.x>-100&&b.x<W+100);
+ for(const s of st.sparks)s.t+=dt;st.sparks=st.sparks.filter(s=>s.t<1);
+ st.flip=lerp(st.flip,st.dir,Math.min(1,dt*14));if(st.shake>0)st.shake-=dt}
+function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
+ if(st.glow>0){g.save();g.globalAlpha=st.glow*.35;g.fillStyle=COL.light;g.beginPath();g.moveTo(st.x-60,0);g.lineTo(st.x+60,0);g.lineTo(st.x+190,GROUND);g.lineTo(st.x-190,GROUND);g.closePath();g.fill();g.restore()}
+ g.beginPath();g.moveTo(0,GROUND);g.lineTo(W,GROUND);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke();
+ const sh=1-st.bob/120;g.beginPath();g.ellipse(st.x,GROUND+12,240*SC*sh,11*sh,0,0,TAU);g.fillStyle=INK;g.fill();
+ for(const s of st.sparks){const y=s.y-s.t*90;g.save();g.globalAlpha=1-s.t;g.translate(s.x,y);g.fillStyle='#7FC43A';g.fillRect(-7,-2,14,4);g.fillRect(-2,-7,4,14);g.restore()}
+ const shx=st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0;
+ g.save();g.translate(st.x+shx,GROUND-st.bob*SC);g.scale(SC*st.flip,SC);g.translate(CX,CY);g.rotate(st.rot*st.flip);g.translate(-CX,-CY);
+ drawEug({t:st.t,amp:st.mode==='idle'?.6:1,ph:st.ph,spot:st.spot,charge:st.charge,glow:st.glow});g.restore();
+ for(const b of st.bolts){g.save();g.translate(b.x,b.y);g.beginPath();g.ellipse(-Math.sign(b.vx)*34,0,52,13,0,0,TAU);g.fillStyle='rgba(244,22,22,.35)';g.fill();dot(0,0,19,COL.spot);dot(0,0,9,COL.spotHi);g.restore()}}
+let last=performance.now(),acc=0,lastStep=-1;
+function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
+ const s=Math.floor(st.t*12);if(!stepped||s!==lastStep){lastStep=s;draw()}requestAnimationFrame(loop)}
+act(SCRIPT[0][0]);draw();requestAnimationFrame(loop);
+window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
+window.__big=()=>{c.width=1024;c.height=1536;g.fillStyle='#fff';g.fillRect(0,0,1024,1536);g.beginPath();g.moveTo(0,1380);g.lineTo(1024,1380);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
+ g.beginPath();g.ellipse(542,1416,243,22,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(560,1380);drawEug({t:0,amp:0,ph:0,spot:1,charge:0,glow:0});g.restore();return c.toDataURL()};
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+ if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
+ if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}
+ auto=false;document.querySelector('[data-a=auto]').classList.remove('on');act(a)});
+</script></body></html>
