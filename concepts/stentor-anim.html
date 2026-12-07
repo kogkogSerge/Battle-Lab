@@ -68,7 +68,7 @@ function drawStentor(o){
  // воронка
  const top=S[n-1];
  // воронка крепится к верху ствола и поворачивается вокруг этого места
- g.save();g.translate(top[0],top[1]);g.rotate(clamp(o.bend*.0008+o.tilt,-.18,.18));g.translate(54,-92);drawFunnel(o);g.restore();
+ g.save();g.translate(top[0],top[1]);g.rotate(clamp(o.bend*.0008+o.tilt,-.18,.18));g.translate(36,-92);drawFunnel(o);g.restore();
 }
 
 function drawFoot(o){const W=276*o.fw,H=125*o.fh;const h=x=>H*Math.sqrt(Math.max(0,1-(x/W)**2))*.96+6;
