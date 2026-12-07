@@ -68,7 +68,7 @@ function mix(a,b,k){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=
 
 // ---------- состояние ----------
 const W=c.width,GROUND=630,SC=.42;
-const st={t:0,x:420,dir:1,mode:'idle',vx:0,rot:0,rv:0,bob:0,ph:0,spot:1,charge:0,shoot:-1,heal:-1,glow:0,shake:0,flip:1,bolts:[],sparks:[]};
+const st={t:0,x:420,dir:1,mode:'idle',vx:0,rot:0,rv:0,bob:0,ph:0,spot:1,charge:0,shoot:-1,heal:-1,glow:0,shake:0,flip:1,bolts:[],sparks:[],laser:-1};
 let auto=true,stepped=true,si=0,stT=0;
 const SCRIPT=[['idle',1.4],['right',2.4],['shoot',1.3],['heal',2.2],['left',2.4],['hit',1.0],['shoot',1.3],['idle',.6]];
 function act(a){st.shoot=st.heal=-1;
@@ -85,7 +85,7 @@ function update(dt){st.t+=dt;
  if(st.shoot>=0){st.shoot+=dt;const s=st.shoot;
   if(s<.4){charge=ease(s/.4);spotT=1+.35*charge;rotT=-st.dir*.08*charge}
   else if(!st.fired){st.fired=true;st.rv-=st.dir*2.2;st.x-=st.dir*30;
-   const sx=st.x+(SPOT[0]*st.dir)*SC,sy=GROUND-(-SPOT[1]+st.bob)*SC;st.bolts.push({x:sx,y:sy,vx:st.dir*900,life:1.4})}
+   st.laser=0}
   else{spotT=.55+.45*ease((s-.4)/.6);if(s>1.1)st.shoot=-1}}
  // лечение: свет сверху, хлоропласты светлеют, вверх летят искры
  if(st.heal>=0){st.heal+=dt;const h=st.heal;st.glow=h<.4?ease(h/.4):h<1.7?1:1-ease((h-1.7)/.4);phs=2;
@@ -93,9 +93,9 @@ function update(dt){st.t+=dt;
  st.charge=lerp(st.charge,charge,Math.min(1,dt*20));st.spot=lerp(st.spot,spotT,Math.min(1,dt*14));
  st.rv+=(-40*(st.rot-rotT)-6*st.rv)*dt;st.rot+=st.rv*dt;
  st.bob=20*Math.sin(st.t*1.7);st.ph+=dt*phs;
- for(const b of st.bolts){b.x+=b.vx*dt;b.life-=dt}st.bolts=st.bolts.filter(b=>b.life>0&&b.x>-100&&b.x<W+100);
+ if(st.laser>=0){st.laser+=dt;if(st.laser>.5)st.laser=-1}
  for(const s of st.sparks)s.t+=dt;st.sparks=st.sparks.filter(s=>s.t<1);
- st.flip=lerp(st.flip,st.dir,Math.min(1,dt*14));if(st.shake>0)st.shake-=dt}
+ st.flip=st.dir;if(st.shake>0)st.shake-=dt} // разворот мгновенный, без сжатия
 function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  if(st.glow>0){g.save();g.globalAlpha=st.glow*.35;g.fillStyle=COL.light;g.beginPath();g.moveTo(st.x-60,0);g.lineTo(st.x+60,0);g.lineTo(st.x+190,GROUND);g.lineTo(st.x-190,GROUND);g.closePath();g.fill();g.restore()}
  g.beginPath();g.moveTo(0,GROUND);g.lineTo(W,GROUND);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke();
@@ -104,7 +104,16 @@ function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  const shx=st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0;
  g.save();g.translate(st.x+shx,GROUND-st.bob*SC);g.scale(SC*st.flip,SC);g.translate(CX,CY);g.rotate(st.rot*st.flip);g.translate(-CX,-CY);
  drawEug({t:st.t,amp:st.mode==='idle'?.6:1,ph:st.ph,spot:st.spot,charge:st.charge,glow:st.glow});g.restore();
- for(const b of st.bolts){g.save();g.translate(b.x,b.y);g.beginPath();g.ellipse(-Math.sign(b.vx)*34,0,52,13,0,0,TAU);g.fillStyle='rgba(244,22,22,.35)';g.fill();dot(0,0,19,COL.spot);dot(0,0,9,COL.spotHi);g.restore()}}
+ // лазер: луч из глазка мгновенно вытягивается вперёд, держится и истончается
+ if(st.laser>=0){const L=st.laser,grow=ease(L/.07),fade=L<.25?1:1-ease((L-.25)/.25);
+  const ang=st.rot*st.flip,ox=CX,oy=CY,px=SPOT[0]-ox,py=SPOT[1]-oy,ca=Math.cos(ang),sa=Math.sin(ang);
+  const sx=st.x+(ox+px*ca-py*sa)*SC*st.flip,sy=GROUND-st.bob*SC+(oy+px*sa+py*ca)*SC,ex=sx+st.dir*W*1.2*grow;
+  g.save();g.lineCap='round';
+  g.globalAlpha=.35*fade;g.strokeStyle=COL.spot;g.lineWidth=34*fade;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,sy);g.stroke();
+  g.globalAlpha=1;g.lineWidth=14*fade;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,sy);g.stroke();
+  g.strokeStyle=COL.spotHi;g.lineWidth=5*fade;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,sy);g.stroke();
+  g.fillStyle=COL.spotHi;g.globalAlpha=fade;g.beginPath();g.arc(sx,sy,22*fade,0,TAU);g.fill();g.restore()}
+}
 let last=performance.now(),acc=0,lastStep=-1;
 function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
  const s=Math.floor(st.t*12);if(!stepped||s!==lastStep){lastStep=s;draw()}requestAnimationFrame(loop)}
