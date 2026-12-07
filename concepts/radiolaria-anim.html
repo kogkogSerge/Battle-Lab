@@ -43,8 +43,8 @@ const HI=[[-152,331],[-144,293],[-136,287],[-128,295],[-120,291],[-112,282],[-10
 
 function spike(a,len,k){if(k<=.02)return;const rb=296,L=rb+(len-rb)*k,hw=36*Math.min(1,.4+k*.6),ca=Math.cos(a),sa=Math.sin(a);
  const B1=[ca*rb-sa*hw,sa*rb+ca*hw],B2=[ca*rb+sa*hw,sa*rb-ca*hw],T=[ca*L,sa*L];
- g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.closePath();g.fillStyle=COL.spike;g.fill();
- g.beginPath();g.moveTo(ca*(R+2)-sa*hw*(1-(R+2-rb)/(L-rb)),sa*(R+2)+ca*hw*(1-(R+2-rb)/(L-rb)));g.lineTo(T[0],T[1]);g.lineTo(ca*(R+2)+sa*hw*(1-(R+2-rb)/(L-rb)),sa*(R+2)-ca*hw*(1-(R+2-rb)/(L-rb)));strokeNow()}
+ // игла — отдельная деталь с полным контуром (вместе с основанием): её можно отстрелить
+ g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.closePath();g.fillStyle=COL.spike;g.fill();strokeNow()}
 
 // o: rot — поворот решётки и игл, puff — надутость, spk — длина каждой иглы 0..1, t — время
 function drawRad(o){const t=o.t||0;
@@ -55,7 +55,7 @@ function drawRad(o){const t=o.t||0;
  // пятна крутятся вместе с оболочкой и чуть дышат
  g.save();g.rotate(o.rot);HOLES.forEach((h,i)=>{const cx=h.reduce((s,p)=>s+p[0],0)/h.length,cy=h.reduce((s,p)=>s+p[1],0)/h.length;
   // пятно, которое при повороте заезжает под лицо, плавно сжимается и снова вырастает за ним
-  const wx=cx*Math.cos(o.rot)-cy*Math.sin(o.rot),wy=cx*Math.sin(o.rot)+cy*Math.cos(o.rot),e=(wx/235)**2+((wy+17)/140)**2,vis=ease((e-.9)/.4);if(vis<.03)return;
+  const wx=cx*Math.cos(o.rot)-cy*Math.sin(o.rot),wy=cx*Math.sin(o.rot)+cy*Math.cos(o.rot),e=(wx/235)**2+((wy+17)/140)**2,e0=(cx/235)**2+((cy+17)/140)**2,vis=e>=e0?1:ease((e-.55)/Math.max(.05,e0-.55));if(vis<.03)return;
   const k=(1+.035*Math.sin(t*2.2+i*1.7))*vis;
   g.beginPath();cr(h.map(([x,y])=>[cx+(x-cx)*k,cy+(y-cy)*k]),true);g.fillStyle=COL.hole;g.fill()});g.restore();
  g.restore();
