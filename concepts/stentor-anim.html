@@ -41,9 +41,9 @@ function cil(bx,by,a,len,amp,ph){const dx=Math.cos(a),dy=Math.sin(a),k=len/128,P
  g.beginPath();cr(P,false);strokeNow()}
 
 // осевая линия ствола (снята с эскиза): x, y, ширина. Начало координат — земля под присоской
-const SP=[[-8,-100,262],[-8,-155,260],[-19,-255,240],[-60,-355,255],[-90,-455,280],[-85,-555,322],[-38,-655,390],[14,-732,465],[40,-830,360]];
+const SP=[[-4,-100,272],[-7.5,-175,243],[-13.5,-235,235],[-33.5,-295,239],[-60,-355,250],[-80.5,-415,265],[-91.5,-475,283],[-88.5,-535,309],[-70.5,-595,339],[-37.5,-655,379],[-2.5,-715,425],[26,-790,500]]; // обведено по эскизу построчно
 function spine(o){const n=SP.length,P=SP.map(([x,y,w],i)=>{const s=i/(n-1);return[x+o.bend*s*s+o.lean*s,y*o.sy,w*o.sw]});
- return P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;return[p[0],p[1],p[2],-ty/l,tx/l]})}
+ return P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];return[p[0],p[1],p[2],1,0]})} // ширина откладывается по горизонтали — так её и мерили по эскизу
 function onSpine(S,f,v){const i=Math.min(S.length-2,Math.floor(f)),t=f-i,A=S[i],B=S[i+1];const x=lerp(A[0],B[0],t),y=lerp(A[1],B[1],t),w=lerp(A[2],B[2],t),nx=lerp(A[3],B[3],t),ny=lerp(A[4],B[4],t);return[x+nx*v*w/2,y+ny*v*w/2,nx,ny,w]}
 
 function drawStentor(o){
@@ -63,13 +63,13 @@ function drawStentor(o){
  g.beginPath();g.moveTo(L[0][0],L[0][1]);crTo(L);strokeNow();
  g.beginPath();g.moveTo(Rr[0][0],Rr[0][1]);crTo(Rr);strokeNow();
  // глаза — на стволе, держатся оси
- {const e=onSpine(S,4.9,.1);dot(e[0]-72,e[1],33);dot(e[0]+72,e[1],33)}
+ {const e=onSpine(S,7.15,.1);dot(e[0]-72,e[1],33);dot(e[0]+72,e[1],33)}
  // присоска
  drawFoot(o);
  // воронка
  const top=S[n-1];
  // воронка крепится к верху ствола и поворачивается вокруг этого места
- g.save();g.translate(top[0],top[1]);g.rotate(clamp(o.bend*.0008+o.tilt,-.18,.18));g.translate(56,-52);drawFunnel(o);g.restore();
+ g.save();g.translate(top[0],top[1]);g.rotate(clamp(o.bend*.0008+o.tilt,-.18,.18));g.translate(66,-92);drawFunnel(o);g.restore();
 }
 
 function drawFoot(o){const W=276*o.fw,H=125*o.fh;const h=x=>H*Math.sqrt(Math.max(0,1-(x/W)**2))*.96+6;
