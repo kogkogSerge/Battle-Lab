@@ -47,7 +47,7 @@ const MTOP=-295,MBOT=-161,MMID=-228;
 
 // тело: каждая точка контура плавно гуляет; ложноножка тянет перёд; st — растяжение вперёд, sy — по высоте, bump — проглоченный комок
 function bodyPts(o){const t=o.t||0;return BODY.map(([x,y])=>{const dx=x-CX,dy=y-CY,a=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
- let k=1+.022*Math.sin(3*a+t*1.3)+.018*Math.sin(5*a-t*1.7);
+ let k=1+.034*Math.sin(3*a+t*1.1)+.024*Math.sin(4*a-t*1.6+1)+.014*Math.sin(7*a+t*2.3); // по краю бегут мягкие волны
  let X=CX+dx*k,Y=CY+dy*k;
  const front=Math.max(0,dx/600);X+=o.st*front*front*420+o.st*dx*.15;          // ложноножка вперёд
  Y=Y*o.sy;X=CX+(X-CX)*o.sx;
@@ -58,10 +58,14 @@ function drawAmoeba(o){const P=bodyPts(o),t=o.t||0,sl=o.sl||0;
  g.save();g.beginPath();cr(P,true);g.clip();
  // начинка: плещется против движения и тянется за ложноножкой
  g.save();g.translate(sl+o.st*90,0);g.translate(0,-0);g.scale(o.sx,o.sy);
- for(const s of SPOTS){g.beginPath();cr(s,true);g.fillStyle=COL.spot;g.fill()}
- g.beginPath();cr(NUC,true);g.fillStyle=COL.nuc;g.fill();
- {const sx=STAR.reduce((a,p)=>a+p[0],0)/STAR.length,sy=STAR.reduce((a,p)=>a+p[1],0)/STAR.length;g.save();g.translate(sx,sy);g.rotate(.15*Math.sin(t*.8));g.beginPath();g.moveTo(STAR[0][0]-sx,STAR[0][1]-sy);for(const p of STAR)g.lineTo(p[0]-sx,p[1]-sy);g.closePath();g.fillStyle=COL.star;g.fill();g.restore()}
- RINGS.forEach(([x,y,rx,ry,a,th],i)=>{g.beginPath();g.ellipse(x+5*Math.sin(t*1.1+i*2),y+4*Math.cos(t*1.3+i),rx,ry,a*Math.PI/180,0,TAU);g.lineWidth=th;g.strokeStyle=COL.ring;g.stroke()});
+ // каждая крошка начинки висит в теле, как в киселе: своё медленное плавание и своя задержка при толчках
+ const J=o.jel||[],jo=i=>J[i]||{ox:0,oy:0,a:0};
+ const shape=(pts,i,col)=>{const q=jo(i),cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length,w=1+.05*Math.sin(t*1.3+i*1.9),h=2-w;
+  g.save();g.translate(cx+q.ox,cy+q.oy);g.rotate(q.a);g.scale(w,h);g.beginPath();cr(pts.map(([x,y])=>[x-cx,y-cy]),true);g.fillStyle=col;g.fill();g.restore()};
+ SPOTS.forEach((sp,i)=>shape(sp,i,COL.spot));
+ shape(NUC,SPOTS.length,COL.nuc);
+ {const i=SPOTS.length+1,q=jo(i),sx=STAR.reduce((a,p)=>a+p[0],0)/STAR.length,sy=STAR.reduce((a,p)=>a+p[1],0)/STAR.length;g.save();g.translate(sx+q.ox,sy+q.oy);g.rotate(.15*Math.sin(t*.8)+q.a);g.beginPath();g.moveTo(STAR[0][0]-sx,STAR[0][1]-sy);for(const p of STAR)g.lineTo(p[0]-sx,p[1]-sy);g.closePath();g.fillStyle=COL.star;g.fill();g.restore()}
+ RINGS.forEach(([x,y,rx,ry,a,th],k)=>{const q=jo(SPOTS.length+2+k),w=1+.06*Math.sin(t*1.5+k*2.3);g.beginPath();g.ellipse(x+q.ox,y+q.oy,rx*w,ry*(2-w),a*Math.PI/180+q.a,0,TAU);g.lineWidth=th;g.strokeStyle=COL.ring;g.stroke()});
  if(o.bump>0){g.beginPath();g.ellipse(o.bx,-300,60*o.bump,48*o.bump,0,0,TAU);g.fillStyle=COL.nuc;g.globalAlpha=.55;g.fill();g.globalAlpha=1}
  g.restore();
  g.restore();
@@ -74,9 +78,9 @@ function drawAmoeba(o){const P=bodyPts(o),t=o.t||0,sl=o.sl||0;
  const M=MOUTH.map(([x,y])=>[x,MMID+(y-MMID)*op]);
  g.beginPath();cr(M,true);g.fillStyle=COL.mouth;g.fill();
  g.save();g.beginPath();cr(M,true);g.clip();g.fillStyle=COL.tooth;
- const th=Math.min(1,op*1.4);
- for(const[x,w]of TOP_T){g.beginPath();g.moveTo(x-w/2,top-4);g.lineTo(x+w/2,top-4);g.lineTo(x,top+40*th);g.closePath();g.fill()}
- for(const[x,w]of BOT_T){g.beginPath();g.moveTo(x-w/2,bot+4);g.lineTo(x+w/2,bot+4);g.lineTo(x,bot-44*th);g.closePath();g.fill()}
+ const th=clamp((op-.2)*1.6,0,1); // закрытая пасть — тёмная щель без зубов
+ if(th>0)for(const[x,w]of TOP_T){g.beginPath();g.moveTo(x-w/2,top-4);g.lineTo(x+w/2,top-4);g.lineTo(x,top+40*th);g.closePath();g.fill()}
+ if(th>0)for(const[x,w]of BOT_T){g.beginPath();g.moveTo(x-w/2,bot+4);g.lineTo(x+w/2,bot+4);g.lineTo(x,bot-44*th);g.closePath();g.fill()}
  g.restore();g.beginPath();cr(M,true);strokeNow();
  g.restore()}
 function blob(x,y,r,t){const P=[];for(let i=0;i<14;i++){const a=i/14*TAU,k=1+.12*Math.sin(3*a+t*2)+.08*Math.sin(5*a-t*3);P.push([x+Math.cos(a)*r*k,Math.min(y+Math.sin(a)*r*k*.8,4)])}
@@ -84,7 +88,8 @@ function blob(x,y,r,t){const P=[];for(let i=0;i<14;i++){const a=i/14*TAU,k=1+.12
 
 // ---------- состояние ----------
 const W=c.width,GROUND=560,SC=.42;
-const st={t:0,x:330,dir:1,mode:'idle',cyc:0,str:0,sv:0,sy:1,syv:0,sx:1,slosh:0,slv:0,mouth:1,eat:-1,decoy:-1,bump:0,bx:0,shake:0,flip:1,crumbs:[]};
+const st={t:0,x:330,dir:1,mode:'idle',cyc:0,str:0,sv:0,sy:1,syv:0,sx:1,slosh:0,slv:0,mouth:.08,eat:-1,decoy:-1,bump:0,bx:0,shake:0,flip:1,crumbs:[],jel:[]};
+const NJ=SPOTS.length+2+RINGS.length;for(let i=0;i<NJ;i++)st.jel.push({ox:0,oy:0,vx:0,vy:0,a:0,av:0});
 let auto=true,stepped=true,si=0,stT=0;
 const SCRIPT=[['idle',1.2],['right',3.4],['eat',2.0],['idle',.6],['decoy',1.4],['left',3.4],['hit',1.0],['eat',2.0]];
 function act(a){st.eat=st.decoy=-1;
@@ -94,7 +99,7 @@ function act(a){st.eat=st.decoy=-1;
  st.mode=a;if(a==='left'||a==='right')st.dir=a==='right'?1:-1}
 function update(dt){st.t+=dt;
  if(auto){stT+=dt;if(stT>=SCRIPT[si][1]){stT=0;si=(si+1)%SCRIPT.length;act(SCRIPT[si][0])}}
- let strT=0,syT=1+.015*Math.sin(st.t*2.2),mouthT=1,vx=0;
+ let strT=0,syT=1+.015*Math.sin(st.t*2.2),mouthT=.08,vx=0; // в покое пасть закрыта
  const walking=st.mode==='left'||st.mode==='right';
  if(walking){if((st.dir>0&&st.x>W-300)||(st.dir<0&&st.x<300))st.mode='idle';
   else{st.cyc+=dt/.95;const ph=st.cyc%1;strT=.22*Math.sin(ph*Math.PI);           // вытянулась — подтянулась
@@ -102,9 +107,9 @@ function update(dt){st.t+=dt;
  st.x+=vx*dt;
  // глотает: встаёт на дыбы, раскрывает пасть — бросок и захлоп — комок проходит по телу
  if(st.eat>=0){st.eat+=dt;const e=st.eat;
-  if(e<.45){const k=ease(e/.45);syT=1+.14*k;strT=-.08*k;mouthT=1+.9*k}
+  if(e<.45){const k=ease(e/.45);syT=1+.14*k;strT=-.08*k;mouthT=.08+1.82*k}
   else if(e<.62){const k=ease((e-.45)/.17);syT=lerp(1.14,.9,k);strT=lerp(-.08,.28,k);mouthT=lerp(1.9,.12,k);st.x+=st.dir*240*dt}
-  else if(e<1.1){strT=.28*(1-ease((e-.62)/.48));mouthT=lerp(.12,1,ease((e-.62)/.4));syT=.95}
+  else if(e<1.1){strT=.28*(1-ease((e-.62)/.48));mouthT=.08;syT=.95}
   if(e>.62&&e<1.9){const k=(e-.62)/1.28;st.bump=Math.sin(k*Math.PI);st.bx=lerp(240,-160,k)}else st.bump=0;
   if(e>1.9)st.eat=-1}
  // приманка: от заднего края отрывается кусок и остаётся лежать
@@ -116,6 +121,9 @@ function update(dt){st.t+=dt;
  st.sv+=(-80*(st.str-strT)-9*st.sv)*dt;st.str+=st.sv*dt;
  st.syv+=(-120*(st.sy-syT)-10*st.syv)*dt;st.sy+=st.syv*dt;
  const sloT=-vx*.25-st.sv*60;st.slv+=(-50*(st.slosh-sloT)-5*st.slv)*dt;st.slosh+=st.slv*dt;
+ st.jel.forEach((q,i)=>{const lag=.55+.5*((i*37)%10)/10,tx=st.slosh*lag+Math.sin(st.t*(.45+.07*(i%5))+i*1.7)*16,ty=Math.cos(st.t*(.38+.06*(i%4))+i*2.3)*12-(st.sy-1)*80*lag;
+  q.vx+=(-(14+3*(i%4))*(q.ox-tx)-2.2*q.vx)*dt;q.vy+=(-(16+3*(i%3))*(q.oy-ty)-2.2*q.vy)*dt;q.ox+=q.vx*dt;q.oy+=q.vy*dt;
+  q.av+=(-(10)*q.a+q.vx*.0016-1.5*q.av)*dt;q.a+=q.av*dt});
  st.mouth=lerp(st.mouth,mouthT,Math.min(1,dt*14));
  st.flip=lerp(st.flip,st.dir,Math.min(1,dt*20));if(st.shake>0)st.shake-=dt}
 function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
@@ -125,14 +133,14 @@ function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  g.beginPath();g.ellipse(st.x,GROUND+8,520*SC*(1+st.str*.4),12,0,0,TAU);g.fillStyle=INK;g.fill();
  const shx=st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0;
  g.save();g.translate(st.x+shx,GROUND);g.scale(SC*st.flip,SC);
- drawAmoeba({t:st.t,st:st.str,sy:st.sy,sx:1/Math.sqrt(st.sy),sl:st.slosh,mouth:st.mouth,bump:st.bump,bx:st.bx});g.restore()}
+ drawAmoeba({t:st.t,st:st.str,sy:st.sy,sx:1/Math.sqrt(st.sy),sl:st.slosh*.3,mouth:st.mouth,bump:st.bump,bx:st.bx,jel:st.jel});g.restore()}
 let last=performance.now(),acc=0,lastStep=-1;
 function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
  const s=Math.floor(st.t*12);if(!stepped||s!==lastStep){lastStep=s;draw()}requestAnimationFrame(loop)}
 act(SCRIPT[0][0]);draw();requestAnimationFrame(loop);
 window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
 window.__big=()=>{c.width=1254;c.height=1254;g.fillStyle='#fff';g.fillRect(0,0,1254,1254);g.beginPath();g.moveTo(0,1030);g.lineTo(1254,1030);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
- g.beginPath();g.ellipse(605,1045,480,24,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(640,1030);drawAmoeba({t:0,st:0,sy:1,sx:1,sl:0,mouth:1,bump:0,bx:0});g.restore();return c.toDataURL()};
+ g.beginPath();g.ellipse(605,1045,480,24,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(640,1030);drawAmoeba({t:0,st:0,sy:1,sx:1,sl:0,mouth:.08,bump:0,bx:0});g.restore();return c.toDataURL()};
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
  if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
  if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}
