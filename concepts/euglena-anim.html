@@ -51,16 +51,19 @@ function flagellum(o){const n=FLAG.length,P=[];let acc=0;
  const outline=()=>{g.beginPath();cr(L,false);g.lineTo(E[0],E[1]);g.lineTo(R[0][0],R[0][1]);crTo(R)};
  outline();g.closePath();g.fillStyle=COL.body;g.fill();outline();strokeNow()} // основание без контура — жгутик вырастает из тела без шва
 
-function drawEug(o){const t=o.t||0;
+// волоски-рожки на макушке колышутся: точки выше шеи гуляют тем сильнее, чем ближе к кончику; у основания жгутика спокойно
+function bodyPts(o){const t=o.t||0,a=o.hair===undefined?1:o.hair;return BODY.map(([x,y])=>{if(y>-990)return[x,y];
+ const w=Math.pow(clamp((-990-y)/160,0,1),1.3)*clamp(Math.abs(x-17)/70,.15,1)*a,ph=t*3.1+x*.022;return[x+w*24*Math.sin(ph),y+w*7*Math.cos(ph*1.3)]})}
+function drawEug(o){const t=o.t||0,BP=bodyPts(o);
  flagellum(o);
- g.beginPath();cr(BODY,true);g.fillStyle=COL.body;g.fill();
- g.save();g.beginPath();cr(BODY,true);g.clip();
+ g.beginPath();cr(BP,true);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();cr(BP,true);g.clip();
  if(o.glow>0){g.globalAlpha=o.glow*.5;g.fillStyle=COL.light;g.fillRect(-500,-1400,1000,1400);g.globalAlpha=1}
  CHL.forEach((p,i)=>{const cx=p.reduce((a,q)=>a+q[0],0)/p.length,cy=p.reduce((a,q)=>a+q[1],0)/p.length,k=1+.04*Math.sin(t*1.6+i*1.3)+o.glow*.06*Math.sin(t*8+i);
   g.beginPath();cr(p.map(([x,y])=>[cx+(x-cx)*k+3*Math.sin(t*.9+i*2),cy+(y-cy)*k+3*Math.cos(t*.8+i)]),true);g.fillStyle=o.glow>0?mix(COL.chl,'#8FD43A',o.glow):COL.chl;g.fill()});
  g.restore();
  // контур тела без верхнего среза, где из него растёт жгутик
- g.beginPath();cr([...BODY.slice(1),BODY[0]],false);strokeNow();
+ g.beginPath();cr([...BP.slice(1),BP[0]],false);strokeNow();
  // красный глазок — оружие
  {const r=SPOT[2]*o.spot;dot(SPOT[0],SPOT[1],r,COL.spot);if(o.charge>0){dot(SPOT[0],SPOT[1],r*.55*o.charge,COL.spotHi);g.beginPath();g.arc(SPOT[0],SPOT[1],r+14*o.charge,0,TAU);g.lineWidth=6;g.strokeStyle=COL.spot;g.globalAlpha=.5*o.charge;g.stroke();g.globalAlpha=1}}
  for(const[x,y,r]of EYES)dot(x,y,r)}
@@ -103,7 +106,7 @@ function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  for(const s of st.sparks){const y=s.y-s.t*90;g.save();g.globalAlpha=1-s.t;g.translate(s.x,y);g.fillStyle='#7FC43A';g.fillRect(-7,-2,14,4);g.fillRect(-2,-7,4,14);g.restore()}
  const shx=st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0;
  g.save();g.translate(st.x+shx,GROUND-st.bob*SC);g.scale(SC*st.flip,SC);g.translate(CX,CY);g.rotate(st.rot*st.flip);g.translate(-CX,-CY);
- drawEug({t:st.t,amp:st.mode==='idle'?.6:1,ph:st.ph,spot:st.spot,charge:st.charge,glow:st.glow});g.restore();
+ drawEug({t:st.t,hair:st.mode==='idle'?1:1.6,amp:st.mode==='idle'?.6:1,ph:st.ph,spot:st.spot,charge:st.charge,glow:st.glow});g.restore();
  // лазер: луч из глазка мгновенно вытягивается вперёд, держится и истончается
  if(st.laser>=0){const L=st.laser,grow=ease(L/.07),fade=L<.25?1:1-ease((L-.25)/.25);
   const ang=st.rot*st.flip,ox=CX,oy=CY,px=SPOT[0]-ox,py=SPOT[1]-oy,ca=Math.cos(ang),sa=Math.sin(ang);
