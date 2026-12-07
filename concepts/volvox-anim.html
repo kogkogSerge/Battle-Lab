@@ -78,7 +78,7 @@ function drawVolvox(o){
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);fillPath(INNER,COL.inner);g.restore();
  g.restore();
  g.beginPath();cr(bp,true);strokeNow();
- g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03)kid(k.x+(k.ox||0),k.y+(k.oy||0),k.r*k.s,k.hl,o.th);g.restore();
+ g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03){g.save();g.translate(k.x+(k.ox||0),k.y+(k.oy||0));g.rotate(k.a||0);kid(0,0,k.r*k.s,k.hl,o.th);g.restore()}g.restore();
  // лицо матери: глаза-овалы и рот полоской
  g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-218,29,31);dot(123,-218,29,31);
  g.beginPath();g.moveTo(-20,-176);g.lineTo(50,-176);strokeNow();g.restore();
@@ -86,7 +86,7 @@ function drawVolvox(o){
 
 // ---------- состояние ----------
 const st={x:330,vx:0,pvx:0,th:0,ph:0,t:0,s:0,sv:0,q:0,qv:0,b:0,bv:0,bT:0,bAng:.76,shake:0,
- kids:KID0.map(([x,y,r,hl])=>({x,y,r,hl,s:1,x0:x,y0:y,ox:0,oy:0,vx:0,vy:0})),birth:-1,bk:2,popped:false,mode:'idle',minis:[]};
+ kids:KID0.map(([x,y,r,hl])=>({x,y,r,hl,s:1,x0:x,y0:y,ox:0,oy:0,vx:0,vy:0,a:0,av:0})),birth:-1,bk:2,popped:false,mode:'idle',minis:[]};
 let auto=true,stepped=true,si=0,stT=0;
 const SCRIPT=[['idle',1.6],['right',2.4],['idle',1.2],['birth',3.4],['left',2.4],['idle',1.0],['hit',1.4],['birth',3.4]];
 
@@ -111,11 +111,13 @@ function update(dt){
  st.kids.forEach((k,i)=>{const tx=clamp(-acc*.1*(1+.35*i)-st.vx*.06,-45,45)+Math.sin(st.t*(.9+.41*i)+i*2.1)*14+Math.sin(st.t*(2.3+.5*i)+i)*4,
   ty=Math.sin(st.t*(1.2+.33*i)+i*1.3)*12+Math.cos(st.t*(2.7-.4*i)+i*2)*3+Math.min(25,Math.abs(acc)*.012);
   k.vx+=(-(22+7*i)*(k.ox-tx)-3.2*k.vx)*dt;k.vy+=(-(26+6*i)*(k.oy-ty)-3.2*k.vy)*dt;k.ox+=k.vx*dt;k.oy+=k.vy*dt;
+  // покручивание: сносит вбок — поворачивается, потом пружинкой возвращается
+  k.av+=(k.vx*.012-(7+2*i)*k.a-1.6*k.av)*dt;k.a+=k.av*dt;k.a=clamp(k.a,-.7,.7);
   const d=Math.hypot(k.ox,k.oy);if(d>48){k.ox*=48/d;k.oy*=48/d}});
  // толкаются друг о друга: если сблизились — мягко расталкиваются
  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const A=st.kids[i],B=st.kids[j];if(A.s<.3||B.s<.3)continue;
   const dx=(B.x+B.ox)-(A.x+A.ox),dy=(B.y+B.oy)-(A.y+A.oy),d=Math.hypot(dx,dy)||1,min=(A.r*A.s+B.r*B.s)+4;
-  if(d<min){const f=(min-d)*30*dt,ux=dx/d,uy=dy/d;A.vx-=ux*f*10;A.vy-=uy*f*10;B.vx+=ux*f*10;B.vy+=uy*f*10;A.ox-=ux*(min-d)*.5;A.oy-=uy*(min-d)*.5;B.ox+=ux*(min-d)*.5;B.oy+=uy*(min-d)*.5}}
+  if(d<min){const f=(min-d)*30*dt,ux=dx/d,uy=dy/d;A.vx-=ux*f*10;A.vy-=uy*f*10;B.vx+=ux*f*10;B.vy+=uy*f*10;const tq=(A.vx-B.vx)*uy-(A.vy-B.vy)*ux;A.av+=tq*.0015;B.av-=tq*.0015;A.ox-=ux*(min-d)*.5;A.oy-=uy*(min-d)*.5;B.ox+=ux*(min-d)*.5;B.oy+=uy*(min-d)*.5}}
  st.bv+=(-120*(st.b-st.bT)-10*st.bv)*dt;st.b+=st.bv*dt;
  st.ph+=dt*(4+Math.abs(st.vx)/50);
  if(st.shake>0)st.shake-=dt;
