@@ -26,7 +26,7 @@ button.on{background:#14112B;color:#DDF2A0}
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',BG='#DDF2A0';
-const COL={body:'#E0B8F8',hole:'#B468C8',face:'#A339A0',hi:'#EBD3FE',spike:'#FBF6E2'};
+const COL={body:'#E0B8F8',hole:'#B468C8',face:'#AD5CBF',hi:'#EBD3FE',spike:'#FBF6E2'};
 let LWR=3;
 const R=331,CH=548;                     // радиус тела и высота центра над землёй (стоит на игле)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
