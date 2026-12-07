@@ -73,8 +73,8 @@ function drawBody(o){
  rrect(PLATE[0][0],PLATE[0][1],PLATE[1][0],PLATE[1][1],30);g.fillStyle=COL.neck;g.fill();strokeNow();
  // голова с воротником наклоняются вокруг шеи
  const nk=[0,COLLAR[1][1]];g.save();g.translate(nk[0],nk[1]);g.rotate(o.lean);g.translate(-nk[0],-nk[1]);
- // голова на 12% крупнее и села глубже: низ уходит под воротник
- g.save();g.translate(7,-590+34);g.scale(1.12,1.12);g.translate(-7,590);
+ // голова — точно как на эскизе (воротник просто рисуется поверх её низа)
+ g.save();
  g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.fillStyle=COL.head;g.fill();
  g.save();g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.clip();
  for(const f of FACETS){g.beginPath();g.moveTo(...f[0]);for(const p of f)g.lineTo(...p);strokeNow(2.4,COL.facet)}
