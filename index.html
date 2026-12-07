@@ -183,7 +183,7 @@ function drawDish(){const s=LAY.R/DR;g.save();g.translate(LAY.x,LAY.y);g.scale(s
  g.restore()}
 
 // ===== жилы слизевика на дне =====
-function drawVeins(){for(const v of S.veins){const k=cl(v.t/1.2,0,1)*cl(v.life/1.5,0,1);if(k<=0)continue;const col=v.team?FOE.a:K.slime.c.a;g.save();g.globalAlpha=.85*k;g.lineCap='round';for(const pass of[0,1]){g.strokeStyle=pass?col:INK;g.lineWidth=pass?6:6+LW*2;g.beginPath();for(const b of v.br){g.moveTo(v.x,v.y);const b2=b+.5,x1=v.x+Math.cos(b)*v.r*.55,y1=v.y+Math.sin(b)*v.r*.33,x2=v.x+Math.cos(b2)*v.r,y2=v.y+Math.sin(b2)*v.r*.6;g.quadraticCurveTo(x1,y1,x2,y2)}g.stroke()}g.restore()}}
+function drawVeins(){for(const v of S.veins){const k=cl(v.t/1.2,0,1)*cl(v.life/1.5,0,1);if(k<=0)continue;const col=v.team?FOE.a:K.slime.c.a;g.save();g.globalAlpha=.42*k;g.fillStyle=col;g.beginPath();g.ellipse(v.x,v.y,v.r*.55,v.r*.3,0,0,TAU);g.fill();g.globalAlpha=.7*k;g.strokeStyle=col;g.lineCap='round';g.lineWidth=3.2;g.beginPath();for(const b of v.br){g.moveTo(v.x,v.y);const b2=b+.5;g.quadraticCurveTo(v.x+Math.cos(b)*v.r*.55,v.y+Math.sin(b)*v.r*.33,v.x+Math.cos(b2)*v.r,v.y+Math.sin(b2)*v.r*.6)}g.stroke();g.restore()}} // жилы слизевика: плоская плёнка на дне без обводки, ветки расходятся от центра
 
 // ===== ход боя =====
 const alive=u=>u.alive&&!u.inside;
