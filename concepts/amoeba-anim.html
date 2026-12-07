@@ -74,7 +74,7 @@ function drawAmoeba(o){const P=bodyPts(o),t=o.t||0,sl=o.sl||0;
  const fx=o.st*260,fy=(o.sy-1)*-300;
  g.save();g.translate(fx,fy);
  dot(170,-318,32);dot(372,-318,32);
- const op=o.mouth,MCX=261,LL=210;
+ const op=o.mouth,MCX=271,LL=120;
  if(op<.22){g.beginPath();g.moveTo(MCX-LL/2,MMID);g.lineTo(MCX+LL/2,MMID);strokeNow(LWR*2.2)} // закрыта — просто линия
  else{const k=clamp((op-.22)/.5,0,1),sxm=lerp(LL/406,1,ease(k)),vy=op;
   const tf=([x,y])=>[MCX+(x-MCX)*sxm,MMID+(y-MMID)*vy],top=MMID+(MTOP-MMID)*vy,bot=MMID+(MBOT-MMID)*vy;
