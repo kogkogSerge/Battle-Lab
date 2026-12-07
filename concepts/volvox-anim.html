@@ -47,10 +47,12 @@ const KID0=[[-38,-15,112,1],[-147,177,113,-1],[122,168,117,1]].map(([x,y,r,h])=>
 const KSPOT=[[.29,-.64,.12],[-.6,.33,.08],[-.12,.61,.14],[.5,.3,.1]];
 
 // жгутик — просто волнистая линия, по ней бежит волна
+// профиль реснички, обведённый по 22 ресничкам эскиза и усреднённый: [расстояние от тела, отклонение вбок]
+const FT=[[0,0],[10,-4.4],[20,-5.9],[30,-4.9],[40,-1.6],[50,4],[60,10.1],[70,14.5],[80,16.4],[90,15.8],[100,12.7],[110,6.4],[120,-4.1],[128,-12.5]];
+function ftAt(u){for(let i=1;i<FT.length;i++)if(u<=FT[i][0]){const[a0,b0]=FT[i-1],[a1,b1]=FT[i],t=(u-a0)/(a1-a0);return b0+(b1-b0)*t}return FT[FT.length-1][1]}
 function flag(a,r0,len,amp,ph){if(len<4)return;
- // профиль снят с эскиза: мягкая волна (длина ~0.9 реснички), к кончику размах растёт и кончик загибается
- const dx=Math.cos(a),dy=Math.sin(a),M=32,P=[],k=len/126;
- for(let i=0;i<=M;i++){const u=i/M*len,U=u/k,A=(7.5+22*(U/126)**2.6)*amp,o=A*Math.sin((U-52)/112*TAU-ph)*k;const r=r0+u;P.push([dx*r-dy*o,dy*r+dx*o])}
+ const dx=Math.cos(a),dy=Math.sin(a),M=32,P=[[dx*r0,dy*r0]],k=(len-11)/128;
+ for(let i=0;i<=M;i++){const U=i/M*128,r=r0+11+U*k,o=(ftAt(U)*(1+.12*Math.sin(ph*.7))+4*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([dx*r-dy*o,dy*r+dx*o])}
  g.beginPath();cr(P,false);strokeNow()}
 
 function rBody(f,o){if(!o.bulge)return R;let d=f-o.bulgeAng;d=Math.atan2(Math.sin(d),Math.cos(d));return R+o.bulge*Math.exp(-d*d/.16)}
@@ -129,7 +131,7 @@ function draw(){
  g.beginPath();g.ellipse(st.x,GROUND+10,R*.85*S*(1+sq),10,0,0,TAU);g.fillStyle=INK;g.fill();
  for(const mi of st.minis){g.beginPath();g.ellipse(mi.x,GROUND+4,mi.r*.85,5,0,0,TAU);g.fillStyle=INK;g.fill()}
  g.save();g.translate(st.x+shx,GROUND);g.scale(S*(1+sq),S*(1-sq));g.translate(0,-RC);
- drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?.85:1.15,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
+ drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?.6:1,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
  g.restore();
  for(const mi of st.minis){g.save();g.translate(mi.x,mi.y);g.scale(S,S);kid(0,0,mi.r/S,mi.hl,mi.th);g.restore()}
 }
