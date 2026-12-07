@@ -1,0 +1,140 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Амёба «Пожиратель» — анимация</title>
+<meta name="claude:search" content="Анимация игрового персонажа — бирюзовой амёбы-кляксы с зубастой пастью, ядром, звёздочкой и сиреневыми вакуолями. Кнопками включаются перетекание влево и вправо, заглатывание, сброс приманки, удар и ступенчатые 12 кадров в секунду или плавные 60. Плоская векторная графика на салатовом фоне, спрайт для автобаттлера.">
+<style>
+html,body{margin:0;background:#DDF2A0;font-family:system-ui,-apple-system,sans-serif;color:#14112B}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 2px}
+p{margin:0 0 10px;font-size:14px;opacity:.75;line-height:1.35}
+canvas{width:100%;height:auto;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:600 15px system-ui,sans-serif;border:2px solid #14112B;background:#fff;border-radius:999px;padding:9px 14px;color:#14112B;cursor:pointer}
+button.on{background:#14112B;color:#DDF2A0}
+</style></head><body><div class="wrap">
+<h1>Амёба «Пожиратель»</h1>
+<p>Перетекает: вытягивает вперёд ложноножку и подтягивает за ней тело, края всё время мягко переливаются, начинка плещется. Глотает: встаёт на дыбы, широко раскрывает пасть, бросается и захлопывает её — проглоченный комок проходит по телу. Приманка: отрывает от себя кусок и оставляет его врагам.</p>
+<canvas id="c" width="1200" height="620"></canvas>
+<div class="bar">
+<button data-a="auto" class="on">Авто</button>
+<button data-a="idle">Стоит</button>
+<button data-a="left">← Ползёт</button>
+<button data-a="right">Ползёт →</button>
+<button data-a="eat">Глотает</button>
+<button data-a="decoy">Приманка</button>
+<button data-a="hit">Удар</button>
+<button data-a="step" class="on">12 кадров/с</button>
+</div></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#22C2B2',nuc:'#078C80',spot:'#109A8E',star:'#A6F2DC',ring:'#C49CEB',mouth:'#1E0820',tooth:'#FBEBD2'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function dot(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+
+// всё обведено по эскизу; начало координат — земля под серединой тела
+const BODY=[[31,-853],[-3,-846],[-37,-830],[-70,-801],[-92,-767],[-102,-733],[-107,-699],[-120,-665],[-152,-643],[-186,-649],[-220,-667],[-254,-676],[-288,-672],[-322,-656],[-353,-625],[-370,-591],[-374,-557],[-363,-523],[-334,-490],[-317,-456],[-330,-422],[-364,-413],[-398,-428],[-432,-444],[-466,-449],[-500,-443],[-534,-426],[-566,-395],[-585,-361],[-594,-327],[-592,-293],[-577,-259],[-545,-232],[-511,-226],[-477,-234],[-443,-242],[-409,-229],[-400,-195],[-423,-163],[-457,-150],[-491,-133],[-521,-101],[-530,-67],[-521,-33],[-491,-2],[-457,13],[-423,16],[-389,10],[-355,-4],[-321,-17],[-287,-22],[-253,-16],[-219,2],[-185,20],[-151,28],[-117,29],[-83,24],[-49,10],[-15,-7],[19,-14],[53,-7],[87,10],[121,22],[155,24],[189,16],[223,-1],[257,-8],[291,4],[325,8],[359,-2],[388,-32],[419,-50],[453,-51],[487,-61],[521,-83],[549,-116],[564,-150],[567,-184],[560,-218],[539,-252],[505,-277],[477,-308],[474,-342],[495,-375],[522,-408],[534,-442],[533,-476],[517,-510],[484,-536],[450,-542],[416,-533],[382,-506],[348,-485],[314,-488],[290,-519],[293,-553],[307,-587],[313,-621],[306,-655],[280,-688],[246,-701],[212,-697],[179,-672],[153,-640],[119,-641],[112,-674],[136,-708],[150,-742],[151,-776],[136,-810],[104,-838],[70,-850],[36,-853]];
+const NUC=[[70,-557],[51,-554],[32,-548],[13,-540],[-6,-528],[-25,-513],[-42,-494],[-54,-475],[-61,-456],[-64,-437],[-61,-418],[-50,-399],[-32,-386],[-13,-383],[6,-385],[25,-393],[44,-408],[63,-424],[82,-434],[101,-439],[120,-449],[137,-467],[146,-486],[147,-505],[142,-524],[127,-542],[108,-552],[89,-556]];
+const SPOTS=[[[-450,-370],[-457,-369],[-464,-367],[-471,-365],[-478,-361],[-485,-357],[-492,-352],[-498,-345],[-502,-338],[-503,-331],[-501,-324],[-495,-319],[-488,-317],[-481,-316],[-474,-317],[-467,-318],[-460,-320],[-453,-323],[-446,-326],[-439,-329],[-432,-334],[-425,-339],[-421,-346],[-419,-353],[-422,-360],[-428,-366],[-435,-368],[-442,-370],[-449,-370]],[[-337,-149],[-342,-147],[-347,-145],[-352,-142],[-357,-139],[-362,-135],[-366,-130],[-369,-125],[-372,-120],[-374,-115],[-375,-110],[-374,-105],[-373,-100],[-369,-96],[-364,-93],[-359,-92],[-354,-92],[-349,-93],[-344,-95],[-339,-97],[-334,-101],[-329,-105],[-325,-110],[-321,-115],[-319,-120],[-317,-125],[-316,-130],[-317,-135],[-318,-140],[-322,-145],[-327,-148],[-332,-149]],[[-105,-91],[-108,-90],[-111,-89],[-114,-88],[-117,-86],[-120,-84],[-123,-82],[-125,-79],[-126,-76],[-127,-73],[-127,-70],[-126,-67],[-124,-64],[-121,-62],[-118,-61],[-115,-61],[-112,-60],[-109,-60],[-106,-61],[-103,-61],[-100,-62],[-97,-63],[-94,-65],[-91,-66],[-88,-69],[-85,-72],[-83,-75],[-83,-78],[-83,-81],[-83,-84],[-85,-87],[-88,-89],[-91,-90],[-94,-91],[-97,-91],[-100,-91],[-103,-91]],[[-306,-242],[-309,-241],[-312,-240],[-315,-239],[-318,-238],[-321,-235],[-324,-232],[-326,-229],[-327,-226],[-327,-223],[-327,-220],[-326,-217],[-324,-214],[-321,-211],[-318,-210],[-315,-209],[-312,-209],[-309,-209],[-306,-210],[-303,-211],[-300,-212],[-297,-214],[-294,-217],[-292,-220],[-290,-223],[-289,-226],[-289,-229],[-290,-232],[-291,-235],[-293,-238],[-296,-240],[-299,-241],[-302,-241],[-305,-242]],[[211,-606],[208,-605],[205,-604],[202,-602],[199,-600],[197,-597],[195,-594],[194,-591],[194,-588],[194,-585],[195,-582],[197,-579],[200,-578],[201,-575],[204,-573],[207,-572],[210,-572],[213,-572],[216,-572],[219,-573],[222,-575],[225,-577],[227,-580],[229,-583],[230,-586],[230,-589],[230,-592],[229,-595],[227,-598],[225,-601],[222,-603],[219,-604],[216,-605],[213,-605]],[[-22,-149],[-25,-148],[-28,-148],[-31,-147],[-34,-145],[-37,-144],[-39,-141],[-41,-138],[-42,-135],[-43,-132],[-43,-129],[-42,-126],[-39,-123],[-36,-121],[-33,-120],[-30,-119],[-27,-119],[-24,-119],[-21,-120],[-18,-120],[-15,-121],[-12,-123],[-9,-125],[-7,-128],[-6,-131],[-5,-134],[-5,-137],[-6,-140],[-7,-143],[-10,-146],[-13,-147],[-16,-148],[-19,-149]],[[52,-761],[49,-760],[46,-759],[43,-758],[40,-756],[37,-753],[35,-750],[33,-747],[33,-744],[34,-741],[36,-738],[39,-736],[42,-735],[45,-735],[48,-735],[51,-735],[54,-736],[57,-736],[60,-738],[63,-739],[66,-741],[68,-744],[70,-747],[70,-750],[70,-753],[69,-756],[67,-758],[64,-760],[61,-761],[58,-761],[55,-761]],[[-347,-328],[-349,-327],[-351,-326],[-353,-325],[-355,-323],[-357,-321],[-358,-319],[-358,-317],[-358,-315],[-358,-313],[-358,-311],[-357,-309],[-356,-307],[-355,-305],[-353,-304],[-351,-303],[-349,-302],[-347,-302],[-345,-302],[-343,-302],[-341,-302],[-339,-303],[-337,-304],[-335,-305],[-333,-307],[-331,-309],[-331,-311],[-330,-313],[-330,-315],[-330,-317],[-331,-319],[-332,-321],[-333,-323],[-335,-325],[-337,-326],[-339,-327],[-341,-328],[-343,-328],[-345,-328]],[[205,-108],[203,-107],[201,-106],[199,-104],[197,-102],[196,-100],[195,-98],[195,-96],[195,-94],[195,-92],[196,-90],[197,-88],[199,-86],[201,-84],[203,-83],[205,-83],[207,-82],[209,-83],[211,-83],[213,-83],[215,-84],[217,-86],[219,-88],[220,-90],[221,-92],[222,-94],[222,-96],[222,-98],[221,-100],[221,-102],[219,-104],[217,-106],[215,-107],[213,-108],[211,-108],[209,-108],[207,-108]],[[60,-345],[58,-344],[56,-342],[54,-340],[53,-338],[52,-336],[51,-334],[51,-332],[51,-330],[52,-328],[53,-326],[55,-324],[57,-323],[59,-322],[61,-322],[63,-322],[65,-322],[67,-323],[69,-323],[71,-324],[73,-326],[74,-328],[75,-330],[76,-332],[76,-334],[76,-336],[76,-338],[75,-340],[74,-342],[72,-343],[70,-344],[68,-345],[66,-345],[64,-345],[62,-345]],[[144,-71],[142,-70],[140,-70],[138,-69],[136,-68],[134,-66],[133,-64],[132,-62],[132,-60],[132,-58],[133,-56],[134,-54],[136,-52],[138,-51],[140,-50],[142,-50],[144,-50],[146,-50],[148,-50],[150,-50],[152,-51],[154,-52],[156,-54],[158,-56],[159,-58],[159,-60],[159,-62],[158,-64],[157,-66],[155,-68],[153,-69],[151,-70],[149,-70],[147,-71],[145,-71]],[[-81,-558],[-83,-557],[-85,-555],[-87,-554],[-88,-552],[-89,-550],[-90,-548],[-90,-546],[-91,-544],[-91,-542],[-90,-540],[-89,-538],[-87,-536],[-85,-535],[-83,-535],[-81,-535],[-79,-535],[-77,-536],[-75,-536],[-73,-537],[-71,-539],[-69,-541],[-68,-543],[-67,-545],[-67,-547],[-67,-549],[-67,-551],[-67,-553],[-68,-555],[-70,-557],[-72,-558],[-74,-558],[-76,-558],[-78,-558],[-80,-558]]];
+const STAR=[[-139,-552],[-196,-476],[-255,-506],[-235,-437],[-301,-397],[-244,-376],[-281,-301],[-214,-335],[-192,-265],[-163,-352],[-98,-336],[-135,-405],[-83,-457],[-148,-463]];
+const RINGS=[[-17,-645,31,66,58,16],[-57,-254,44,69,51,17],[-203,-160,44,65,58,17]];
+const MOUTH=[[203,-295],[180,-294],[157,-293],[134,-291],[111,-286],[89,-276],[68,-255],[58,-232],[58,-209],[68,-186],[90,-170],[112,-164],[135,-161],[158,-162],[181,-161],[204,-161],[227,-162],[250,-166],[273,-162],[296,-162],[319,-165],[342,-163],[365,-162],[388,-163],[411,-163],[434,-170],[455,-190],[464,-213],[462,-236],[452,-259],[431,-279],[408,-288],[385,-292],[365,-293],[342,-294],[319,-294],[296,-295],[273,-295],[251,-294],[228,-292],[205,-295]];
+const CX=BODY.reduce((s,p)=>s+p[0],0)/BODY.length,CY=BODY.reduce((s,p)=>s+p[1],0)/BODY.length;
+const TOP_T=[[122,42],[180,36],[229,38],[294,45],[358,42],[418,44]],BOT_T=[[116,47],[185,50],[258,48],[330,53],[393,50]];
+const MTOP=-295,MBOT=-161,MMID=-228;
+
+// тело: каждая точка контура плавно гуляет; ложноножка тянет перёд; st — растяжение вперёд, sy — по высоте, bump — проглоченный комок
+function bodyPts(o){const t=o.t||0;return BODY.map(([x,y])=>{const dx=x-CX,dy=y-CY,a=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
+ let k=1+.022*Math.sin(3*a+t*1.3)+.018*Math.sin(5*a-t*1.7);
+ let X=CX+dx*k,Y=CY+dy*k;
+ const front=Math.max(0,dx/600);X+=o.st*front*front*420+o.st*dx*.15;          // ложноножка вперёд
+ Y=Y*o.sy;X=CX+(X-CX)*o.sx;
+ if(o.bump>0){const d=Math.abs(X-o.bx);if(d<260){const f=.5+.5*Math.cos(d/260*Math.PI),l=r||1;X+=dx/l*f*o.bump*34;Y+=Math.min(0,dy)/l*f*o.bump*34}} // комок мягко раздувает бока
+ return[X,Math.min(Y,8+Math.max(0,y))]})}
+function drawAmoeba(o){const P=bodyPts(o),t=o.t||0,sl=o.sl||0;
+ g.beginPath();cr(P,true);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();cr(P,true);g.clip();
+ // начинка: плещется против движения и тянется за ложноножкой
+ g.save();g.translate(sl+o.st*90,0);g.translate(0,-0);g.scale(o.sx,o.sy);
+ for(const s of SPOTS){g.beginPath();cr(s,true);g.fillStyle=COL.spot;g.fill()}
+ g.beginPath();cr(NUC,true);g.fillStyle=COL.nuc;g.fill();
+ {const sx=STAR.reduce((a,p)=>a+p[0],0)/STAR.length,sy=STAR.reduce((a,p)=>a+p[1],0)/STAR.length;g.save();g.translate(sx,sy);g.rotate(.15*Math.sin(t*.8));g.beginPath();g.moveTo(STAR[0][0]-sx,STAR[0][1]-sy);for(const p of STAR)g.lineTo(p[0]-sx,p[1]-sy);g.closePath();g.fillStyle=COL.star;g.fill();g.restore()}
+ RINGS.forEach(([x,y,rx,ry,a,th],i)=>{g.beginPath();g.ellipse(x+5*Math.sin(t*1.1+i*2),y+4*Math.cos(t*1.3+i),rx,ry,a*Math.PI/180,0,TAU);g.lineWidth=th;g.strokeStyle=COL.ring;g.stroke()});
+ if(o.bump>0){g.beginPath();g.ellipse(o.bx,-300,60*o.bump,48*o.bump,0,0,TAU);g.fillStyle=COL.nuc;g.globalAlpha=.55;g.fill();g.globalAlpha=1}
+ g.restore();
+ g.restore();
+ g.beginPath();cr(P,true);strokeNow();
+ // лицо: глаза и пасть сидят на переднем крае и уезжают вместе с ложноножкой
+ const fx=o.st*260,fy=(o.sy-1)*-300;
+ g.save();g.translate(fx,fy);
+ dot(170,-385,32);dot(372,-385,32);
+ const op=o.mouth,top=MMID+(MTOP-MMID)*op,bot=MMID+(MBOT-MMID)*op;
+ const M=MOUTH.map(([x,y])=>[x,MMID+(y-MMID)*op]);
+ g.beginPath();cr(M,true);g.fillStyle=COL.mouth;g.fill();
+ g.save();g.beginPath();cr(M,true);g.clip();g.fillStyle=COL.tooth;
+ const th=Math.min(1,op*1.4);
+ for(const[x,w]of TOP_T){g.beginPath();g.moveTo(x-w/2,top-4);g.lineTo(x+w/2,top-4);g.lineTo(x,top+40*th);g.closePath();g.fill()}
+ for(const[x,w]of BOT_T){g.beginPath();g.moveTo(x-w/2,bot+4);g.lineTo(x+w/2,bot+4);g.lineTo(x,bot-44*th);g.closePath();g.fill()}
+ g.restore();g.beginPath();cr(M,true);strokeNow();
+ g.restore()}
+function blob(x,y,r,t){const P=[];for(let i=0;i<14;i++){const a=i/14*TAU,k=1+.12*Math.sin(3*a+t*2)+.08*Math.sin(5*a-t*3);P.push([x+Math.cos(a)*r*k,Math.min(y+Math.sin(a)*r*k*.8,4)])}
+ g.beginPath();cr(P,true);g.fillStyle=COL.body;g.fill();strokeNow()}
+
+// ---------- состояние ----------
+const W=c.width,GROUND=560,SC=.42;
+const st={t:0,x:330,dir:1,mode:'idle',cyc:0,str:0,sv:0,sy:1,syv:0,sx:1,slosh:0,slv:0,mouth:1,eat:-1,decoy:-1,bump:0,bx:0,shake:0,flip:1,crumbs:[]};
+let auto=true,stepped=true,si=0,stT=0;
+const SCRIPT=[['idle',1.2],['right',3.4],['eat',2.0],['idle',.6],['decoy',1.4],['left',3.4],['hit',1.0],['eat',2.0]];
+function act(a){st.eat=st.decoy=-1;
+ if(a==='eat'){st.eat=0;st.mode='idle';st.dir=st.x>W/2?-1:1;return}
+ if(a==='decoy'){st.decoy=0;st.mode='idle';st.dropped=false;return}
+ if(a==='hit'){st.syv-=3;st.slv+=(Math.random()<.5?-1:1)*600;st.shake=.28;st.mode='idle';return}
+ st.mode=a;if(a==='left'||a==='right')st.dir=a==='right'?1:-1}
+function update(dt){st.t+=dt;
+ if(auto){stT+=dt;if(stT>=SCRIPT[si][1]){stT=0;si=(si+1)%SCRIPT.length;act(SCRIPT[si][0])}}
+ let strT=0,syT=1+.015*Math.sin(st.t*2.2),mouthT=1,vx=0;
+ const walking=st.mode==='left'||st.mode==='right';
+ if(walking){if((st.dir>0&&st.x>W-300)||(st.dir<0&&st.x<300))st.mode='idle';
+  else{st.cyc+=dt/.95;const ph=st.cyc%1;strT=.22*Math.sin(ph*Math.PI);           // вытянулась — подтянулась
+   vx=st.dir*150*Math.pow(Math.sin(ph*Math.PI),2)*(ph>.35?1.6:.4);syT=1-.05*Math.sin(ph*Math.PI)}}
+ st.x+=vx*dt;
+ // глотает: встаёт на дыбы, раскрывает пасть — бросок и захлоп — комок проходит по телу
+ if(st.eat>=0){st.eat+=dt;const e=st.eat;
+  if(e<.45){const k=ease(e/.45);syT=1+.14*k;strT=-.08*k;mouthT=1+.9*k}
+  else if(e<.62){const k=ease((e-.45)/.17);syT=lerp(1.14,.9,k);strT=lerp(-.08,.28,k);mouthT=lerp(1.9,.12,k);st.x+=st.dir*240*dt}
+  else if(e<1.1){strT=.28*(1-ease((e-.62)/.48));mouthT=lerp(.12,1,ease((e-.62)/.4));syT=.95}
+  if(e>.62&&e<1.9){const k=(e-.62)/1.28;st.bump=Math.sin(k*Math.PI);st.bx=lerp(240,-160,k)}else st.bump=0;
+  if(e>1.9)st.eat=-1}
+ // приманка: от заднего края отрывается кусок и остаётся лежать
+ if(st.decoy>=0){st.decoy+=dt;const d=st.decoy;
+  if(d<.35){strT=.12*ease(d/.35);syT=.95}
+  else if(!st.dropped){st.dropped=true;st.crumbs.push({x:st.x-st.dir*230,r:70,t:0,life:2.6});st.slv-=st.dir*500;st.syv+=2}
+  if(d>1.2)st.decoy=-1}
+ for(const cb of st.crumbs)cb.t+=dt;st.crumbs=st.crumbs.filter(cb=>cb.t<cb.life);
+ st.sv+=(-80*(st.str-strT)-9*st.sv)*dt;st.str+=st.sv*dt;
+ st.syv+=(-120*(st.sy-syT)-10*st.syv)*dt;st.sy+=st.syv*dt;
+ const sloT=-vx*.25-st.sv*60;st.slv+=(-50*(st.slosh-sloT)-5*st.slv)*dt;st.slosh+=st.slv*dt;
+ st.mouth=lerp(st.mouth,mouthT,Math.min(1,dt*14));
+ st.flip=lerp(st.flip,st.dir,Math.min(1,dt*20));if(st.shake>0)st.shake-=dt}
+function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
+ g.beginPath();g.moveTo(0,GROUND);g.lineTo(W,GROUND);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke();
+ for(const cb of st.crumbs){const k=1-ease((cb.t-cb.life+.6)/.6);g.beginPath();g.ellipse(cb.x,GROUND+5,cb.r*SC*1.3*k,6*k,0,0,TAU);g.fillStyle=INK;g.fill();
+  g.save();g.translate(cb.x,GROUND);g.scale(SC*k,SC*k);blob(0,-cb.r*.7,cb.r*1.6,st.t+cb.x);g.restore()}
+ g.beginPath();g.ellipse(st.x,GROUND+8,520*SC*(1+st.str*.4),12,0,0,TAU);g.fillStyle=INK;g.fill();
+ const shx=st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0;
+ g.save();g.translate(st.x+shx,GROUND);g.scale(SC*st.flip,SC);
+ drawAmoeba({t:st.t,st:st.str,sy:st.sy,sx:1/Math.sqrt(st.sy),sl:st.slosh,mouth:st.mouth,bump:st.bump,bx:st.bx});g.restore()}
+let last=performance.now(),acc=0,lastStep=-1;
+function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
+ const s=Math.floor(st.t*12);if(!stepped||s!==lastStep){lastStep=s;draw()}requestAnimationFrame(loop)}
+act(SCRIPT[0][0]);draw();requestAnimationFrame(loop);
+window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
+window.__big=()=>{c.width=1254;c.height=1254;g.fillStyle='#fff';g.fillRect(0,0,1254,1254);g.beginPath();g.moveTo(0,1030);g.lineTo(1254,1030);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
+ g.beginPath();g.ellipse(605,1045,480,24,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(640,1030);drawAmoeba({t:0,st:0,sy:1,sx:1,sl:0,mouth:1,bump:0,bx:0});g.restore();return c.toDataURL()};
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+ if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
+ if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}
+ auto=false;document.querySelector('[data-a=auto]').classList.remove('on');act(a)});
+</script></body></html>
