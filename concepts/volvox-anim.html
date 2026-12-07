@@ -87,8 +87,8 @@ function drawVolvox(o){
  g.beginPath();cr(bp,true);strokeNow();
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03){g.save();g.translate(k.x+(k.ox||0),k.y+(k.oy||0));g.rotate(k.a||0);kid(0,0,k.r*k.s,k.hl,o.th);g.restore()}g.restore();
  // лицо матери: глаза-овалы и рот полоской
- g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-192,29,31);dot(123,-192,29,31);
- g.beginPath();g.moveTo(-20,-150);g.lineTo(50,-150);strokeNow();g.restore();
+ g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-211,29,31);dot(123,-211,29,31);
+ g.beginPath();g.moveTo(-20,-170);g.lineTo(50,-170);strokeNow();g.restore();
 }
 
 // ---------- состояние ----------
