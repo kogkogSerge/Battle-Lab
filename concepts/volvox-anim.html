@@ -42,7 +42,7 @@ function crescent(x,y,r,ox,oy,col){g.beginPath();g.arc(x,y,r,0,TAU);g.arc(x+ox,y
 const SPOTS=[[82,-335,14],[215,-163,18],[-283,-105,31],[287,-17,13],[-200,-250,10],[250,240,12]];
 const ZS=.96,KS=.9,KR=.76,ZC=[0,110],zt=([x,y],k)=>[ZC[0]+(x-ZC[0])*(k||ZS),ZC[1]+(y-ZC[1])*(k||ZS)];
 // желудок: круглое «яйцо», чуть уже сверху
-const INNER=Array.from({length:14},(_,i)=>{const f=i/14*TAU,sy=Math.sin(f),k=1-.08*(1-sy);return[-6+Math.cos(f)*270*k,100+sy*214]});
+const INNER=Array.from({length:40},(_,i)=>{const f=i/40*TAU,sy=Math.sin(f),k=1-.08*(1-sy);return[-6+Math.cos(f)*270*k,100+sy*214]});
 // дочки: x, y, r, куда смотрит блик
 const KID0=[[-38,-15,112,1],[-147,177,113,-1],[122,168,117,1]].map(([x,y,r,h])=>[...zt([x,y],KS),r*KR,h]);
 const KSPOT=[[.29,-.64,.12],[-.6,.33,.08],[-.12,.61,.14],[.5,.3,.1]];
@@ -74,18 +74,29 @@ function kid(x,y,r,hl,rot){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.kid;
  dot(x-r*.37,y-r*.12,r*.115);dot(x+r*.37,y-r*.12,r*.115)}
 
 // o: th — поворот оболочки, ph — фаза волны, amp — размах, sl — плеск содержимого, bulge — выпячивание, kids — дочки
+// блики снятые с эскиза: [угол°, внутренний радиус] — светлая полоса от края тела внутрь, неровная, как на эскизе
+const HI_A=[[-156,384],[-150,361],[-140,319],[-130,318],[-120,332],[-110,324],[-100,323],[-90,342],[-84,384]];
+const HI_B=[[44,384],[50,362],[60,349],[70,331],[80,331],[90,369],[95,384]];
+function hiBand(pr){const a0=pr[0][0]*Math.PI/180,a1=pr[pr.length-1][0]*Math.PI/180,P=pr.map(([a,r])=>[Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r]);
+ g.beginPath();g.arc(0,0,R+4,a0,a1,false);const Q=P.slice().reverse();g.lineTo(Q[0][0],Q[0][1]);crRest(Q);g.closePath();g.fillStyle=COL.hi;g.fill()}
 function drawVolvox(o){
  for(let i=0;i<24;i++){const a=i/24*TAU+o.th;flag(a,rBody(a,o)-4,FL,o.amp,o.ph+i*1.3)}
  const bp=bodyPath(o);
  g.beginPath();cr(bp,true);g.fillStyle=COL.body;g.fill();
  g.save();g.beginPath();cr(bp,true);g.clip();
- crescent(0,0,R,42,52,COL.hi);crescent(0,0,R,-14,-40,COL.hi);
+ hiBand(HI_A);hiBand(HI_B);
  g.save();g.rotate(o.th);for(const[x,y,r]of SPOTS){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);
  // живот как мягкое желе: весь контур деформируется одной плавной волной (сжатие-растяжение + 2-я и 3-я гармоники)
  {const t=o.t||0,cy=100,sl=(o.sl[0]||0),e=.04*Math.sin(t*1.6)+clamp(Math.abs(sl)*.002,0,.08);
   const P=INNER.map(([x,y])=>{const dx=x,dy=y-cy,f=Math.atan2(dy,dx),m=1+.03*Math.sin(2*f+t*1.1)+.02*Math.sin(3*f-t*1.45+1);
    return[dx*m*(1+e)+sl*.35+dy*sl*.0006,cy+dy*m*(1-e*.8)]});
+  // шарики изнутри мягко выпячивают стенку живота: где дочка ближе к краю, чем на запас, край отходит наружу
+  const cx0=-6,D=P.map(()=>0);
+  for(const kd of (o.kids||[])){if(!(kd.s>.05))continue;const kx=kd.x+(kd.ox||0),ky=kd.y+(kd.oy||0),need=kd.r*kd.s+34;
+   P.forEach((q,i)=>{const d=Math.hypot(q[0]-kx,q[1]-ky);if(d<need)D[i]=Math.max(D[i],(need-d))})}
+  const Ds=D.map((v,i)=>.25*D[(i+D.length-1)%D.length]+.5*v+.25*D[(i+1)%D.length]),Ds2=Ds.map((v,i)=>.25*Ds[(i+Ds.length-1)%Ds.length]+.5*v+.25*Ds[(i+1)%Ds.length]);
+  P.forEach((q,i)=>{const ux=q[0]-cx0,uy=q[1]-cy,l=Math.hypot(ux,uy)||1;q[0]+=ux/l*Ds2[i]*1.15;q[1]+=uy/l*Ds2[i]*1.15});
   fillPath(P,COL.inner)}
  g.restore();
  g.restore();
