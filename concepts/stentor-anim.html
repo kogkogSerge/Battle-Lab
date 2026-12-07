@@ -69,7 +69,7 @@ function drawStentor(o){
  // воронка
  const top=S[n-1];
  // воронка крепится к верху ствола и поворачивается вокруг этого места
- g.save();g.translate(top[0],top[1]);g.rotate(clamp(o.bend*.0008+o.tilt,-.18,.18));g.translate(66,-92);drawFunnel(o);g.restore();
+ g.save();g.translate(top[0],top[1]);g.rotate(clamp(o.bend*.0008+o.tilt,-.18,.18));g.translate(54,-92);drawFunnel(o);g.restore();
 }
 
 function drawFoot(o){const W=276*o.fw,H=125*o.fh;const h=x=>H*Math.sqrt(Math.max(0,1-(x/W)**2))*.96+6;
@@ -88,7 +88,7 @@ function drawFunnel(o){const RX=373,RY=155+(o.open-1)*60,IX=316,IY=Math.max(8,10
  // пасть
  g.save();g.beginPath();g.ellipse(2,2,IX,IY,0,0,TAU);g.fillStyle=COL.mouth;g.fill();g.clip();
  g.fillStyle=COL.tooth;
- const tooth=(t,top)=>{const x=t*IX,e=Math.sqrt(1-t*t),by=2+(top?-1:1)*e*IY,h=72*(1-.45*t*t)*Math.min(1,o.open*1.3),w=30*(1-.3*t*t);g.beginPath();g.moveTo(x-w,by+(top?-6:6));g.lineTo(x+w,by+(top?-6:6));g.lineTo(x,by+(top?h:-h));g.closePath();g.fill()};
+ const tooth=(t,top)=>{t-=.04;const x=t*IX,e=Math.sqrt(1-t*t),by=2+(top?-1:1)*e*IY,h=72*(1-.45*t*t)*Math.min(1,o.open*1.3),w=30*(1-.3*t*t);g.beginPath();g.moveTo(x-w,by+(top?-6:6));g.lineTo(x+w,by+(top?-6:6));g.lineTo(x,by+(top?h:-h));g.closePath();g.fill()};
  for(const t of[-.86,-.6,-.3,0,.3,.6,.86])tooth(t,true);
  for(const t of[-.88,-.64,-.38,-.12,.14,.4,.65,.88])tooth(t,false);
  g.restore();
