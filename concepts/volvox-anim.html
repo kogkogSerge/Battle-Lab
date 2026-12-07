@@ -27,7 +27,7 @@ button.on{background:#14112B;color:#DDF2A0}
 const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',OL='#33501A',BG='#DDF2A0';
 const COL={body:'#D2F62E',spot:'#A7E138',hi:'#E2FC72',inner:'#2DB949',kid:'#D2F62E'};
-const R=384,FL=116,RC=R-4+FL;      // единицы эскиза
+const R=384,FL=128,RC=R-4+FL;      // единицы эскиза
 const S=.36,GROUND=530;let LWR=6.4;   // масштаб, линия земли, ОДНА толщина линии на всё
 const W=c.width;
 
@@ -48,9 +48,9 @@ const KSPOT=[[.29,-.64,.12],[-.6,.33,.08],[-.12,.61,.14],[.5,.3,.1]];
 
 // жгутик — просто волнистая линия, по ней бежит волна
 function flag(a,r0,len,amp,ph){if(len<4)return;
- // серпеноида: направление плавно качается по синусу — изгибы круглые, без изломов (amp = размах угла в градусах*)
- const B=amp/24*.9,SL=len*1.3,M=30,ds=SL/M;let x=Math.cos(a)*r0,y=Math.sin(a)*r0;const P=[[x,y]];
- for(let k=0;k<M;k++){const s=(k+.5)*ds,h=a+B*Math.sin(s/SL*TAU-ph);x+=Math.cos(h)*ds;y+=Math.sin(h)*ds;P.push([x,y])}
+ // профиль снят с эскиза: мягкая волна (длина ~0.9 реснички), к кончику размах растёт и кончик загибается
+ const dx=Math.cos(a),dy=Math.sin(a),M=32,P=[],k=len/126;
+ for(let i=0;i<=M;i++){const u=i/M*len,U=u/k,A=(7.5+22*(U/126)**2.6)*amp,o=A*Math.sin((U-52)/112*TAU-ph)*k;const r=r0+u;P.push([dx*r-dy*o,dy*r+dx*o])}
  g.beginPath();cr(P,false);strokeNow()}
 
 function rBody(f,o){if(!o.bulge)return R;let d=f-o.bulgeAng;d=Math.atan2(Math.sin(d),Math.cos(d));return R+o.bulge*Math.exp(-d*d/.16)}
@@ -67,7 +67,7 @@ function kid(x,y,r,hl,rot){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.kid;
 
 // o: th — поворот оболочки, ph — фаза волны, amp — размах, sl — плеск содержимого, bulge — выпячивание, kids — дочки
 function drawVolvox(o){
- for(let i=0;i<26;i++){const a=i/26*TAU+.12+o.th;flag(a,rBody(a,o)-4,FL,o.amp,o.ph+i*1.3)}
+ for(let i=0;i<24;i++){const a=i/24*TAU+o.th;flag(a,rBody(a,o)-4,FL,o.amp,o.ph+i*1.3)}
  const bp=bodyPath(o);
  g.beginPath();cr(bp,true);g.fillStyle=COL.body;g.fill();
  g.save();g.beginPath();cr(bp,true);g.clip();
@@ -129,7 +129,7 @@ function draw(){
  g.beginPath();g.ellipse(st.x,GROUND+10,R*.85*S*(1+sq),10,0,0,TAU);g.fillStyle=INK;g.fill();
  for(const mi of st.minis){g.beginPath();g.ellipse(mi.x,GROUND+4,mi.r*.85,5,0,0,TAU);g.fillStyle=INK;g.fill()}
  g.save();g.translate(st.x+shx,GROUND);g.scale(S*(1+sq),S*(1-sq));g.translate(0,-RC);
- drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?18:24,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
+ drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?.85:1.15,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
  g.restore();
  for(const mi of st.minis){g.save();g.translate(mi.x,mi.y);g.scale(S,S);kid(0,0,mi.r/S,mi.hl,mi.th);g.restore()}
 }
