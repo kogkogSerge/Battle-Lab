@@ -66,7 +66,7 @@ function kid(x,y,r,hl,rot){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.kid;
  g.save();g.translate(x,y);g.rotate(rot||0);for(const[u,v,s]of KSPOT){g.beginPath();g.arc(u*r,v*r,s*r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
  g.restore();
  g.beginPath();g.arc(x,y,r,0,TAU);const lw0=LWR;LWR=lw0*.7;strokeNow();LWR=lw0; // на маленьком круге та же линия кажется толще — делаем тоньше
- dot(x-r*.37,y-r*.29,r*.115);dot(x+r*.37,y-r*.29,r*.115)}
+ dot(x-r*.37,y-r*.12,r*.115);dot(x+r*.37,y-r*.12,r*.115)}
 
 // o: th — поворот оболочки, ph — фаза волны, amp — размах, sl — плеск содержимого, bulge — выпячивание, kids — дочки
 function drawVolvox(o){
@@ -87,8 +87,8 @@ function drawVolvox(o){
  g.beginPath();cr(bp,true);strokeNow();
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03){g.save();g.translate(k.x+(k.ox||0),k.y+(k.oy||0));g.rotate(k.a||0);kid(0,0,k.r*k.s,k.hl,o.th);g.restore()}g.restore();
  // лицо матери: глаза-овалы и рот полоской
- g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-218,29,31);dot(123,-218,29,31);
- g.beginPath();g.moveTo(-20,-176);g.lineTo(50,-176);strokeNow();g.restore();
+ g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-192,29,31);dot(123,-192,29,31);
+ g.beginPath();g.moveTo(-20,-150);g.lineTo(50,-150);strokeNow();g.restore();
 }
 
 // ---------- состояние ----------
