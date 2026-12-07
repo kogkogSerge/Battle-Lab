@@ -12,8 +12,8 @@ button{font:600 15px system-ui,sans-serif;border:2px solid #14112B;background:#f
 button.on{background:#14112B;color:#DDF2A0}
 </style></head><body><div class="wrap">
 <h1>Вольвокс «Матка»</h1>
-<p>Катится колесом: оболочка с пятнами и жгутиками вращается ровно под скорость, а глаза и дочки внутри остаются вертикально и плещутся по инерции. Рожает: дочка выдавливает стенку и выкатывается наружу, на её месте вырастает новая.</p>
-<canvas id="c" width="1200" height="580"></canvas>
+<p>Катится колесом: оболочка с пятнами и жгутиками вращается ровно под скорость, а глаза и дочки внутри остаются вертикально и плещутся по инерции. Рожает: дочка выдавливает стенку и выкатывается наружу голым шариком, без жгутиков; на её месте вырастает новая.</p>
+<canvas id="c" width="1200" height="560"></canvas>
 <div class="bar">
 <button data-a="auto" class="on">Авто</button>
 <button data-a="idle">Стоит</button>
@@ -26,58 +26,62 @@ button.on{background:#14112B;color:#DDF2A0}
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',OL='#33501A',BG='#DDF2A0';
-const COL={body:'#C4E75E',spot:'#A3D34D',inner:'#83C044',inner2:'#76B33B',kid:'#BCE35B',kidSpot:'#A1CF4E',fl:'#C8E86A',hi:'#E1F48E'};
-const R=236,FL=64,RC=R-6+FL;      // единицы эскиза
-const S=.6,GROUND=530,LWR=5;    // масштаб на экран, линия земли, толщина обводки
+const COL={body:'#D2F62E',spot:'#A7E138',hi:'#E2FC72',inner:'#2DB949',kid:'#D2F62E'};
+const R=384,FL=116,RC=R-4+FL;      // единицы эскиза
+const S=.36,GROUND=530;let LWR=6.4;   // масштаб, линия земли, ОДНА толщина линии на всё
 const W=c.width;
 
 function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function fillPath(p,col){g.beginPath();cr(p,true);g.fillStyle=col;g.fill()}
-function eyes(x,y,gap,r){for(const s of[-1,1]){g.beginPath();g.arc(x+s*gap/2,y,r,0,TAU);g.fillStyle=INK;g.fill();g.beginPath();g.arc(x+s*gap/2-r*.32,y-r*.34,r*.3,0,TAU);g.fillStyle='#fff';g.fill()}}
-function glint(x,y,a,l){g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.ellipse(0,0,l,l*.36,0,0,TAU);g.fillStyle='#fff';g.fill();g.restore()}
+function strokeNow(){g.lineWidth=LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function dot(x,y,rx,ry){g.beginPath();g.ellipse(x,y,rx,ry||rx,0,0,TAU);g.fillStyle=INK;g.fill()}
+// светлый серп внутри круга: круг минус сдвинутый круг
+function crescent(x,y,r,ox,oy,col){g.beginPath();g.arc(x,y,r,0,TAU);g.arc(x+ox,y+oy,r,0,TAU,true);g.fillStyle=col;g.fill('evenodd')}
 
-const SPOTS=[[-118,-125,22],[-162,-65,26],[-186,-117,9],[156,-75,28],[192,-5,14],[-196,7,13],[220,-71,7],[-152,-156,6],[123,-125,8],[88,-199,7],[-82,-201,8],[178,59,8],[-177,79,10],[-146,149,9],[166,117,7]];
-const INNER=[[-160,9],[-144,-49],[-108,-81],[-52,-99],[18,-101],[60,-89],[98,-75],[132,-49],[160,-9],[178,49],[174,111],[148,161],[100,191],[38,215],[-14,221],[-64,205],[-120,177],[-160,131],[-174,69]];
-const INNER2=[[-168,59],[-156,9],[-132,-31],[-120,9],[-132,59],[-146,129],[-112,175],[-52,195],[18,191],[78,177],[138,149],[166,99],[174,129],[148,169],[88,199],[18,219],[-52,215],[-120,185],[-162,129]];
-const KID0=[[-36,-6,68],[-90,106,70],[91,86,78]];
+const SPOTS=[[82,-335,14],[215,-163,18],[-283,-105,31],[287,-17,13],[-200,-250,10],[250,240,12]];
+const INNER=[[-305,140],[-280,60],[-230,0],[-180,-50],[-130,-125],[-40,-160],[60,-155],[130,-110],[160,-40],[210,10],[275,70],[290,160],[260,250],[190,300],[90,325],[-20,335],[-130,325],[-220,295],[-285,225]];
+// дочки: x, y, r, куда смотрит блик
+const KID0=[[-38,-15,112,1],[-147,177,113,-1],[122,168,117,1]];
+const KSPOT=[[.29,-.64,.12],[-.6,.33,.08],[-.12,.61,.14],[.5,.3,.1]];
 
-// жгутик: сужается к кончику, на конце крючок, по нему бежит волна
-function flag(a,r0,len,amp,ph){if(len<4)return;const dx=Math.cos(a),dy=Math.sin(a),M=16,P=[],hk=len/72;
- for(let k=0;k<=M;k++){const t=k/M,r=r0+t*len,o=(Math.sin(t*Math.PI*1.5-ph)*amp+(t>.7?(t-.7)**2*120*hk:0))*(t<.2?t/.2:1);P.push([dx*r-dy*o,dy*r+dx*o,t])}
- const Lf=[],Rt=[];for(let k=0;k<=M;k++){const p0=P[Math.max(0,k-1)],p1=P[Math.min(M,k+1)];let nx=-(p1[1]-p0[1]),ny=p1[0]-p0[0];const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l;const w=7.4-P[k][2]*2.6;Lf.push([P[k][0]+nx*w,P[k][1]+ny*w]);Rt.push([P[k][0]-nx*w,P[k][1]-ny*w])}
- g.beginPath();g.moveTo(Lf[0][0],Lf[0][1]);for(const q of Lf)g.lineTo(q[0],q[1]);const e=P[M],an=Math.atan2(Lf[M][1]-e[1],Lf[M][0]-e[0]);g.arc(e[0],e[1],4.8,an,an-Math.PI,true);for(let k=M;k>=0;k--)g.lineTo(Rt[k][0],Rt[k][1]);g.closePath();
- g.fillStyle=COL.fl;g.fill();g.lineWidth=LWR*.8;g.strokeStyle=OL;g.lineJoin='round';g.stroke()}
+// жгутик — просто волнистая линия, по ней бежит волна
+function flag(a,r0,len,amp,ph){if(len<4)return;const dx=Math.cos(a),dy=Math.sin(a),M=22,P=[];
+ for(let k=0;k<=M;k++){const t=k/M,r=r0+t*len,o=Math.sin(t*Math.PI*2.5-ph)*amp*Math.min(1,t*3);P.push([dx*r-dy*o,dy*r+dx*o])}
+ g.beginPath();g.moveTo(P[0][0],P[0][1]);for(const q of P)g.lineTo(q[0],q[1]);strokeNow()}
 
 function rBody(f,o){if(!o.bulge)return R;let d=f-o.bulgeAng;d=Math.atan2(Math.sin(d),Math.cos(d));return R+o.bulge*Math.exp(-d*d/.16)}
 function bodyPath(o){const p=[];for(let k=0;k<48;k++){const f=k/48*TAU,r=rBody(f,o);p.push([Math.cos(f)*r,Math.sin(f)*r])}return p}
 
-function kid(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.kid;g.fill();
- g.save();g.clip();for(const[u,v,s]of[[-.55,.05,.12],[.3,.42,.11],[-.25,.55,.1],[.55,-.2,.09],[-.5,.38,.08],[.1,.68,.08],[.6,.25,.08],[-.1,.32,.06],[.4,.65,.06]]){g.beginPath();g.arc(x+u*r,y+v*r,s*r,0,TAU);g.fillStyle=COL.kidSpot;g.fill()}g.restore();
- g.beginPath();g.arc(x,y,r,0,TAU);g.lineWidth=LWR*.9;g.strokeStyle=OL;g.stroke();
- eyes(x,y-r*.24,r*.86,r*.16);
- g.beginPath();g.moveTo(x-r*.08,y+r*.06);g.quadraticCurveTo(x,y,x+r*.08,y+r*.06);g.lineWidth=LWR*.55;g.strokeStyle=OL;g.lineCap='round';g.stroke()}
+// дочка: круг, пятна (крутятся с rot), светлый серп, глаза-точки; лицо всегда вертикально
+function kid(x,y,r,hl,rot){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.kid;g.fill();
+ g.save();g.beginPath();g.arc(x,y,r,0,TAU);g.clip();
+ crescent(x,y,r,-hl*r*.13,hl*r*.16,COL.hi);
+ g.save();g.translate(x,y);g.rotate(rot||0);for(const[u,v,s]of KSPOT){g.beginPath();g.arc(u*r,v*r,s*r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
+ g.restore();
+ g.beginPath();g.arc(x,y,r,0,TAU);strokeNow();
+ dot(x-r*.37,y-r*.29,r*.115);dot(x+r*.37,y-r*.29,r*.115)}
 
-// o: th — поворот оболочки, ph — фаза волны жгутиков, amp — размах, sl — плеск содержимого [x,y,угол], bulge/bulgeAng — выпячивание стенки, kids — дочки
+// o: th — поворот оболочки, ph — фаза волны, amp — размах, sl — плеск содержимого, bulge — выпячивание, kids — дочки
 function drawVolvox(o){
- const N=o.mini?14:25,fl=o.flagLen===undefined?FL:o.flagLen;
- for(let i=0;i<N;i++){const a=i/N*TAU+.05+o.th;flag(a,rBody(a,o)-8,fl,o.amp,o.ph+i*1.7)}
+ for(let i=0;i<26;i++){const a=i/26*TAU+.12+o.th;flag(a,rBody(a,o)-4,FL,o.amp,o.ph+i*1.3)}
  const bp=bodyPath(o);
  g.beginPath();cr(bp,true);g.fillStyle=COL.body;g.fill();
  g.save();g.beginPath();cr(bp,true);g.clip();
- g.beginPath();g.arc(0,0,R-6,0,TAU);g.arc(26,30,R-6,0,TAU,true);g.fillStyle=COL.hi;g.fill('evenodd');
+ crescent(0,0,R,42,52,COL.hi);crescent(0,0,R,-14,-40,COL.hi);
  g.save();g.rotate(o.th);for(const[x,y,r]of SPOTS){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
- if(!o.mini){g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);fillPath(INNER,COL.inner);fillPath(INNER2,COL.inner2);g.restore()}
+ g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);fillPath(INNER,COL.inner);g.restore();
  g.restore();
- g.beginPath();cr(bp,true);g.lineWidth=LWR;g.strokeStyle=INK;g.lineJoin='round';g.stroke();
- if(!o.mini){g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03)kid(k.x,k.y,k.r*k.s);g.restore()}
- g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);if(o.mini)eyes(0,-40,150,38);else eyes(39,-155,156,24);g.restore();
- glint(-176,-121,-1.0,22);
+ g.beginPath();cr(bp,true);strokeNow();
+ g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03)kid(k.x,k.y,k.r*k.s,k.hl,o.th);g.restore();
+ // лицо матери: глаза-овалы и рот полоской
+ g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-258,29,31);dot(123,-258,29,31);
+ g.beginPath();g.moveTo(-22,-198);g.lineTo(48,-198);strokeNow();g.restore();
 }
 
 // ---------- состояние ----------
 const st={x:330,vx:0,pvx:0,th:0,ph:0,t:0,s:0,sv:0,q:0,qv:0,b:0,bv:0,bT:0,bAng:.76,shake:0,
- kids:KID0.map(([x,y,r])=>({x,y,r,s:1,x0:x,y0:y})),birth:-1,bk:2,popped:false,mode:'idle',minis:[]};
+ kids:KID0.map(([x,y,r,hl])=>({x,y,r,hl,s:1,x0:x,y0:y})),birth:-1,bk:2,popped:false,mode:'idle',minis:[]};
 let auto=true,stepped=true,si=0,stT=0;
 const SCRIPT=[['idle',1.6],['right',2.4],['idle',1.2],['birth',3.4],['left',2.4],['idle',1.0],['hit',1.4],['birth',3.4]];
 
@@ -103,15 +107,15 @@ function update(dt){
  if(st.shake>0)st.shake-=dt;
  // роды
  if(st.birth>=0){st.birth+=dt;const b=st.birth,k=st.kids[st.bk],d=Math.hypot(k.x0,k.y0),ux=k.x0/d,uy=k.y0/d;
-  if(b<.8){const e=ease(b/.8);k.x=k.x0+ux*e*80;k.y=k.y0+uy*e*80;k.s=1+.06*e;st.bT=78*e;st.tremble=e}
-  else if(!st.popped){st.popped=true;const cx=st.x,cy=GROUND-RC*S,m=k.r/R;
-   st.minis.push({x:cx+(k.x)*S,y:cy+(k.y)*S,vx:ux>0?210:-210,vy:-240,th:0,ph:0,m,grow:0});
+  if(b<.8){const e=ease(b/.8);k.x=k.x0+ux*e*120;k.y=k.y0+uy*e*120;k.s=1+.06*e;st.bT=120*e;st.tremble=e}
+  else if(!st.popped){st.popped=true;const cx=st.x,cy=GROUND-RC*S;
+   st.minis.push({x:cx+(k.x)*S,y:cy+(k.y)*S,vx:ux>0?210:-210,vy:-240,th:0,r:k.r*S,hl:k.hl});
    k.s=0;k.x=k.x0;k.y=k.y0;st.bT=0;st.bv-=900;st.qv+=4}
   else{k.s=ease((b-1.0)/2.2);if(b>3.3)st.birth=-1}}
  // малыши
- for(const mi of st.minis){mi.grow=Math.min(1,mi.grow+dt*2.5);const rc=(R-6+FL*mi.grow)*mi.m*S,gy=GROUND-rc;
-  mi.vy+=1500*dt;mi.y+=mi.vy*dt;if(mi.y>=gy){mi.y=gy;mi.vy=Math.abs(mi.vy)>140?-Math.abs(mi.vy)*.3:0}
-  mi.x+=mi.vx*dt;mi.th+=mi.vx*dt/((R-6+FL)*mi.m*S);mi.ph+=dt*7}
+ for(const mi of st.minis){const gy=GROUND-mi.r;
+  mi.vy+=1500*dt;mi.y+=mi.vy*dt;if(mi.y>=gy){mi.y=gy;mi.vy=Math.abs(mi.vy)>140?-Math.abs(mi.vy)*.35:0}
+  mi.x+=mi.vx*dt;mi.th+=mi.vx*dt/mi.r}
  st.minis=st.minis.filter(m=>m.x>-200&&m.x<W+200);
 }
 
@@ -119,12 +123,12 @@ function draw(){
  g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  g.beginPath();g.moveTo(0,GROUND);g.lineTo(W,GROUND);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke();
  const br=.012*Math.sin(st.t*2.4),sq=st.q+br,shx=(st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0)+(st.birth>=0&&!st.popped?Math.sin(st.t*70)*2.5*(st.tremble||0):0);
- g.beginPath();g.ellipse(st.x,GROUND+5,(R+30)*S*(1+sq),11,0,0,TAU);g.fillStyle=INK;g.fill();
- for(const mi of st.minis){g.beginPath();g.ellipse(mi.x,GROUND+4,(R+30)*S*mi.m,6,0,0,TAU);g.fillStyle=INK;g.fill()}
+ g.beginPath();g.ellipse(st.x,GROUND+10,R*.85*S*(1+sq),10,0,0,TAU);g.fillStyle=INK;g.fill();
+ for(const mi of st.minis){g.beginPath();g.ellipse(mi.x,GROUND+4,mi.r*.85,5,0,0,TAU);g.fillStyle=INK;g.fill()}
  g.save();g.translate(st.x+shx,GROUND);g.scale(S*(1+sq),S*(1-sq));g.translate(0,-RC);
- drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?6:9,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
+ drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?13:19,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
  g.restore();
- for(const mi of st.minis){g.save();g.translate(mi.x,mi.y);g.scale(S*mi.m,S*mi.m);drawVolvox({th:mi.th,ph:mi.ph,amp:7,sl:[0,0,0],bulge:0,kids:[],mini:true,flagLen:FL*mi.grow});g.restore()}
+ for(const mi of st.minis){g.save();g.translate(mi.x,mi.y);g.scale(S,S);kid(0,0,mi.r/S,mi.hl,mi.th);g.restore()}
 }
 
 // ---------- цикл: физика 60 к/с, картинка 12 к/с ступеньками ----------
