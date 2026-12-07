@@ -78,7 +78,7 @@ function drawVolvox(o){
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);fillPath(INNER,COL.inner);g.restore();
  g.restore();
  g.beginPath();cr(bp,true);strokeNow();
- g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03)kid(k.x,k.y,k.r*k.s,k.hl,o.th);g.restore();
+ g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03)kid(k.x+(k.ox||0),k.y+(k.oy||0),k.r*k.s,k.hl,o.th);g.restore();
  // лицо матери: глаза-овалы и рот полоской
  g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-218,29,31);dot(123,-218,29,31);
  g.beginPath();g.moveTo(-20,-176);g.lineTo(50,-176);strokeNow();g.restore();
@@ -86,13 +86,13 @@ function drawVolvox(o){
 
 // ---------- состояние ----------
 const st={x:330,vx:0,pvx:0,th:0,ph:0,t:0,s:0,sv:0,q:0,qv:0,b:0,bv:0,bT:0,bAng:.76,shake:0,
- kids:KID0.map(([x,y,r,hl])=>({x,y,r,hl,s:1,x0:x,y0:y})),birth:-1,bk:2,popped:false,mode:'idle',minis:[]};
+ kids:KID0.map(([x,y,r,hl])=>({x,y,r,hl,s:1,x0:x,y0:y,ox:0,oy:0,vx:0,vy:0})),birth:-1,bk:2,popped:false,mode:'idle',minis:[]};
 let auto=true,stepped=true,si=0,stT=0;
 const SCRIPT=[['idle',1.6],['right',2.4],['idle',1.2],['birth',3.4],['left',2.4],['idle',1.0],['hit',1.4],['birth',3.4]];
 
 function act(a){
  if(a==='birth'){if(st.birth<0){st.birth=0;st.popped=false;const right=st.x<W/2;st.bk=right?2:1;const k=st.kids[st.bk];st.bAng=Math.atan2(k.y0,k.x0)}st.mode='idle';return}
- if(a==='hit'){st.qv+=5.5;st.sv+=(Math.random()<.5?-1:1)*520;st.shake=.28;st.mode='idle';return}
+ if(a==='hit'){st.qv+=5.5;const sg=Math.random()<.5?-1:1;st.sv+=sg*520;st.kids.forEach((k,i)=>{k.vx+=sg*(260+90*i);k.vy-=180+60*i});st.shake=.28;st.mode='idle';return}
  st.mode=a;
 }
 
@@ -107,6 +107,11 @@ function update(dt){
  const tgt=clamp(-acc*.06-st.vx*.05,-40,40);   // содержимое отстаёт от оболочки
  st.sv+=(-70*(st.s-tgt)-8*st.sv)*dt;st.s+=st.sv*dt;
  st.qv+=(-160*st.q-9*st.qv)*dt;st.q+=st.qv*dt;
+ // дочки бултыхаются: каждая на своей мягкой пружине, отстаёт сильнее желудка и чуть плавает сама по себе
+ st.kids.forEach((k,i)=>{const tx=clamp(-acc*.1*(1+.35*i)-st.vx*.06,-45,45)+Math.sin(st.t*(1.1+.37*i)+i*2.1)*7,
+  ty=Math.sin(st.t*(1.5+.29*i)+i*1.3)*6+Math.min(25,Math.abs(acc)*.012);
+  k.vx+=(-(22+7*i)*(k.ox-tx)-3.2*k.vx)*dt;k.vy+=(-(26+6*i)*(k.oy-ty)-3.2*k.vy)*dt;k.ox+=k.vx*dt;k.oy+=k.vy*dt;
+  const d=Math.hypot(k.ox,k.oy);if(d>40){k.ox*=40/d;k.oy*=40/d}});
  st.bv+=(-120*(st.b-st.bT)-10*st.bv)*dt;st.b+=st.bv*dt;
  st.ph+=dt*(4+Math.abs(st.vx)/50);
  if(st.shake>0)st.shake-=dt;
