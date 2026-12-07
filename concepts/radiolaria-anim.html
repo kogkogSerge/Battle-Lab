@@ -1,0 +1,119 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Радиолярия «Ёж» — анимация</title>
+<meta name="claude:search" content="Анимация игрового персонажа — сиреневого шара-радиолярии с решёткой тёмных пятен и восемью кремовыми иглами. Кнопками включаются прыжки мячиком влево и вправо, залп игл, удар и ступенчатые 12 кадров в секунду или плавные 60. Плоская векторная графика на салатовом фоне, спрайт для автобаттлера.">
+<style>
+html,body{margin:0;background:#DDF2A0;font-family:system-ui,-apple-system,sans-serif;color:#14112B}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 2px}
+p{margin:0 0 10px;font-size:14px;opacity:.75;line-height:1.35}
+canvas{width:100%;height:auto;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:600 15px system-ui,sans-serif;border:2px solid #14112B;background:#fff;border-radius:999px;padding:9px 14px;color:#14112B;cursor:pointer}
+button.on{background:#14112B;color:#DDF2A0}
+</style></head><body><div class="wrap">
+<h1>Радиолярия «Ёж»</h1>
+<p>Скачет мячиком: приседает на нижней игле, прыгает и в полёте проворачивается на одну иглу — приземляется на соседнюю. Решётка и иглы крутятся, лицо остаётся прямо. Стреляет: надувается и выпускает три передние иглы залпом, на их месте вырастают новые.</p>
+<canvas id="c" width="1200" height="680"></canvas>
+<div class="bar">
+<button data-a="auto" class="on">Авто</button>
+<button data-a="idle">Стоит</button>
+<button data-a="left">← Прыжки</button>
+<button data-a="right">Прыжки →</button>
+<button data-a="shoot">Залп</button>
+<button data-a="hit">Удар</button>
+<button data-a="step" class="on">12 кадров/с</button>
+</div></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#E0B8F8',hole:'#972F97',face:'#A339A0',hi:'#EBD3FE',spike:'#FBF6E2'};
+let LWR=3;
+const R=331,CH=548;                     // радиус тела и высота центра над землёй (стоит на игле)
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function dot(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+
+// пятна решётки и «маска» лица — обведены по эскизу (координаты от центра тела)
+const FACE=[[191,-15],[172,24],[142,53],[111,73],[75,78],[39,66],[16,55],[0,52],[-17,59],[-41,72],[-77,82],[-112,75],[-144,55],[-176,25],[-190,-15],[-171,-54],[-141,-83],[-110,-103],[-74,-108],[-40,-98],[-16,-86],[0,-82],[17,-87],[42,-100],[78,-112],[114,-105],[145,-84],[176,-55]];
+const HOLES=[[[72,-275],[48,-259],[29,-256],[19,-255],[10,-255],[2,-255],[-9,-256],[-28,-259],[-51,-275],[-29,-291],[-9,-294],[2,-295],[10,-295],[18,-295],[29,-294],[49,-291]],[[-95,-221],[-111,-208],[-122,-202],[-131,-197],[-141,-193],[-155,-188],[-179,-183],[-199,-197],[-188,-221],[-174,-234],[-163,-242],[-152,-247],[-141,-252],[-129,-251],[-109,-253],[-80,-246]],[[194,-219],[203,-195],[185,-179],[161,-180],[144,-185],[132,-190],[121,-196],[109,-205],[95,-219],[86,-243],[105,-259],[128,-258],[144,-254],[156,-248],[167,-242],[179,-234]],[[75,-180],[68,-154],[43,-141],[21,-137],[3,-136],[-15,-137],[-36,-141],[-61,-154],[-69,-180],[-55,-205],[-36,-220],[-17,-228],[3,-230],[22,-227],[41,-219],[60,-204]],[[-230,-146],[-235,-139],[-240,-135],[-244,-130],[-251,-124],[-264,-115],[-281,-117],[-278,-135],[-273,-146],[-268,-153],[-263,-158],[-259,-164],[-251,-171],[-239,-175],[-221,-177],[-223,-158]],[[274,-138],[279,-126],[283,-107],[269,-97],[252,-107],[243,-116],[237,-123],[233,-130],[229,-138],[224,-149],[221,-169],[235,-179],[252,-168],[260,-158],[265,-151],[270,-145]],[[-117,-131],[-128,-119],[-137,-112],[-145,-105],[-156,-98],[-173,-88],[-198,-88],[-203,-111],[-196,-131],[-186,-143],[-177,-152],[-167,-158],[-156,-164],[-140,-170],[-115,-172],[-104,-152]],[[205,-120],[210,-101],[204,-81],[183,-78],[165,-88],[155,-95],[147,-102],[137,-109],[127,-120],[114,-141],[127,-158],[150,-157],[165,-153],[176,-148],[186,-141],[196,-133]],[[-224,-50],[-228,-39],[-232,-27],[-240,-14],[-255,0],[-276,2],[-289,-16],[-290,-35],[-286,-50],[-282,-61],[-277,-72],[-269,-84],[-255,-99],[-233,-103],[-222,-83],[-222,-64]],[[289,-11],[289,2],[286,17],[278,39],[258,52],[238,35],[231,16],[228,1],[227,-11],[227,-24],[229,-40],[236,-62],[258,-73],[276,-56],[284,-38],[287,-23]],[[-206,88],[-204,104],[-205,125],[-217,148],[-241,142],[-258,127],[-267,113],[-273,101],[-278,88],[-282,71],[-280,49],[-264,34],[-241,33],[-224,46],[-215,61],[-210,75]],[[196,97],[188,109],[181,118],[172,126],[160,134],[142,140],[119,138],[114,116],[123,97],[132,86],[141,78],[149,70],[160,62],[178,52],[201,56],[203,79]],[[268,118],[263,127],[258,134],[252,142],[242,153],[224,162],[211,149],[211,131],[215,118],[219,108],[224,100],[231,92],[242,84],[258,79],[276,84],[273,105]],[[-90,144],[-83,165],[-90,187],[-113,190],[-133,185],[-147,178],[-158,170],[-168,159],[-175,144],[-180,125],[-174,102],[-153,95],[-133,102],[-119,111],[-108,120],[-99,130]],[[77,157],[65,180],[50,197],[30,208],[9,213],[-12,210],[-32,199],[-49,181],[-59,157],[-54,131],[-32,116],[-11,109],[9,107],[30,108],[53,113],[75,130]],[[182,208],[170,222],[159,231],[148,238],[136,245],[118,252],[91,253],[82,231],[92,208],[102,194],[112,184],[123,176],[136,169],[155,163],[179,165],[192,185]],[[-181,204],[-174,217],[-173,237],[-193,234],[-206,227],[-212,221],[-218,217],[-223,212],[-230,204],[-238,191],[-238,172],[-217,176],[-206,181],[-198,186],[-192,191],[-187,197]],[[-71,236],[-77,251],[-89,259],[-102,261],[-112,260],[-121,258],[-130,254],[-139,247],[-148,236],[-154,219],[-135,214],[-121,215],[-112,216],[-104,217],[-95,219],[-81,224]],[[60,267],[43,285],[18,287],[5,285],[-2,285],[-11,286],[-26,290],[-52,287],[-63,267],[-43,250],[-25,244],[-13,242],[-2,241],[8,241],[22,243],[42,248]]];
+// иглы с эскиза: угол, длина до кончика
+const SPK=[[-90,550],[-45,576],[0,554],[45,556],[90,554],[135,568],[180,548],[-135,578]];
+const HI=[[-152,331],[-144,293],[-136,287],[-128,295],[-120,291],[-112,282],[-104,285],[-96,331]];
+
+function spike(a,len,k){if(k<=.02)return;const rb=296,L=rb+(len-rb)*k,hw=36*Math.min(1,.4+k*.6),ca=Math.cos(a),sa=Math.sin(a);
+ const B1=[ca*rb-sa*hw,sa*rb+ca*hw],B2=[ca*rb+sa*hw,sa*rb-ca*hw],T=[ca*L,sa*L];
+ g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.closePath();g.fillStyle=COL.spike;g.fill();
+ g.beginPath();g.moveTo(ca*(R+2)-sa*hw*(1-(R+2-rb)/(L-rb)),sa*(R+2)+ca*hw*(1-(R+2-rb)/(L-rb)));g.lineTo(T[0],T[1]);g.lineTo(ca*(R+2)+sa*hw*(1-(R+2-rb)/(L-rb)),sa*(R+2)-ca*hw*(1-(R+2-rb)/(L-rb)));strokeNow()}
+
+// o: rot — поворот решётки и игл, puff — надутость, spk — длина каждой иглы 0..1, t — время
+function drawRad(o){const t=o.t||0;
+ g.beginPath();g.arc(0,0,R,0,TAU);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();g.arc(0,0,R,0,TAU);g.clip();
+ // блик (свет — не крутится)
+ {const P=HI.map(([a,r])=>[Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r]);g.beginPath();g.arc(0,0,R+4,HI[0][0]*Math.PI/180,HI[HI.length-1][0]*Math.PI/180);const Q=P.slice().reverse();g.lineTo(Q[0][0],Q[0][1]);for(const q of Q)g.lineTo(q[0],q[1]);g.closePath();g.fillStyle=COL.hi;g.fill()}
+ // пятна крутятся вместе с оболочкой и чуть дышат
+ g.save();g.rotate(o.rot);HOLES.forEach((h,i)=>{const cx=h.reduce((s,p)=>s+p[0],0)/h.length,cy=h.reduce((s,p)=>s+p[1],0)/h.length;
+  // пятно, которое при повороте заезжает под лицо, плавно сжимается и снова вырастает за ним
+  const wx=cx*Math.cos(o.rot)-cy*Math.sin(o.rot),wy=cx*Math.sin(o.rot)+cy*Math.cos(o.rot),e=(wx/235)**2+((wy+17)/140)**2,vis=ease((e-.9)/.4);if(vis<.03)return;
+  const k=(1+.035*Math.sin(t*2.2+i*1.7))*vis;
+  g.beginPath();cr(h.map(([x,y])=>[cx+(x-cx)*k,cy+(y-cy)*k]),true);g.fillStyle=COL.hole;g.fill()});g.restore();
+ g.restore();
+ g.beginPath();g.arc(0,0,R,0,TAU);strokeNow();
+ // иглы
+ SPK.forEach(([a,len],i)=>spike(a*Math.PI/180+o.rot+.03*Math.sin(t*3+i),len,o.spk[i]));
+ // лицо — всегда прямо
+ {const k=1+.02*Math.sin(t*2.6);
+  g.beginPath();cr(FACE.map(([x,y])=>[x*k,y*k]),true);g.fillStyle=COL.face;g.fill();dot(-86.5,-17,37.5);dot(89.5,-17,37.5)}
+}
+
+// ---------- состояние ----------
+const W=c.width,GROUND=640,SC=.5;
+const st={x:330,t:0,mode:'idle',dir:1,hop:-1,rot:0,rot0:0,air:0,sy:1,syv:0,shake:0,shoot:-1,spk:SPK.map(()=>1),puff:1,needles:[]};
+let auto=true,stepped=true,si=0,stT=0;
+const SCRIPT=[['idle',1.3],['right',3.0],['idle',.9],['shoot',1.6],['left',3.0],['idle',.8],['hit',1.1],['shoot',1.6]];
+function act(a){if(a==='shoot'){st.shoot=0;st.fired=false;st.mode='idle';st.dir=st.x>W/2?-1:1;return} // стреляет туда, где больше места
+ if(a==='hit'){st.syv-=4;st.shake=.28;st.mode='idle';return}
+ st.mode=a;if(a==='left'||a==='right')st.dir=a==='right'?1:-1}
+function update(dt){st.t+=dt;
+ if(auto){stT+=dt;if(stT>=SCRIPT[si][1]){stT=0;si=(si+1)%SCRIPT.length;act(SCRIPT[si][0])}}
+ let syT=1+.012*Math.sin(st.t*2.4);
+ const walking=st.mode==='left'||st.mode==='right';
+ if(st.hop<0&&walking){if((st.dir>0&&st.x>W-260)||(st.dir<0&&st.x<260))st.mode='idle';else{st.hop=0;st.rot0=st.rot}}
+ st.air=0;
+ // прыжок мячиком: присел — взлетел, провернулся на 45° — сел на соседнюю иглу
+ if(st.hop>=0){st.hop+=dt;const h=st.hop;
+  if(h<.16)syT=1-.14*ease(h/.16);
+  else if(h<.56){const k=(h-.16)/.4;st.air=Math.sin(k*Math.PI)*120;st.x+=st.dir*260*dt;syT=1.06;st.rot=st.rot0+st.dir*Math.PI/4*ease(k)}
+  else if(h<.74){syT=1-.1*Math.sin((h-.56)/.18*Math.PI);st.rot=st.rot0+st.dir*Math.PI/4}
+  else st.hop=-1}
+ // залп: надулся — выпустил три передние иглы — они отрастают заново
+ if(st.shoot>=0){st.shoot+=dt;const s=st.shoot,d=st.dir;
+  if(s<.3)st.puff=1+.1*ease(s/.3);
+  else if(!st.fired){st.fired=true;st.puff=.94;st.syv+=2.5;
+   SPK.forEach(([a,len],i)=>{const ang=a*Math.PI/180+st.rot;const fx=Math.cos(ang)*d;if(fx>.6&&st.spk[i]>.9){st.spk[i]=0;
+    const cy=GROUND-CH*SC;st.needles.push({x:st.x+Math.cos(ang)*len*SC*.7,y:cy-st.air+Math.sin(ang)*len*SC*.7,vx:Math.cos(ang)*720,vy:Math.sin(ang)*720,a:ang,len})}})}
+  else{st.puff=lerp(st.puff,1,dt*6);if(s>1.4)st.shoot=-1}}
+ st.spk=st.spk.map(v=>Math.min(1,v+dt*1.1));
+ for(const n of st.needles){n.vy+=260*dt;n.x+=n.vx*dt;n.y+=n.vy*dt;n.a=Math.atan2(n.vy,n.vx)}
+ st.needles=st.needles.filter(n=>n.x>-300&&n.x<W+300&&n.y<GROUND+200);
+ st.syv+=(-170*(st.sy-syT)-12*st.syv)*dt;st.sy+=st.syv*dt;if(st.shake>0)st.shake-=dt}
+function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
+ g.beginPath();g.moveTo(0,GROUND);g.lineTo(W,GROUND);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke();
+ const sh=1-st.air/260;g.beginPath();g.ellipse(st.x,GROUND+10,320*SC*sh,11*sh,0,0,TAU);g.fillStyle=INK;g.fill();
+ const shx=st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0,sx=(2-st.sy)*st.puff,sy=st.sy*st.puff;
+ g.save();g.translate(st.x+shx,GROUND-st.air);g.scale(SC*sx,SC*sy);g.translate(0,-CH);
+ drawRad({rot:st.rot,spk:st.spk,t:st.t});g.restore();
+ for(const n of st.needles){g.save();g.translate(n.x,n.y);g.rotate(n.a);g.scale(SC,SC);g.translate(-n.len*.55,0);spike(0,n.len,1);g.restore()}}
+let last=performance.now(),acc=0,lastStep=-1;
+function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
+ const s=Math.floor(st.t*12);if(!stepped||s!==lastStep){lastStep=s;draw()}requestAnimationFrame(loop)}
+act(SCRIPT[0][0]);draw();requestAnimationFrame(loop);
+window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
+window.__big=()=>{c.width=1254;c.height=1254;g.fillStyle='#fff';g.fillRect(0,0,1254,1254);g.beginPath();g.moveTo(0,1165);g.lineTo(1254,1165);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
+ g.beginPath();g.ellipse(625,1188,320,22,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(625,622);drawRad({rot:0,spk:SPK.map(()=>1),t:0});g.restore();return c.toDataURL()};
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+ if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
+ if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}
+ auto=false;document.querySelector('[data-a=auto]').classList.remove('on');act(a)});
+</script></body></html>
