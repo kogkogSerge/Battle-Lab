@@ -40,15 +40,15 @@ function dot(x,y,rx,ry){g.beginPath();g.ellipse(x,y,rx,ry||rx,0,0,TAU);g.fillSty
 function crescent(x,y,r,ox,oy,col){g.beginPath();g.arc(x,y,r,0,TAU);g.arc(x+ox,y+oy,r,0,TAU,true);g.fillStyle=col;g.fill('evenodd')}
 
 const SPOTS=[[82,-335,14],[215,-163,18],[-283,-105,31],[287,-17,13],[-200,-250,10],[250,240,12]];
-const ZS=.86,ZC=[0,110],zt=([x,y])=>[ZC[0]+(x-ZC[0])*ZS,ZC[1]+(y-ZC[1])*ZS];
-const INNER=[[-292,170],[-255,45],[-160,-70],[-45,-150],[75,-140],[160,-45],[262,55],[288,185],[215,295],[55,338],[-120,326],[-250,272]].map(zt);
+const ZS=.96,KS=.9,KR=.76,ZC=[0,110],zt=([x,y],k)=>[ZC[0]+(x-ZC[0])*(k||ZS),ZC[1]+(y-ZC[1])*(k||ZS)];
+const INNER=[[-292,170],[-255,45],[-160,-70],[-45,-150],[75,-140],[160,-45],[262,55],[288,185],[215,295],[55,338],[-120,326],[-250,272]].map(p=>zt(p));
 // дочки: x, y, r, куда смотрит блик
-const KID0=[[-38,-15,112,1],[-147,177,113,-1],[122,168,117,1]].map(([x,y,r,h])=>[...zt([x,y]),r*ZS,h]);
+const KID0=[[-38,-15,112,1],[-147,177,113,-1],[122,168,117,1]].map(([x,y,r,h])=>[...zt([x,y],KS),r*KR,h]);
 const KSPOT=[[.29,-.64,.12],[-.6,.33,.08],[-.12,.61,.14],[.5,.3,.1]];
 
 // жгутик — просто волнистая линия, по ней бежит волна
 function flag(a,r0,len,amp,ph){if(len<4)return;const dx=Math.cos(a),dy=Math.sin(a),M=28,P=[];
- for(let k=0;k<=M;k++){const t=k/M,r=r0+t*len,o=Math.sin(t*Math.PI*2-ph)*amp*Math.sin(Math.min(1,t*1.6)*Math.PI/2);P.push([dx*r-dy*o,dy*r+dx*o])}
+ for(let k=0;k<=M;k++){const t=k/M,r=r0+t*len,o=Math.sin(t*Math.PI*1.5-ph)*amp*Math.sin(Math.min(1,t*1.4)*Math.PI/2);P.push([dx*r-dy*o,dy*r+dx*o])}
  g.beginPath();cr(P,false);strokeNow()}
 
 function rBody(f,o){if(!o.bulge)return R;let d=f-o.bulgeAng;d=Math.atan2(Math.sin(d),Math.cos(d));return R+o.bulge*Math.exp(-d*d/.16)}
@@ -127,7 +127,7 @@ function draw(){
  g.beginPath();g.ellipse(st.x,GROUND+10,R*.85*S*(1+sq),10,0,0,TAU);g.fillStyle=INK;g.fill();
  for(const mi of st.minis){g.beginPath();g.ellipse(mi.x,GROUND+4,mi.r*.85,5,0,0,TAU);g.fillStyle=INK;g.fill()}
  g.save();g.translate(st.x+shx,GROUND);g.scale(S*(1+sq),S*(1-sq));g.translate(0,-RC);
- drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?10:14,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
+ drawVolvox({th:st.th,ph:st.ph,amp:Math.abs(st.vx)>40?12:17,sl:[st.s,Math.abs(st.s)*.15,st.s*.0025],bulge:st.b,bulgeAng:st.bAng,kids:st.kids});
  g.restore();
  for(const mi of st.minis){g.save();g.translate(mi.x,mi.y);g.scale(S,S);kid(0,0,mi.r/S,mi.hl,mi.th);g.restore()}
 }
