@@ -53,12 +53,11 @@ function drawStentor(o){
  const bodyPath=()=>{g.beginPath();g.moveTo(L[0][0],L[0][1]);crTo(L);g.lineTo(Rr[0][0],Rr[0][1]);crTo(Rr);g.closePath()};
  bodyPath();g.fillStyle=COL.body;g.fill();
  g.save();bodyPath();g.clip();
- // полосы: прямые диагонали под ~35°, сдвигаются вбок вместе с изгибом ствола
- {const sh=(x,y)=>{const t=clamp((-y-100)/730,0,1);return[x+o.bend*t*t+o.lean*t,y*o.sy]};
-  for(let k=-2;k<9;k++){const c0=-60-k*180,P=[];
-   for(let x=-420;x<=420;x+=60)P.push(sh(x,c0-.72*x));
-   for(let x=420;x>=-420;x-=60)P.push(sh(x,c0-92-.72*x));
-   g.beginPath();g.moveTo(P[0][0],P[0][1]);for(const q of P)g.lineTo(q[0],q[1]);g.closePath();g.fillStyle=COL.stripe;g.fill()}}
+ // полосы: дуги, как на эскизе — у левого края круто, к правому положе (обвивают ствол); идут вместе с изгибом
+ {const spAt=y=>{for(let i=0;i<S.length-1;i++){const A=S[i],B=S[i+1];if(y<=A[1]&&y>=B[1]){const t=(A[1]-y)/(A[1]-B[1]);return[lerp(A[0],B[0],t),lerp(A[2],B[2],t)/2]}}const E=y>S[0][1]?S[0]:S[S.length-1];return[E[0],E[2]/2]};
+  const edge=(yk,d)=>{const P=[];const hk=spAt(yk)[1];for(let j=0;j<=12;j++){const u=-1.5+j*.25,y=yk-hk*(.8*u-.28*u*u)+d,[cx,hw]=spAt(y);P.push([cx+u*hw,y])}return P};
+  for(let k=-1;k<6;k++){const yk=(-70-k*172)*o.sy,T=edge(yk,0),B=edge(yk,88*o.sy).reverse();
+   g.beginPath();cr(T,false);g.lineTo(B[0][0],B[0][1]);crTo(B);g.closePath();g.fillStyle=COL.stripe;g.fill()}}
  g.restore();
  g.beginPath();g.moveTo(L[0][0],L[0][1]);crTo(L);strokeNow();
  g.beginPath();g.moveTo(Rr[0][0],Rr[0][1]);crTo(Rr);strokeNow();
