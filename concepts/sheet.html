@@ -85,7 +85,7 @@ const FT=[[0,0],[10,-4.4],[20,-5.9],[30,-4.9],[40,-1.6],[50,4],[60,10.1],[70,14.
 function ftAt(u){for(let i=1;i<FT.length;i++)if(u<=FT[i][0]){const[a0,b0]=FT[i-1],[a1,b1]=FT[i],t=(u-a0)/(a1-a0);return b0+(b1-b0)*t}return FT[FT.length-1][1]}
 function flag(a,r0,len,amp,ph){if(len<4)return;
  const dx=Math.cos(a),dy=Math.sin(a),M=32,P=[[dx*r0,dy*r0]],k=(len-11)/128;
- for(let i=0;i<=M;i++){const U=i/M*128,r=r0+11+U*k,o=(ftAt(U)*(1+.12*Math.sin(ph*.7))+4*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([dx*r-dy*o,dy*r+dx*o])}
+ for(const[U,V]of FT){const r=r0+11+U*k,o=(V*(1+.12*Math.sin(ph*.7))+4*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([dx*r-dy*o,dy*r+dx*o])} // кривая сама сглаживает точки профиля
  g.beginPath();cr(P,false);strokeNow()}
 
 function rBody(f,o){if(!o.bulge)return R;let d=f-o.bulgeAng;d=Math.atan2(Math.sin(d),Math.cos(d));return R+o.bulge*Math.exp(-d*d/.16)}
