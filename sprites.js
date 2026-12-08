@@ -1022,7 +1022,7 @@ const DOTS=[[-93,-1007,9.8],[119,-969,9.7],[-133,-951,9.6],[174,-935,3.6],[148,-
 // правая створка: шов (x=4) — верхний кончик — правый край — нижний кончик
 const HALF=[[0,-1086],[3,-1104],[11,-1114],[21,-1114],...EDGE.slice(1),[0,-66]]; // створки сходятся встык по шву (без щели), верх скруглён
 const HIP=[[-143,-232],[145,-232]];          // где ножки уходят под панцирь
-const HIPY=-232,LEGW=38;
+const HIPY=-232,LEGW=52;
 
 // створка: side −1 левая, +1 правая; sh — блик (0..1 проход), open — насколько разошлись
 function valve(side,sh,cav){const P=HALF.map(([x,y])=>[x*side,y]);
@@ -1034,19 +1034,24 @@ function valve(side,sh,cav){const P=HALF.map(([x,y])=>[x*side,y]);
  for(const[x,y,r]of DOTS)if(Math.sign(x)===side)dot(x,y,r,COL.dot);
  for(const s of STRIPES){const cx=s.reduce((a,p)=>a+p[0],0)/s.length;if(Math.sign(cx)!==side)continue;g.beginPath();cr(s,true);g.fillStyle=COL.stripe;g.fill()}
  if(sh>0&&sh<1){const y=lerp(-1150,-40,sh);g.beginPath();g.moveTo(-500,y+140);g.lineTo(500,y-140);g.lineTo(500,y-80);g.lineTo(-500,y+200);g.closePath();g.fillStyle=COL.hi;g.globalAlpha=.75;g.fill();g.globalAlpha=1}
- g.restore();sm();strokeNow()}
+ g.restore();sm();strokeNow();
+ // небольшой шип на створке (там, где раньше были глаза): торчит наружу и чуть вверх
+ {const bx=side*124,by=-640,dx=side*Math.cos(.5),dy=-Math.sin(.5),nx=-dy,ny=dx,L=80,w=24;
+  g.beginPath();g.moveTo(bx+nx*w,by+ny*w);g.quadraticCurveTo(bx+dx*L*.45+nx*w*.55,by+dy*L*.45+ny*w*.55,bx+dx*L,by+dy*L);g.quadraticCurveTo(bx+dx*L*.45-nx*w*.55,by+dy*L*.45-ny*w*.55,bx-nx*w,by-ny*w);g.closePath();
+  g.fillStyle=COL.stripe;g.fill();
+  // светлая грань — шип объёмный
+  g.beginPath();g.moveTo(bx+nx*w*.15,by+ny*w*.15);g.lineTo(bx+dx*L*.92,by+dy*L*.92);g.lineTo(bx-nx*w*.8,by-ny*w*.8);g.closePath();g.fillStyle=COL.dot;g.globalAlpha=.55;g.fill();g.globalAlpha=1;
+  g.beginPath();g.moveTo(bx+nx*w,by+ny*w);g.quadraticCurveTo(bx+dx*L*.45+nx*w*.55,by+dy*L*.45+ny*w*.55,bx+dx*L,by+dy*L);g.quadraticCurveTo(bx+dx*L*.45-nx*w*.55,by+dy*L*.45-ny*w*.55,bx-nx*w,by-ny*w);g.closePath();strokeNow()}}
 
 // нога: от бедра (в системе панциря) до ступни (на земле), ступня носком в сторону взгляда
-function leg(hx,hy,fx,fy,dir){const a=Math.atan2(fy-hy,fx-hx)-Math.PI/2;
- g.save();g.translate(fx,fy);g.rotate(0);
- const len=Math.hypot(fx-hx,fy-hy);g.restore();
- g.save();g.translate(hx,hy);g.rotate(a);
- g.beginPath();g.moveTo(-LEGW/2,-20);g.lineTo(-LEGW/2,len-4);g.lineTo(LEGW/2,len-4);g.lineTo(LEGW/2,-20);g.closePath();g.fillStyle=COL.leg;g.fill();
- g.beginPath();g.moveTo(-LEGW/2,-20);g.lineTo(-LEGW/2,len-4);g.moveTo(LEGW/2,-20);g.lineTo(LEGW/2,len-4);strokeNow();g.restore();
- // ступня
- g.save();g.translate(fx,fy);g.scale(dir,1);
- g.beginPath();g.moveTo(-LEGW/2,-44);g.lineTo(-LEGW/2,12);g.lineTo(40,12);g.quadraticCurveTo(68,12,66,-14);g.quadraticCurveTo(64,-38,40,-38);g.lineTo(LEGW/2,-38);g.lineTo(LEGW/2,-44);g.closePath();g.fillStyle=COL.leg;g.fill();
- g.beginPath();g.moveTo(-LEGW/2,-44);g.lineTo(-LEGW/2,12);g.lineTo(40,12);g.quadraticCurveTo(68,12,66,-14);g.quadraticCurveTo(64,-38,40,-38);g.lineTo(LEGW/2,-38);strokeNow();g.restore()}
+// нога: от бедра до ступни одним куском — сначала общий контур ноги и стопы, потом общая заливка, поэтому у щиколотки нет шва
+function leg(hx,hy,fx,fy,dir){const ax=fx,ay=fy-26;
+ const foot=()=>{g.save();g.translate(fx,fy);g.scale(dir,1);g.beginPath();g.moveTo(-LEGW/2,-34);g.lineTo(-LEGW/2,12);g.lineTo(40,12);g.quadraticCurveTo(70,12,68,-14);g.quadraticCurveTo(66,-40,40,-40);g.lineTo(LEGW/2,-40);g.lineTo(LEGW/2,-34);g.closePath();g.restore()};
+ g.lineCap='round';g.lineJoin='round';
+ g.beginPath();g.moveTo(hx,hy);g.lineTo(ax,ay);g.lineWidth=LEGW+2*LWR;g.strokeStyle=INK;g.stroke();
+ foot();g.lineWidth=2*LWR;g.strokeStyle=INK;g.stroke();
+ g.beginPath();g.moveTo(hx,hy);g.lineTo(ax,ay);g.lineWidth=LEGW;g.strokeStyle=COL.leg;g.stroke();
+ foot();g.fillStyle=COL.leg;g.fill()}
 
 // панцирь — твёрдый домик на ножках; внутри живёт мягкий шарик: глазки и прямой ротик, видно, только когда створки раздвинуты
 const BALL={x:0,y:-590,r:235}; // крупный: края прячутся за створками
