@@ -114,7 +114,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const NJ=SPOTS.length+2+RINGS.length;
@@ -242,7 +242,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const STRIDE=130,LIFT=50,VRUN=520,SF=.55,FREQ=VRUN*SF/STRIDE;
@@ -373,7 +373,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const GRP=GROUP;
@@ -497,7 +497,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 function init(u){return{th:0,ph:0,s:0,sv:0,q:0,qv:0,b:0,bv:0,bT:0,bAng:.76,nk:u.kids===undefined?3:Math.max(1,u.kids+1),
@@ -609,7 +609,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 function init(){return{ph:0,bend:0,bv:0,tilt:0,tv:0,sy:1,syv:0,open:1,amp:1}}
@@ -682,7 +682,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const HOP=150; // длина одного прыжка-переката в единицах эскиза
@@ -784,9 +784,9 @@ function drawShroom(o){const t=o.t||0,sw=o.sway||0;
  const inner=(P,col,i)=>{const c2=P.map(cp),cx=c2.reduce((s,p)=>s+p[0],0)/c2.length,cy=c2.reduce((s,p)=>s+p[1],0)/c2.length,k=1+.05*Math.sin(t*1.2+i*2);g.beginPath();cr(c2.map(([x,y])=>[cx+(x-cx)*k+5*Math.sin(t*.8+i),cy+(y-cy)*k]),true);g.fillStyle=col;g.fill()};
  BLOBS.forEach((b,i)=>inner(b,COL.blob,i));HIS.forEach((h,i)=>inner(h,COL.hi,i+3));
  g.restore();poly(CP);strokeNow();
- if(!o.noEyes){for(const[x,y,r]of EYES){const[ex,ey]=cp([fxs(x,182,60),y]);dot(ex,ey,r)}
+ if(!o.noEyes){for(const[x,y,r]of EYES){const[ex,ey]=cp([SFX(x),y]);dot(ex,ey,r)}
   // рот между глазами, почти на их уровне, уголками чуть вниз
-  const ma=cp([fxs(MOUTH_X-33,182,60),MOUTH_Y+4]),mb=cp([fxs(MOUTH_X+33,182,60),MOUTH_Y+4]),mm=cp([fxs(MOUTH_X,182,60),MOUTH_Y-8]);g.beginPath();g.moveTo(ma[0],ma[1]);g.quadraticCurveTo(mm[0],mm[1],mb[0],mb[1]);strokeNow(LWR*1.8)}}
+  const ma=cp([SFX(MOUTH_X-33),MOUTH_Y+4]),mb=cp([SFX(MOUTH_X+33),MOUTH_Y+4]),mm=cp([SFX(MOUTH_X),MOUTH_Y-8]);g.beginPath();g.moveTo(ma[0],ma[1]);g.quadraticCurveTo(mm[0],mm[1],mb[0],mb[1]);strokeNow(LWR*1.8)}}
 
 // норка в земле
 function hole(x,w){g.beginPath();g.ellipse(x,0,w,14,0,0,TAU);g.fillStyle=INK;g.fill()}
@@ -794,7 +794,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const STRIDE=52,LIFT=34,FREQ=1.2;
@@ -900,7 +900,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const VC=210; // скорость ползания в единицах эскиза
@@ -975,7 +975,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const HOV=150; // висит над дном
@@ -1041,7 +1041,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const STRIDE=78,HALFW=72;
@@ -1176,7 +1176,7 @@ function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a
 function setG(x){g=x}
 function setLW(x){LWR=x}
 // поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
-let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 // тренога: ступни переставляются по очереди, пока бочонок едет вперёд; стоящая ступня не скользит

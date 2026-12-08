@@ -32,9 +32,9 @@ PATCH = {
     'stentor': [("dot(e[0]-72,e[1],33);dot(e[0]+72,e[1],33)", "dot(fxs(e[0]-72,e[0],30),e[1],33);dot(fxs(e[0]+72,e[0],30),e[1],33)")],
     'radiolaria': [("cr(FACE.map(([x,y])=>[x*k,y*k]),true);g.fillStyle=COL.face;g.fill();dot(-86.5,-17,37.5);dot(89.5,-17,37.5)",
                     "cr(FACE.map(([x,y])=>[fxs(x*k,0,60),y*k]),true);g.fillStyle=COL.face;g.fill();dot(fxs(-86.5,0,60),-17,37.5);dot(fxs(89.5,0,60),-17,37.5)")],
-    'slime': [("{const[ex,ey]=cp([x,y]);dot(ex,ey,r)}", "{const[ex,ey]=cp([fxs(x,182,60),y]);dot(ex,ey,r)}"),
+    'slime': [("{const[ex,ey]=cp([x,y]);dot(ex,ey,r)}", "{const[ex,ey]=cp([SFX(x),y]);dot(ex,ey,r)}"),
               ("const ma=cp([MOUTH_X-33,MOUTH_Y+4]),mb=cp([MOUTH_X+33,MOUTH_Y+4]),mm=cp([MOUTH_X,MOUTH_Y-8]);",
-               "const ma=cp([fxs(MOUTH_X-33,182,60),MOUTH_Y+4]),mb=cp([fxs(MOUTH_X+33,182,60),MOUTH_Y+4]),mm=cp([fxs(MOUTH_X,182,60),MOUTH_Y-8]);")],
+               "const ma=cp([SFX(MOUTH_X-33),MOUTH_Y+4]),mb=cp([SFX(MOUTH_X+33),MOUTH_Y+4]),mm=cp([SFX(MOUTH_X),MOUTH_Y-8]);")],
     'euglena': [("mix(COL.chl,'#8FD43A',o.glow)", "mix(COL.chl,_sp.foe?_sp.foeHex('#8FD43A'):'#8FD43A',o.glow)"),
                 ("for(const[x,y,r]of EYES)dot(x,y,r)", "for(const[x,y,r]of EYES)dot(fxs(x,14,35),y,r)"),
                 ("{const r=SPOT[2]*o.spot;", "{const SX=fxs(SPOT[0],14,35),r=SPOT[2]*o.spot;")],
@@ -64,7 +64,7 @@ def chunk(name):
     js += ("\nfunction dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}"
            "\nfunction setG(x){g=x}\nfunction setLW(x){LWR=x}"
            "\n// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)"
-           "\nlet TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}\n")
+           "\nlet TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}\n")
     return js
 
 
