@@ -87,14 +87,20 @@ function drawPara(o){const T=bodyT(o),t=o.t;
  const BP=BODY.map(p=>T(p)),IP=INNER.map(p=>T(p));
  g.beginPath();cr(BP,true);g.fillStyle=COL.rim;g.fill();
  g.beginPath();cr(IP,true);g.fillStyle=COL.body;g.fill();
- // содержимое плещется по инерции
+ // содержимое: каждый элемент сам по себе медленно плавает, как в желе, и по-своему запаздывает при рывках
  g.save();g.beginPath();cr(IP,true);g.clip();
- const sl=(k,p)=>T([p[0]+o.slx*k,p[1]+o.sly*k]);
- {const P=NUC.map(p=>sl(.8,p));g.beginPath();cr(P,true);g.fillStyle=COL.dark;g.fill()}
- for(const[x,y,a,b,ang]of SPOTS){const[X,Y]=sl(1.1,[x,y]);g.beginPath();g.ellipse(X,Y,a*(1+.04*Math.sin(t*2+x)),b,ang*Math.PI/180+o.lean,0,TAU);g.fillStyle=COL.light;g.fill()}
- {const sc=[STAR.reduce((s,p)=>s+p[0],0)/12,STAR.reduce((s,p)=>s+p[1],0)/12],ra=o.slx*.004+.04*Math.sin(t*.9);
-  const P=STAR.map(([x,y])=>{const dx=x-sc[0],dy=y-sc[1];return sl(1.3,[sc[0]+dx*Math.cos(ra)-dy*Math.sin(ra),sc[1]+dx*Math.sin(ra)+dy*Math.cos(ra)])});g.beginPath();g.moveTo(P[0][0],P[0][1]);for(const q of P)g.lineTo(q[0],q[1]);g.closePath();g.fillStyle=COL.light;g.fill();g.lineWidth=5;g.lineJoin='round';g.strokeStyle=COL.light;g.stroke()}
- DOTS.forEach(([x,y,r],i)=>{const[X,Y]=sl(1.5+(i%3)*.3,[x,y]);g.beginPath();g.arc(X,Y,r,0,TAU);g.fillStyle=COL.dark;g.fill()});
+ const dA=o.drift??1,EL=o.el||[];
+ const off=i=>{const e=EL[i]||{x:0,y:0},ph=i*2.399,f=.55+(i%4)*.13;
+  return[e.x+dA*(9*Math.sin(t*f+ph)+4*Math.sin(t*f*2.3+ph*1.7)),e.y+dA*(7*Math.cos(t*f*.83+ph*1.3)+3*Math.sin(t*f*1.9+ph*.6))]};
+ const sl=(i,p)=>{const d=off(i);return T([p[0]+d[0],p[1]+d[1]])};
+ // ядро: плывёт и мягко меняет форму
+ {const nc=[NUC.reduce((s,p)=>s+p[0],0)/NUC.length,NUC.reduce((s,p)=>s+p[1],0)/NUC.length];
+  const P=NUC.map(([x,y],j)=>{const a=Math.atan2(y-nc[1],x-nc[0]),k=1+dA*(.045*Math.sin(2*a+t*1.1)+.03*Math.sin(3*a-t*1.6));return sl(0,[nc[0]+(x-nc[0])*k,nc[1]+(y-nc[1])*k])});
+  g.beginPath();cr(P,true);g.fillStyle=COL.dark;g.fill()}
+ SPOTS.forEach(([x,y,a,b,ang],i)=>{const[X,Y]=sl(1+i,[x,y]),q=t*(1.3+i*.35)+i*2;g.beginPath();g.ellipse(X,Y,a*(1+dA*.07*Math.sin(q)),b*(1-dA*.05*Math.sin(q)),ang*Math.PI/180+o.lean+dA*.12*Math.sin(t*.7+i*1.9),0,TAU);g.fillStyle=COL.light;g.fill()});
+ {const sc=[STAR.reduce((s,p)=>s+p[0],0)/12,STAR.reduce((s,p)=>s+p[1],0)/12],e=EL[4]||{x:0},ra=e.x*.004+dA*.07*Math.sin(t*.6);
+  const P=STAR.map(([x,y])=>{const dx=x-sc[0],dy=y-sc[1];return sl(4,[sc[0]+dx*Math.cos(ra)-dy*Math.sin(ra),sc[1]+dx*Math.sin(ra)+dy*Math.cos(ra)])});g.beginPath();g.moveTo(P[0][0],P[0][1]);for(const q of P)g.lineTo(q[0],q[1]);g.closePath();g.fillStyle=COL.light;g.fill();g.lineWidth=5;g.lineJoin='round';g.strokeStyle=COL.light;g.stroke()}
+ DOTS.forEach(([x,y,r],i)=>{const[X,Y]=sl(5+i,[x,y]);g.beginPath();g.arc(X,Y,r,0,TAU);g.fillStyle=COL.dark;g.fill()});
  g.restore();g.beginPath();cr(BP,true);strokeNow();
  // глаза моргают
  for(const[x,y,r]of EYES){const[X,Y]=T([x,y+EYE_DY]);g.beginPath();g.ellipse(X,Y,r,r*o.blink,o.lean,0,TAU);g.fillStyle=INK;g.fill()}
@@ -106,14 +112,14 @@ function drawPara(o){const T=bodyT(o),t=o.t;
   g.save();g.beginPath();cr(P,true);g.clip();for(const Tt of TEETH){const Q=Tt.map(mp);g.beginPath();g.moveTo(Q[0][0],Q[0][1]);g.lineTo(Q[1][0],Q[1][1]);g.lineTo(Q[2][0],Q[2][1]);g.closePath();g.fillStyle=COL.tooth;g.fill()}g.restore();
   g.beginPath();cr(P,true);strokeNow()}}
 
-const REST={jel:0,t:0,lean:0,sq:0,str:0,bx:0,by:0,wave:.2,waveT:0,drag:0,fl:0,slx:0,sly:0,blink:1,mo:0,air:0,mdir:1,wig:5,wigW:2,legs:LEGS.map(()=>({r:0,lift:0}))};
+const REST={jel:0,drift:0,t:0,lean:0,sq:0,str:0,bx:0,by:0,wave:.2,waveT:0,drag:0,fl:0,slx:0,sly:0,blink:1,mo:0,air:0,mdir:1,wig:5,wigW:2,legs:LEGS.map(()=>({r:0,lift:0}))};
 
 // ---------- состояние ----------
 const W=c.width,GROUND=575,SC=.5;
 const STRIDE=130,LIFT=50,VRUN=260,SF=.55,FREQ=(VRUN/SC)*SF/STRIDE; // бег: px/с на экране; SF — доля шага, когда ножка стоит
 const st={t:0,x:420,dir:1,mode:'idle',vx:0,pvx:0,ph:0,wvT:0,
  lean:0,lv:0,leanT:0,sq:0,sqv:0,str:0,strv:0,by:0,air:0,slx:0,sly:0,svx:0,svy:0,mo:0,moT:0,fl:0,shake:0,drag:0,
- rt:0,pend:0,rd:-1,sg:-1,hitAt:-9,bites:[],threads:[],blinkAt:2};
+ rt:0,pend:0,el:Array.from({length:9},(_,i)=>({x:0,y:0,vx:0,vy:0,k:40+(i*29)%75,c:3.5+(i%3)*1.8,f:.026+(i%4)*.008})),rd:-1,sg:-1,hitAt:-9,bites:[],threads:[],blinkAt:2};
 let auto=true,stepped=true,si=0,stT=0;
 const SCRIPT=[['idle',1.2],['right',1.6],['raid',1.45],['idle',.5],['sting',1.3],['left',1.6],['hit',.9],['idle',.4],['raid',1.45]];
 function act(a){
@@ -160,6 +166,7 @@ function update(dt){st.t+=dt;const px=st.x,pby=st.by;
  const vLoc=st.vxr*st.dir/SC,wv=Math.abs(vLoc)/(VRUN/SC);st.ph+=FREQ*Math.max(1,wv/1.4)*dt;st.vLoc=vLoc;
  st.wvT+=dt*(2.2+6*Math.min(1.5,wv));
  st.svx+=(-70*st.slx-7*st.svx-clamp(ax*st.dir/SC,-60000,60000)*.035)*dt;st.slx=clamp(st.slx+st.svx*dt,-45,45);
+ for(const e of st.el){e.vx+=(-e.k*e.x-e.c*e.vx-clamp(ax*st.dir/SC,-60000,60000)*e.f)*dt;e.x=clamp(e.x+e.vx*dt,-50,50);e.vy+=(-e.k*e.y-e.c*e.vy-clamp(ay/SC,-60000,60000)*e.f*.85)*dt;e.y=clamp(e.y+e.vy*dt,-38,38)}
  st.svy+=(-70*st.sly-7*st.svy-clamp(ay/SC,-60000,60000)*.03)*dt;st.sly=clamp(st.sly+st.svy*dt,-35,35);
  // пружины: наклон, сжатие, вытягивание — с перехлёстом, как желе
  st.lv+=(-120*(st.lean-leanT)-11*st.lv)*dt;st.lean+=st.lv*dt;
@@ -177,7 +184,7 @@ function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  const bl=st.t>st.blinkAt&&st.t<st.blinkAt+.14?.12:1;
  // стрекательные нити (за телом: вылетают из-под края)
  for(const th of st.threads){const f=th.t<.75?1:1-(th.t-.75)/.25,Ln=105,dx=Math.cos(th.a)*Ln,dy=Math.sin(th.a)*Ln;g.globalAlpha=f;g.beginPath();g.moveTo(th.x-dx,th.y-dy);g.lineTo(th.x,th.y);strokeNow(LWR*1.5);g.beginPath();g.arc(th.x,th.y,8,0,TAU);g.fillStyle=COL.light;g.fill();g.lineWidth=LWR;g.stroke();g.globalAlpha=1}
- drawPara({t:st.t,lean:st.lean,sq:st.sq,str:st.str,bx:0,by:st.by,wave:.2+.08*run,waveT:st.wvT,drag:st.drag,fl:st.fl,slx:st.slx,sly:st.sly,blink:bl,mo:st.mo,air:st.by*.88*st.air,mdir:Math.sign(st.vLoc||1),wig:5+6*run,wigW:2+8*run,legs:legsNow(st.vLoc||0,st.air)});
+ drawPara({t:st.t,lean:st.lean,sq:st.sq,str:st.str,bx:0,by:st.by,wave:.2+.08*run,waveT:st.wvT,drag:st.drag,fl:st.fl,slx:st.slx,sly:st.sly,blink:bl,mo:st.mo,el:st.el,air:st.by*.88*st.air,mdir:Math.sign(st.vLoc||1),wig:5+6*run,wigW:2+8*run,legs:legsNow(st.vLoc||0,st.air)});
  // щелчок челюстей
  for(const b of st.bites){const k=b.t/.3,f=1-k;for(const a of[-.7,0,.7]){const x0=MC[0]+150+k*40,dx=Math.cos(a),dy=Math.sin(a);g.globalAlpha=f;g.beginPath();g.moveTo(x0+dx*20,MC[1]+dy*20);g.lineTo(x0+dx*(60+k*30),MC[1]+dy*(60+k*30));strokeNow(LWR*1.6);g.globalAlpha=1}}
  g.restore()}
