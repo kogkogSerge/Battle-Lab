@@ -142,7 +142,9 @@ function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K
  if(v.k==='volvox'&&v.kids>0&&v.hp<v.mhp*(v.kids===2?.66:.33)){v.kids--;const k=mk('kid',v.team,v.x+v.f*24,v.y+R(-10,10));k.born=.4}
  if(v.k==='amoeba'&&!v.decoyed&&v.hp<v.mhp*.5){v.decoyed=1;const k=mk('decoy',v.team,v.x-v.f*26,v.y+R(-8,8));k.born=.4}}
 function fx(k,x,y,o){S.fx.push(Object.assign({k,x,y,t:0},o||{}))}
-function shoot(u,v,k,dmg){const a=Math.atan2(v.y-u.y,v.x-u.x),sp=k==='laser'?260:300;S.proj.push({k,x:u.x,y:u.y-(u.k==='eugl'?44:20),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,dmg,team:u.team,life:1.4,by:u})}
+// откуда летит выстрел: у Эвглены — из красного глазка (его место на рисунке, с учётом поворота и покачивания)
+function muzzle(u){if(u.k==='eugl'){const k=SPR.eugl.K*VSC;return[u.x+(15+33*u.f)*k,u.y-(891+150+20*Math.sin(S.at*1.7))*k]}return[u.x,u.y-20]}
+function shoot(u,v,k,dmg){const[ox,oy]=muzzle(u),a=Math.atan2(v.y-K[v.k].r-oy,v.x-ox),sp=k==='laser'?260:300;S.proj.push({k,x:ox,y:oy,sx:ox,sy:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,dmg,team:u.team,life:1.4,by:u})}
 function death(u){u.alive=0;fx('pop',u.x,u.y-K[u.k].r,{c:u.c.a});
  if(u.inf>0&&u.infT!==u.team){for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+R(-14,14),u.y+R(-10,10));m.born=.4}}
  if(u.k==='diatom')for(let i=0;i<8;i++){const a=i/8*TAU;S.proj.push({k:'shard',x:u.x,y:u.y-30,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:8,team:u.team,life:.4})}
@@ -287,7 +289,7 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
  for(const u of S.units)if(alive(u)&&u.k==='stentor'&&u.vort>0){const px=LAY.x+u.x*s,py=LAY.y+u.y*s;g.strokeStyle=tint(K.stentor.c.a,u.team);g.lineWidth=2;for(let i=0;i<3;i++){const r=(170-((t*120+i*55)%165))*s,a0=t*4+i*2;g.beginPath();g.ellipse(px,py,r,r*.4,0,a0,a0+1.6);g.stroke()}}
  for(const p of S.proj){const px=LAY.x+p.x*s,py=LAY.y+p.y*s,a=Math.atan2(p.vy,p.vx);
   if(p.k==='laser'){// луч из красного глазка эвглены
-   const P=SPR.eugl.pal(p.team),L=26*s,x0=px-Math.cos(a)*L,y0=py-Math.sin(a)*L,ln=(c,w,al)=>{g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(px,py);g.stroke()};
+   const P=SPR.eugl.pal(p.team),L=Math.min(26,p.sx!=null?Math.hypot(p.x-p.sx,p.y-p.sy):26)*s,x0=px-Math.cos(a)*L,y0=py-Math.sin(a)*L,ln=(c,w,al)=>{g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(px,py);g.stroke()};
    g.save();g.lineCap='round';ln(P.spot,8*s,.35);ln(P.spot,3.4*s,1);ln(P.spotHi,1.4*s,1);g.restore()}
   else if(p.k==='ball'){// ядро дидиниума летит навесом: тень на дне, гранула в воздухе
    g.globalAlpha=.25;g.fillStyle=INK;g.beginPath();g.ellipse(px,py,7*s,3*s,0,0,TAU);g.fill();g.globalAlpha=1;
