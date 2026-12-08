@@ -48,15 +48,25 @@ const SPIKES=(()=>{const out=[],cy=585-1140;for(const side of[-1,1]){const ex=si
 // ноги: бедро — колено — сгиб — ступня
 const LEGS=[[P(465,872),P(225,790),P(100,935),P(62,1140)],[P(470,858),P(355,720),P(240,890),P(180,1140)],[P(465,895),P(380,900),P(350,945),P(325,1140)],
  [P(745,858),P(893,722),P(1055,865),P(1138,1140)],[P(750,872),P(880,835),P(958,920),P(1012,1140)],[P(750,895),P(840,890),P(865,930),P(878,1140)]];
-const GROUP=[0,1,0,1,0,1];     // тройки ног для бега: 0 — первая, 1 — вторая
+const GROUP=[0,1,0,1,0,1];
+// тени: прямой косой срез на каждой детали [nx,ny,t] — в тени всё, где nx*x+ny*y<t; привязаны к деталям и двигаются с ними
+const SH={head:[0.454, -0.891, 548.5],collar:[0.643, -0.766, 401.5],plate:[0.259, -0.966, 208.0],plateR:[-1, 0, -135],rings:[[0.574, -0.819, 365.9], [0.515, -0.857, 343.5], [0.469, -0.883, 305.7], [0.485, -0.875, 252.9]],legs:[[0.574, 0.819, 45.7], [1, 0, 36.0], [0.643, 0.766, 26.1], [0.995, -0.105, 47.9], [0.783, -0.623, 11.8], [0.829, -0.559, 32.7]],needle:[[150,-724],[212,-727],[205,-686]]};
+// полуплоскость для заливки тени (внутри клипа детали)
+function hp([nx,ny,t]){const qx=nx*t,qy=ny*t,dx=-ny*3000,dy=nx*3000;g.beginPath();g.moveTo(qx-dx,qy-dy);g.lineTo(qx+dx,qy+dy);g.lineTo(qx+dx-nx*3000,qy+dy-ny*3000);g.lineTo(qx-dx-nx*3000,qy-dy-ny*3000);g.closePath()}     // тройки ног для бега: 0 — первая, 1 — вторая
 
 // нога — сужающаяся лента с острыми суставами, от бедра к ступне
-function leg(pts){const n=pts.length,W=[40,46,32,7],L=[],R=[];
+function leg(pts,shd){const n=pts.length,W=[40,46,32,7],L=[],R=[];
  for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c2=pts[Math.min(n-1,i+1)];
   let t1=[b[0]-a[0],b[1]-a[1]],t2=[c2[0]-b[0],c2[1]-b[1]];const l1=Math.hypot(...t1)||1,l2=Math.hypot(...t2)||1;t1=[t1[0]/l1,t1[1]/l1];t2=[t2[0]/l2,t2[1]/l2];
   if(i===0)t1=t2;if(i===n-1)t2=t1;let tx=t1[0]+t2[0],ty=t1[1]+t2[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
   const nx=-ty,ny=tx,m=1/Math.max(.35,nx*-t1[1]+ny*t1[0]),w=W[i]/2*Math.min(m,2.2);L.push([b[0]+nx*w,b[1]+ny*w]);R.push([b[0]-nx*w,b[1]-ny*w])}
- g.beginPath();g.moveTo(L[0][0],L[0][1]);for(const q of L)g.lineTo(q[0],q[1]);for(const q of R.reverse())g.lineTo(q[0],q[1]);g.closePath();g.fillStyle=COL.leg;g.fill();strokeNow()}
+ const path=()=>{g.beginPath();g.moveTo(L[0][0],L[0][1]);for(const q of L)g.lineTo(q[0],q[1]);for(let k=R.length-1;k>=0;k--)g.lineTo(R[k][0],R[k][1]);g.closePath()};
+ path();g.fillStyle=COL.leg;g.fill();
+ if(shd){const H=pts[0],K=pts[1],l=Math.hypot(K[0]-H[0],K[1]-H[1])||1,ux=(K[0]-H[0])/l,uy=(K[1]-H[1])/l,vx=-uy,vy=ux,Nx=shd[0]*ux+shd[1]*vx,Ny=shd[0]*uy+shd[1]*vy;
+  // только у бедра: коробка вдоль первого отрезка ноги
+  const U=Math.min(l*.8,150),box=[[-90,-90],[U,-90],[U,90],[-90,90]].map(([a,b])=>[H[0]+ux*a+vx*b,H[1]+uy*a+vy*b]);
+  g.save();path();g.clip();g.beginPath();box.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();hp([Nx,Ny,shd[2]+Nx*H[0]+Ny*H[1]]);g.fillStyle=INK;g.fill();g.restore()}
+ path();strokeNow()}
 
 // ноги перестраиваются от бедра к ступне, сохраняя рисунок с эскиза: если ступня ближе — колени поднимаются выше
 function legPose(i,hip,foot){const o=LEGS[i],H0=o[0],F0=o[3],dx0=F0[0]-H0[0],dy0=F0[1]-H0[1],d0=Math.hypot(dx0,dy0),ux0=dx0/d0,uy0=dy0/d0;
@@ -68,9 +78,11 @@ function legPose(i,hip,foot){const o=LEGS[i],H0=o[0],F0=o[3],dx0=F0[0]-H0[0],dy0
 function drawBody(o){
  // тарелка, хвост, воротник
  const ring=(k)=>{const[[x0,y0],[x1,y1]]=RINGS[k],f=o.pump>=0?Math.max(0,1-Math.abs(o.pump-k)):0,sx=1+.12*f,sy=1-.25*f,cx=(x0+x1)/2,cy=(y0+y1)/2;
-  rrect(cx+(x0-cx)*sx,cy+(y0-cy)*sy,cx+(x1-cx)*sx,cy+(y1-cy)*sy,26);g.fillStyle=k%2?COL.ring2:COL.ring1;g.fill();strokeNow()};
+  const rr=()=>rrect(cx+(x0-cx)*sx,cy+(y0-cy)*sy,cx+(x1-cx)*sx,cy+(y1-cy)*sy,26);rr();g.fillStyle=k%2?COL.ring2:COL.ring1;g.fill();
+  g.save();g.clip();g.translate(cx,cy);g.scale(sx,sy);g.translate(-cx,-cy);hp(SH.rings[k]);g.fillStyle=INK;g.fill();g.restore();rr();strokeNow()};
  for(let k=0;k<4;k++)ring(k);
- rrect(PLATE[0][0],PLATE[0][1],PLATE[1][0],PLATE[1][1],30);g.fillStyle=COL.neck;g.fill();strokeNow();
+ const pl=()=>rrect(PLATE[0][0],PLATE[0][1],PLATE[1][0],PLATE[1][1],30);pl();g.fillStyle=COL.neck;g.fill();
+ g.save();g.clip();hp(SH.plate);g.fillStyle=INK;g.fill();hp(SH.plateR);g.fill();g.restore();pl();strokeNow();
  // голова с воротником наклоняются вокруг шеи
  const nk=[0,COLLAR[1][1]];g.save();g.translate(nk[0],nk[1]);g.rotate(o.lean);g.translate(-nk[0],-nk[1]);
  // голова — точно как на эскизе (воротник просто рисуется поверх её низа)
@@ -78,6 +90,7 @@ function drawBody(o){
  g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.fillStyle=COL.head;g.fill();
  g.save();g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.clip();
  for(const f of FACETS){g.beginPath();g.moveTo(...f[0]);for(const p of f)g.lineTo(...p);strokeNow(2.4,COL.facet)}
+ hp(SH.head);g.fillStyle=INK;g.fill();g.beginPath();SH.needle.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();
  if(o.flash>0){g.globalAlpha=o.flash*.35;g.fillStyle='#fff';g.fillRect(-300,-1200,700,800);g.globalAlpha=1}
  g.restore();
  g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();strokeNow(LWR*1.2);
@@ -89,7 +102,8 @@ function drawBody(o){
  g.restore();
  // воротник с шипами — поверх низа головы
  for(const s of SPIKES){g.beginPath();g.moveTo(...s[0]);g.lineTo(...s[1]);g.lineTo(...s[2]);g.closePath();g.fillStyle=INK;g.fill()}
- rrect(COLLAR[0][0],COLLAR[0][1],COLLAR[1][0],COLLAR[1][1],36);g.fillStyle=COL.neck;g.fill();strokeNow();
+ const cl=()=>rrect(COLLAR[0][0],COLLAR[0][1],COLLAR[1][0],COLLAR[1][1],36);cl();g.fillStyle=COL.neck;g.fill();
+ g.save();g.clip();hp(SH.collar);g.fillStyle=INK;g.fill();g.restore();cl();strokeNow();
  g.restore()}
 
 // ---------- состояние ----------
@@ -139,7 +153,7 @@ function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  // ноги не зеркалятся (их рисунок почти симметричен) — разворачивается только корпус с головой и иглой
  st.feet.forEach((f,i)=>{const L0=LEGS[i];const hip=[bx+L0[0][0],L0[0][1]+by];let foot=[f.x/SC,-f.lift/SC];
   if(st.air>0){const k=Math.min(1,st.air/50),tuck=[bx+L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],k),lerp(foot[1],tuck[1],k)]}
-  leg(legPose(i,hip,foot))});
+  leg(legPose(i,hip,foot),SH.legs[i])});
  g.save();g.translate(bx,by);g.scale(d,1);drawBody({lean:st.lean,nd:st.nd,pump:st.pump,flash:st.flash});g.restore();
  g.restore()}
 let last=performance.now(),acc=0,lastStep=-1;
@@ -148,7 +162,7 @@ function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(ac
 act(SCRIPT[0][0]);draw();requestAnimationFrame(loop);
 window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
 window.__big=()=>{c.width=1254;c.height=1254;g.fillStyle='#fff';g.fillRect(0,0,1254,1254);g.beginPath();g.moveTo(0,1140);g.lineTo(1254,1140);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
- g.beginPath();g.ellipse(605,1140,350,30,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(607,1140);LEGS.forEach(l=>leg(l));drawBody({lean:0,nd:0,pump:-1,flash:0});g.restore();return c.toDataURL()};
+ g.beginPath();g.ellipse(605,1140,350,30,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(607,1140);LEGS.forEach((l,i)=>leg(l,SH.legs[i]));drawBody({lean:0,nd:0,pump:-1,flash:0});g.restore();return c.toDataURL()};
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
  if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
  if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}
