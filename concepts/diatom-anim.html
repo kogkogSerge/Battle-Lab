@@ -124,7 +124,7 @@ function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  g.save();g.translate(-gp,0);g.rotate(-st.gap*.12);valve(-1,st.shine);g.restore();
  g.save();g.translate(gp,0);g.rotate(st.gap*.12);valve(1,st.shine);g.restore();
  // глаза держатся за левую и правую створку
- dot(-78-gp,-635,39);dot(79+gp,-635,39);
+ dot(-120-gp,-635,39);dot(120+gp,-635,39);
  g.restore();g.restore()}
 let last=performance.now(),acc=0,lastStep=-1;
 function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
@@ -133,7 +133,7 @@ act(SCRIPT[0][0]);draw();requestAnimationFrame(loop);
 window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
 window.__big=()=>{c.width=1254;c.height=1254;g.fillStyle='#fff';g.fillRect(0,0,1254,1254);g.beginPath();g.moveTo(0,1160);g.lineTo(1254,1160);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
  g.beginPath();g.ellipse(625,1185,345,25,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(625,1160);
- leg(HIP[0][0],HIP[0][1],-143,0,1);leg(HIP[1][0],HIP[1][1],145,0,1);valve(-1,-1);valve(1,-1);dot(-78,-635,39);dot(79,-635,39);g.restore();return c.toDataURL()};
+ leg(HIP[0][0],HIP[0][1],-143,0,1);leg(HIP[1][0],HIP[1][1],145,0,1);valve(-1,-1);valve(1,-1);dot(-120,-635,39);dot(120,-635,39);g.restore();return c.toDataURL()};
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
  if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
  if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}

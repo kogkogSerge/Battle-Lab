@@ -261,7 +261,7 @@ function render(o){const bx=o.sway,by=o.drop,rot=o.rot;
  valve(-1,o.shine);valve(1,o.shine);
  // трещины по стеклу, когда силы на исходе
  if(o.crack<.6){g.beginPath();g.moveTo(-170,-760);g.lineTo(-110,-700);g.lineTo(-150,-610);g.lineTo(-95,-540);if(o.crack<.3){g.moveTo(160,-430);g.lineTo(105,-370);g.lineTo(150,-300);g.lineTo(100,-240)}strokeNow(LWR*1.3)}
- dot(fxs(-78,0,25),-635,39);dot(fxs(79,0,25),-635,39);g.restore()}
+ dot(fxs(-120,0,60),-635,39);dot(fxs(120,0,60),-635,39);g.restore()}
 SPR.diatom=_sp.make({COL,K:.062,H:1120,init,step,params,render,setG,setLW,setTurn});
 
 //@@ didinium
