@@ -61,10 +61,11 @@ def chunk(name):
     # глаза рисуются dot() без цвета — у чужих они жёлтые со щелью
     assert js.count('function dot(') == 1, name
     js = js.replace('function dot(', 'function _dot0(')
+    turn_decl = '' if 'let TURN=' in js else 'let TURN=1;'
     js += ("\nfunction dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}"
            "\nfunction setG(x){g=x}\nfunction setLW(x){LWR=x}"
            "\n// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)"
-           "\nlet TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}\n")
+           "\n" + turn_decl + "function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}\n")
     return js
 
 
