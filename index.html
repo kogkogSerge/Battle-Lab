@@ -251,7 +251,7 @@ const OPEN=1.2;
 const BACK=k=>K[k].rng>=100||K[k].spd===0; // стрелки и неподвижные — во втором ряду
 function placeTeam(keys,team){const n=keys.length;keys.forEach((k,i)=>{const x=(team?1:-1)*((BACK(k)?125:65)+(i%2)*24),y=n>1?-35+i*175/(n-1):60;const u=mk(k,team,x,y);u.f=team?-1:1})}
 function prep(){S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;document.getElementById('over').hidden=true;
- if(!S.pick.length)S.pick=['amoeba','param','stentor','eugl'];S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
+ S.pick=S.pick.filter(k=>ROST.includes(k));if(!S.pick.length)S.pick=['amoeba','param','volvox','eugl'];S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
 function fight(){if(S.st!=='prep'||!S.pick.length)return;S.st='fight';S.t=0;for(const u of S.units){u.acd=Math.max(u.acd||0,OPEN);u.cd1=Math.max(u.cd1||0,OPEN)} // первые секунды только сходятся
  closeCard();ui()}
 function endFight(win){if(S.st!=='fight')return;S.st='end';S.res=win;if(win)S.wins++;else S.loss++;const o=document.getElementById('over');document.getElementById('overT').textContent=win?'Победа':'Поражение';o.hidden=false;ui()}
