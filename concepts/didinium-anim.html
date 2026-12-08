@@ -134,7 +134,7 @@ function act(a){st.shoot=-1;
  if(a==='shoot'){st.shoot=0;st.fired=0;st.mode='idle';st.dir=st.x*SC>W/2?-1:1;return}
  if(a==='hit'){st.lv+=(Math.random()<.5?-1:1)*1.6;st.syv-=2.5;st.shake=.28;st.mode='idle';st.jel.forEach(q=>{q.vx+=(Math.random()-.5)*500;q.vy-=200});st.nav+=(Math.random()<.5?-1:1)*1.5;return}
  st.mode=a;if(a==='left'||a==='right')st.dir=a==='right'?1:-1}
-const STEP=.42,REACH=46;
+const STEP=.5,REACH=46;
 function update(dt){st.t+=dt;
  if(auto){stT+=dt;if(stT>=SCRIPT[si][1]){stT=0;si=(si+1)%SCRIPT.length;act(SCRIPT[si][0])}}
  let leanT=.012*Math.sin(st.t*1.2),syT=1+.012*Math.sin(st.t*2),dropT=0,bendT=.04*Math.sin(st.t*1.3),lnT=1,amp=1,phs=3,flareT=0;
@@ -146,13 +146,13 @@ function update(dt){st.t+=dt;
    st.swing=i;st.sw0=st.feet[i].x;st.sw1=home(i)+st.dir*REACH;st.swT=0}}
  if(!walking&&st.swing<0&&st.shoot<0){let i=-1,e=8;for(let k=0;k<3;k++){const d=Math.abs(st.feet[k].x-home(k));if(d>e){e=d;i=k}}
   if(i>=0){st.swing=i;st.sw0=st.feet[i].x;st.sw1=home(i);st.swT=0}}
- if(st.swing>=0){st.swT+=dt/STEP;const k=ease(st.swT),f=st.feet[st.swing],s=Math.sin(Math.min(1,st.swT)*Math.PI);f.x=lerp(st.sw0,st.sw1,k);f.lift=s*34;
+ if(st.swing>=0){st.swT+=dt/STEP;const k=ease(st.swT),f=st.feet[st.swing],s=Math.sin(Math.min(1,st.swT)*Math.PI);f.x=lerp(st.sw0,st.sw1,k);f.lift=s*26;
   // бочонок переваливается: клонится от поднятой ноги и чуть приседает
-  leanT+=(st.swing===0?.035:st.swing===2?-.035:0)*s;dropT=10*s;phs=6;
-  if(st.swT>=1){f.lift=0;st.swing=-1;st.syv-=.6}}
+  leanT+=(st.swing===0?.012:st.swing===2?-.012:0)*s;dropT=4*s;phs=6;
+  if(st.swT>=1){f.lift=0;st.swing=-1;st.syv-=.15}}
  if(walking)phs=6;
  // тело держится над ступнями
- const fx=(st.feet[0].x+st.feet[1].x+st.feet[2].x)/3;if(st.shoot<0||st.shoot>1.4)st.x=lerp(st.x,fx,Math.min(1,dt*6));
+ const fx=(st.feet[0].x+st.feet[1].x+st.feet[2].x)/3;if(st.shoot<0||st.shoot>1.4)st.x=lerp(st.x,fx,Math.min(1,dt*3.5));
  // выстрел: навёл ствол — заряд прошёл снизу вверх — бах: ядро навесом, сам откатился, ствол сжался и спружинил
  st.bul=-1;
  if(st.shoot>=0){st.shoot+=dt;const s=st.shoot,d=st.dir;
