@@ -1,0 +1,125 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Слизевик «Сеть» — анимация</title>
+<meta name="claude:search" content="Анимация игрового персонажа — жёлтого гриба-слизевика с пышной шапкой, полосатой оранжевой ножкой, растущей из норки в земле. Кнопками включаются переход под землёй влево и вправо, атака грибками из-под земли, удар и ступенчатые 12 кадров в секунду или плавные 60. Плоская векторная графика на салатовом фоне, спрайт для автобаттлера.">
+<style>
+html,body{margin:0;background:#DDF2A0;font-family:system-ui,-apple-system,sans-serif;color:#14112B}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 2px}
+p{margin:0 0 10px;font-size:14px;opacity:.75;line-height:1.35}
+canvas{width:100%;height:auto;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:600 15px system-ui,sans-serif;border:2px solid #14112B;background:#fff;border-radius:999px;padding:9px 14px;color:#14112B;cursor:pointer}
+button.on{background:#14112B;color:#DDF2A0}
+</style></head><body><div class="wrap">
+<h1>Слизевик «Сеть»</h1>
+<p>Растёт из норки: шапка мягко колышется, как желе, ножка покачивается. Ходит под землёй: уходит в норку, по земле бежит бугорок, и он вырастает в новом месте. Атакует: шапка сжимается — и под врагом из земли выстреливает грибок, держится и уходит обратно.</p>
+<canvas id="c" width="1200" height="620"></canvas>
+<div class="bar">
+<button data-a="auto" class="on">Авто</button>
+<button data-a="idle">Стоит</button>
+<button data-a="left">← Под землёй</button>
+<button data-a="right">Под землёй →</button>
+<button data-a="sprout">Грибок под врагом</button>
+<button data-a="hit">Удар</button>
+<button data-a="step" class="on">12 кадров/с</button>
+</div></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={cap:'#FDD206',blob:'#FCAE02',hi:'#FDF79A',stem:'#F8890A',stripe:'#F06304',under:'#14112B'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function crTo(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function dot(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+
+// обведено по эскизу; начало координат — земля посередине ножки
+const CAP=[[-448,-639],[-437,-608],[-421,-593],[-408,-587],[-373,-584],[-353,-590],[-335,-601],[-322,-601],[-309,-585],[-308,-571],[-298,-550],[-279,-535],[-258,-529],[-235,-533],[-220,-542],[-199,-572],[-186,-584],[-134,-592],[-92,-612],[-79,-609],[-45,-591],[-3,-582],[29,-582],[53,-586],[80,-596],[102,-609],[120,-611],[144,-603],[166,-590],[225,-540],[246,-533],[275,-532],[308,-543],[330,-560],[347,-580],[363,-618],[369,-623],[379,-626],[407,-619],[439,-621],[455,-626],[481,-642],[506,-675],[515,-711],[514,-733],[506,-764],[491,-789],[462,-817],[423,-839],[420,-847],[419,-881],[406,-918],[389,-943],[356,-971],[324,-985],[298,-990],[260,-990],[216,-982],[204,-991],[194,-1008],[177,-1022],[145,-1032],[96,-1036],[58,-1069],[28,-1087],[-17,-1100],[-64,-1100],[-101,-1091],[-138,-1073],[-167,-1049],[-196,-1002],[-207,-991],[-223,-982],[-271,-970],[-316,-951],[-354,-924],[-384,-892],[-412,-850],[-431,-802],[-436,-774],[-435,-744],[-419,-699],[-435,-682],[-444,-665]];
+const UNDER=[[-450,-633],[-447,-621],[-434,-600],[-418,-588],[-402,-582],[-391,-580],[-373,-581],[-353,-587],[-335,-598],[-322,-598],[-313,-587],[-310,-568],[-304,-554],[-290,-538],[-278,-531],[-264,-527],[-245,-527],[-225,-535],[-216,-542],[-186,-506],[-169,-481],[-148,-442],[-134,-406],[-144,-435],[-163,-473],[-189,-512],[-215,-542],[-202,-559],[143,-439],[145,-436],[133,-406],[144,-433],[169,-479],[195,-514],[219,-540],[234,-533],[251,-529],[274,-529],[300,-536],[318,-546],[340,-566],[351,-581],[358,-595],[363,-613],[369,-620],[382,-622],[400,-617],[427,-616],[453,-622],[466,-628],[483,-640],[498,-656],[503,-665],[495,-654],[475,-635],[456,-624],[441,-619],[403,-617],[380,-623],[369,-621],[363,-614],[358,-597],[348,-578],[324,-552],[300,-537],[276,-530],[249,-530],[223,-539],[212,-546],[167,-587],[141,-602],[122,-608],[111,-609],[102,-607],[85,-596],[58,-585],[15,-579],[-6,-580],[-33,-585],[-51,-591],[-80,-607],[-94,-609],[-139,-588],[-184,-583],[-196,-573],[-211,-549],[-224,-537],[-241,-529],[-265,-528],[-282,-534],[-298,-547],[-309,-566],[-313,-589],[-321,-598],[-326,-600],[-334,-599],[-357,-586],[-371,-582],[-393,-581],[-403,-583],[-423,-592],[-442,-612],[-450,-636],[-450,-649],[-446,-665],[-450,-654]];
+const STEM=[[-203,-560],[-202,-530],[-182,-505],[-166,-480],[-152,-455],[-140,-430],[-131,-405],[-124,-380],[-119,-355],[-115,-330],[-112,-305],[-112,-280],[-112,-255],[-114,-230],[-117,-205],[-121,-180],[-125,-155],[-131,-130],[-137,-105],[-144,-80],[-151,-55],[-158,-30],[-163,6],[163,6],[159,-30],[150,-55],[141,-80],[134,-105],[127,-130],[122,-155],[117,-180],[113,-205],[110,-230],[108,-255],[108,-280],[108,-305],[111,-330],[115,-355],[122,-380],[130,-405],[140,-430],[160,-470],[190,-515],[220,-560]]; // ножка по замерам краёв эскиза
+const STRIPES=[[[-123,-530],[-99,-486],[-86,-454],[-70,-397],[-65,-369],[-61,-325],[-63,-213],[-74,-117],[-93,-8],[-56,-8],[-44,-138],[-39,-240],[-39,-330],[-44,-394],[-54,-454],[-69,-510]],[[-22,-495],[-17,-444],[-14,-368],[-17,-8],[18,-8],[14,-339],[17,-423],[23,-479]],[[61,-465],[56,-450],[47,-402],[39,-329],[38,-250],[44,-135],[57,-9],[94,-8],[70,-143],[64,-195],[60,-263],[61,-322],[67,-370],[77,-414],[90,-454]]];
+const BLOBS=[[[32,-1012],[18,-1028],[10,-1033],[-8,-1040],[-25,-1043],[-63,-1041],[-86,-1034],[-102,-1026],[-113,-1018],[-127,-1003],[-138,-984],[-149,-948],[-157,-931],[-168,-916],[-186,-900],[-206,-891],[-223,-888],[-264,-891],[-294,-889],[-320,-879],[-340,-865],[-362,-839],[-375,-812],[-379,-782],[-371,-758],[-357,-742],[-341,-733],[-318,-728],[-297,-729],[-275,-735],[-259,-743],[-245,-753],[-216,-782],[-203,-790],[-184,-795],[-148,-798],[-128,-806],[-109,-823],[-99,-841],[-93,-864],[-91,-893],[-84,-910],[-71,-923],[-58,-930],[-14,-939],[16,-954],[30,-969],[35,-980],[37,-994]],[[449,-738],[438,-760],[412,-781],[386,-789],[366,-790],[350,-788],[322,-777],[297,-756],[282,-747],[243,-739],[230,-733],[220,-724],[211,-710],[209,-687],[212,-679],[221,-669],[236,-663],[249,-663],[261,-666],[295,-686],[308,-689],[330,-687],[365,-674],[381,-672],[404,-673],[423,-680],[442,-698],[449,-714]],[[-16,-706],[-20,-714],[-27,-721],[-39,-726],[-54,-726],[-68,-721],[-94,-704],[-152,-704],[-165,-698],[-174,-689],[-179,-676],[-178,-662],[-173,-653],[-167,-648],[-153,-643],[-131,-645],[-107,-657],[-95,-660],[-68,-657],[-45,-659],[-30,-667],[-19,-680],[-15,-692]]];
+const HIS=[[[-31,-1074],[-36,-1079],[-46,-1082],[-66,-1082],[-78,-1079],[-93,-1071],[-115,-1054],[-120,-1045],[-119,-1037],[-116,-1033],[-108,-1030],[-92,-1033],[-64,-1051],[-44,-1055],[-35,-1059],[-30,-1066]],[[70,-997],[72,-990],[79,-985],[118,-985],[132,-981],[159,-966],[168,-967],[173,-974],[172,-982],[158,-995],[143,-1003],[124,-1009],[84,-1009],[75,-1005]],[[-210,-954],[-219,-962],[-228,-962],[-233,-960],[-248,-948],[-256,-945],[-283,-944],[-297,-940],[-306,-935],[-314,-927],[-317,-919],[-316,-913],[-313,-908],[-304,-904],[-292,-904],[-285,-906],[-253,-905],[-236,-909],[-227,-914],[-213,-930],[-209,-940]],[[493,-732],[485,-733],[479,-728],[472,-700],[464,-687],[448,-673],[427,-665],[421,-660],[419,-652],[425,-644],[440,-643],[457,-648],[471,-656],[486,-671],[495,-688],[500,-710],[499,-723]],[[-360,-689],[-364,-692],[-371,-693],[-382,-690],[-393,-684],[-406,-670],[-407,-662],[-405,-658],[-399,-655],[-393,-656],[-377,-669],[-364,-675],[-359,-681]]];
+const EYES=[[95,-872,36.7],[269,-872,36.7]];
+const ROWS=[[-555,-203,-193],[-530,-202,-122],[-505,-182,-51],[-480,-166,19],[-455,-152,89],[-430,-140,140],[-405,-131,130],[-380,-124,122],[-355,-119,115],[-330,-115,111],[-305,-112,108],[-280,-112,108],[-255,-112,108],[-230,-114,110],[-205,-117,113],[-180,-121,117],[-155,-125,122],[-130,-131,127],[-105,-137,134],[-80,-144,141],[-55,-151,150],[-30,-158,159]];
+const CCX=CAP.reduce((s,p)=>s+p[0],0)/CAP.length,CCY=CAP.reduce((s,p)=>s+p[1],0)/CAP.length;
+const poly=(P)=>{g.beginPath();cr(P,true)};
+
+// o: sway — наклон верха ножки, sq — сжатие шапки, t — время
+function drawShroom(o){const t=o.t||0,sw=o.sway||0;
+ // ножка гнётся: смещение растёт к верху
+ const bend=([x,y])=>{const k=clamp(-y/560,0,1.25);return[x+sw*k*k,y]};
+ const ST=STEM.map(bend),UN=UNDER.map(bend);
+ // путь ножки без скруглений по углам: левый край — низ — правый край — верх (под шапкой)
+ const LE=ST.slice(0,23),RE=ST.slice(23),sp=()=>{g.beginPath();cr(LE,false);g.lineTo(RE[0][0],RE[0][1]);crTo(RE);g.closePath()};
+ sp();g.fillStyle=COL.stem;g.fill();
+ g.save();sp();g.clip();
+ // вертикальные полоски по форме ножки
+ const edge=y=>{for(let i=0;i<ROWS.length-1;i++){const A=ROWS[i],B=ROWS[i+1];if(y>=A[0]&&y<=B[0]){const k=(y-A[0])/(B[0]-A[0]);return[lerp(A[1],B[1],k),lerp(A[2],B[2],k)]}}return y<ROWS[0][0]?[ROWS[0][1]-40,ROWS[5][2]+80]:[ROWS[ROWS.length-1][1],ROWS[ROWS.length-1][2]]};
+ for(const[u0,u1]of[[-.92,-.74],[-.5,-.32],[-.08,.1],[.34,.52],[.76,.94]]){const L=[],R=[];for(let y=-600;y<=10;y+=25){const[a,b]=edge(Math.max(-430,y));const w=y<-430?(-430-y)*.5:0;const cx=(a+b)/2,hw=(b-a)/2+w;L.push(bend([cx+u0*hw,y]));R.push(bend([cx+u1*hw,y]))}
+  g.beginPath();cr(L,false);R.reverse();g.lineTo(R[0][0],R[0][1]);for(const p of R)g.lineTo(p[0],p[1]);g.closePath();g.fillStyle=COL.stripe;g.fill()}
+ g.restore();g.beginPath();cr(LE,false);strokeNow();g.beginPath();cr(RE,false);strokeNow();
+ g.save();g.beginPath();g.rect(-215+sw,-700,440,300);g.clip();poly(UN);g.fillStyle=COL.under;g.fill();strokeNow(2);g.restore(); // тень под шапкой, только над ножкой
+ // шапка: каждая точка мягко гуляет, как желе; при сжатии шапка приплющивается
+ const sx=1+o.sq*.08,sy=1-o.sq*.12,tx=sw*1.05;
+ const cp=([x,y])=>{const dx=x-CCX,dy=y-CCY,a=Math.atan2(dy,dx),k=1+.018*Math.sin(3*a+t*1.4)+.014*Math.sin(5*a-t*1.9);return[CCX+dx*k*sx+tx,CCY+dy*k*sy+(1-sy)*120]};
+ const CP=CAP.map(cp);
+ poly(CP);g.fillStyle=COL.cap;g.fill();
+ g.save();poly(CP);g.clip();
+ const inner=(P,col,i)=>{const c2=P.map(cp),cx=c2.reduce((s,p)=>s+p[0],0)/c2.length,cy=c2.reduce((s,p)=>s+p[1],0)/c2.length,k=1+.05*Math.sin(t*1.2+i*2);g.beginPath();cr(c2.map(([x,y])=>[cx+(x-cx)*k+5*Math.sin(t*.8+i),cy+(y-cy)*k]),true);g.fillStyle=col;g.fill()};
+ BLOBS.forEach((b,i)=>inner(b,COL.blob,i));HIS.forEach((h,i)=>inner(h,COL.hi,i+3));
+ g.restore();poly(CP);strokeNow();
+ for(const[x,y,r]of EYES){const[ex,ey]=cp([x,y]);dot(ex,ey,r)}}
+
+// норка в земле
+function hole(x,w){g.beginPath();g.ellipse(x,0,w,14,0,0,TAU);g.fillStyle=INK;g.fill()}
+
+// ---------- состояние ----------
+const W=c.width,GROUND=580,SC=.45;
+const st={t:0,x:420,dir:1,mode:'idle',sink:0,sway:0,swv:0,sq:0,sqv:0,shake:0,tunnel:-1,sprouts:[],sp:-1};
+let auto=true,stepped=true,si=0,stT=0;
+const SCRIPT=[['idle',1.6],['right',2.6],['sprout',1.8],['idle',.6],['left',2.6],['hit',1.0],['sprout',1.8]];
+function act(a){st.sp=-1;
+ if(a==='sprout'){st.sp=0;st.mode='idle';st.dir=st.x>W/2?-1:1;return}
+ if(a==='hit'){st.swv+=(Math.random()<.5?-1:1)*900;st.sqv+=8;st.shake=.28;st.mode='idle';return}
+ if((a==='left'||a==='right')&&st.tunnel<0){st.dir=a==='right'?1:-1;st.tunnel=0;st.tx0=st.x;st.tx1=clamp(st.x+st.dir*380,220,W-220)}st.mode=a}
+function update(dt){st.t+=dt;
+ if(auto){stT+=dt;if(stT>=SCRIPT[si][1]){stT=0;si=(si+1)%SCRIPT.length;act(SCRIPT[si][0])}}
+ let swayT=18*Math.sin(st.t*1.2),sqT=0;
+ // под землёй: уходит в норку — бугорок бежит по земле — вырастает на новом месте
+ if(st.tunnel>=0){st.tunnel+=dt;const k=st.tunnel;
+  if(k<.45){st.sink=ease(k/.45);swayT=-st.dir*40*st.sink}
+  else if(k<1.35){st.sink=1;st.x=lerp(st.tx0,st.tx1,ease((k-.45)/.9))}
+  else if(k<1.8){const q=(k-1.35)/.45;st.sink=1-ease(q)*1.06;swayT=st.dir*30*(1-q)}
+  else if(k<2.0){st.sink=-.06*(1-(k-1.8)/.2)}else{st.sink=0;st.tunnel=-1;st.mode='idle'}}
+ // грибок под врагом: шапка сжимается — из земли выстреливает маленький гриб, держится, уходит
+ if(st.sp>=0){st.sp+=dt;const s=st.sp;
+  if(s<.35){sqT=ease(s/.35)}else if(!st.spawned){st.spawned=true;st.sprouts.push({x:clamp(st.x+st.dir*320,90,W-90),t:0,s:.28})}
+  if(s>1.7){st.sp=-1;st.spawned=false}}
+ for(const s of st.sprouts)s.t+=dt;st.sprouts=st.sprouts.filter(s=>s.t<1.6);
+ st.swv+=(-50*(st.sway-swayT)-5*st.swv)*dt;st.sway+=st.swv*dt;
+ st.sqv+=(-140*(st.sq-sqT)-9*st.sqv)*dt;st.sq+=st.sqv*dt;if(st.shake>0)st.shake-=dt}
+function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
+ g.beginPath();g.moveTo(0,GROUND);g.lineTo(W,GROUND);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke();
+ const shx=st.shake>0?Math.sin(st.t*90)*7*st.shake/.28:0;
+ // бугорок под землёй во время перехода
+ if(st.tunnel>=.45&&st.tunnel<1.35){g.beginPath();g.ellipse(st.x,GROUND,46,20,0,Math.PI,TAU);g.fillStyle='#C8DE8A';g.fill();g.beginPath();g.ellipse(st.x,GROUND,46,20,0,Math.PI,TAU);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke()}
+ // гриб растёт из норки: всё ниже земли обрезается
+ const sinkY=st.sink*620;
+ if(st.sink<.98||st.tunnel<0){g.save();g.translate(st.x+shx,GROUND);g.scale(SC,SC);hole(0,215*(1-Math.max(0,st.sink-.8)*3));
+  g.beginPath();g.rect(-900,-1400,1800,1400);g.clip();g.translate(0,sinkY);g.scale(st.dir,1);drawShroom({t:st.t,sway:st.sway*st.dir,sq:st.sq});g.restore()}
+ for(const s of st.sprouts){const up=s.t<.18?ease(s.t/.18)*1.12:s.t<.3?lerp(1.12,1,(s.t-.18)/.12):s.t<1.1?1:1-ease((s.t-1.1)/.4);
+  g.save();g.translate(s.x,GROUND);g.scale(SC*s.s,SC*s.s);hole(0,230);g.beginPath();g.rect(-900,-1400,1800,1400);g.clip();g.translate(0,(1-up)*1150);g.scale(-st.dir,1);drawShroom({t:st.t+s.x,sway:12*Math.sin(s.t*10)*(1-Math.min(1,s.t)),sq:0});g.restore()}}
+let last=performance.now(),acc=0,lastStep=-1;
+function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
+ const s=Math.floor(st.t*12);if(!stepped||s!==lastStep){lastStep=s;draw()}requestAnimationFrame(loop)}
+act(SCRIPT[0][0]);draw();requestAnimationFrame(loop);
+window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
+window.__big=()=>{c.width=1254;c.height=1254;g.fillStyle='#fff';g.fillRect(0,0,1254,1254);g.beginPath();g.moveTo(55,1165);g.lineTo(1200,1165);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
+ g.save();g.translate(602,1165);hole(0,190);drawShroom({t:0,sway:0,sq:0});g.restore();return c.toDataURL()};
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+ if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
+ if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}
+ auto=false;document.querySelector('[data-a=auto]').classList.remove('on');act(a)});
+</script></body></html>
