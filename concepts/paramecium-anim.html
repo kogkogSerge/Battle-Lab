@@ -58,7 +58,8 @@ const CIL=[[[441,-705],[426,-713],[414,-730],[397,-743],[380,-747]],[[397,-693],
 const STAR=[[-74,-510],[-120,-443],[-184,-479],[-153,-412],[-224,-371],[-143,-369],[-148,-294],[-100,-359],[-26,-328],[-64,-391],[1,-434],[-75,-433]]; // 6 лучей: вершина, впадина, …
 const CX=BODY.reduce((s,p)=>s+p[0],0)/BODY.length,CY=BODY.reduce((s,p)=>s+p[1],0)/BODY.length;
 const PX=-10,PY=-285; // точка, вокруг которой наклоняется тело (над ножками)
-const MC=[MOUTH.reduce((s,p)=>s+p[0],0)/MOUTH.length,MOUTH.reduce((s,p)=>s+p[1],0)/MOUTH.length];
+const EYE_DY=32,MOUTH_DY=-28; // глаза опущены, рот поднят — ближе друг к другу
+const MC=[MOUTH.reduce((s,p)=>s+p[0],0)/MOUTH.length,MOUTH.reduce((s,p)=>s+p[1],0)/MOUTH.length+MOUTH_DY];
 // реснички: основание на контуре, нормаль наружу, место по кругу (для волны)
 const CILS=CIL.map(P=>{const b=P[0];let bi=0,bd=1e9;BODY.forEach((q,i)=>{const d=(q[0]-b[0])**2+(q[1]-b[1])**2;if(d<bd){bd=d;bi=i}});
  const n=BODY.length,a=BODY[(bi+n-1)%n],d=BODY[(bi+1)%n];let tx=d[0]-a[0],ty=d[1]-a[1];const m=Math.hypot(tx,ty);tx/=m;ty/=m;let nx=ty,ny=-tx;
@@ -96,11 +97,11 @@ function drawPara(o){const T=bodyT(o),t=o.t;
  DOTS.forEach(([x,y,r],i)=>{const[X,Y]=sl(1.5+(i%3)*.3,[x,y]);g.beginPath();g.arc(X,Y,r,0,TAU);g.fillStyle=COL.dark;g.fill()});
  g.restore();g.beginPath();cr(BP,true);strokeNow();
  // глаза моргают
- for(const[x,y,r]of EYES){const[X,Y]=T([x,y]);g.beginPath();g.ellipse(X,Y,r,r*o.blink,o.lean,0,TAU);g.fillStyle=INK;g.fill()}
+ for(const[x,y,r]of EYES){const[X,Y]=T([x,y+EYE_DY]);g.beginPath();g.ellipse(X,Y,r,r*o.blink,o.lean,0,TAU);g.fillStyle=INK;g.fill()}
  // рот: закрыт — короткая линия; при налёте резко распахивается зубастая пасть
  const mo=o.mo;
- if(mo<.1){const a=T([MC[0]-46,MC[1]-4]),b=T([MC[0]+46,MC[1]-4]),m=T([MC[0],MC[1]+3]);g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(m[0],m[1],b[0],b[1]);strokeNow(LWR*1.8)}
- else{const mx=.55+.45*mo,my=mo,mp=([x,y])=>T([MC[0]+(x-MC[0])*mx,MC[1]+(y-MC[1])*my]);
+ if(mo<.1){const a=T([MC[0]-46,MC[1]-2]),b=T([MC[0]+46,MC[1]-2]),m=T([MC[0],MC[1]-12]);g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(m[0],m[1],b[0],b[1]);strokeNow(LWR*1.8)}
+ else{const mx=.55+.45*mo,my=mo,mp=([x,y])=>T([MC[0]+(x-MC[0])*mx,MC[1]+(y+MOUTH_DY-MC[1])*my]);
   const P=MOUTH.map(mp);g.beginPath();cr(P,true);g.fillStyle=COL.mouth;g.fill();
   g.save();g.beginPath();cr(P,true);g.clip();for(const Tt of TEETH){const Q=Tt.map(mp);g.beginPath();g.moveTo(Q[0][0],Q[0][1]);g.lineTo(Q[1][0],Q[1][1]);g.lineTo(Q[2][0],Q[2][1]);g.closePath();g.fillStyle=COL.tooth;g.fill()}g.restore();
   g.beginPath();cr(P,true);strokeNow()}}
