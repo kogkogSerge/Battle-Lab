@@ -26,7 +26,7 @@ function step(u,A,dt,t){let strT=0,syT=1+.015*Math.sin(t*2.2),mouthT=.08;
  A.mouth=mouthT>A.mouth?lerp(A.mouth,mouthT,Math.min(1,dt*30)):lerp(A.mouth,mouthT,Math.min(1,dt*34))}
 function params(u,A,t){return{t,st:A.str,sy:A.sy,sx:1/Math.sqrt(A.sy),sl:A.slosh*.3,mouth:A.mouth,bump:A.bump,bx:A.bx,jel:A.jel.map(q=>({ox:q.ox,oy:q.oy,a:q.a}))}}
 function render(o){drawAmoeba(o)}
-SPR.amoeba=_sp.make({COL,K:.058,H:880,init,step,params,render,setG,setLW,setTurn});
+SPR.amoeba=_sp.make({COL,K:.062,H:880,init,step,params,render,setG,setLW,setTurn});
 // приманка: оторванный кусок амёбы, дрожит, как кисель
 SPR.decoy=_sp.make({COL,K:.1,H:180,init:()=>({}),step(){},params:(u,A,t)=>({t}),render:o=>blob(0,-70,105,o.t),setG,setLW,setTurn});
 
@@ -102,7 +102,7 @@ function render(o){const by=o.by;
   if(o.air>0){const tuck=[L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],o.air),lerp(foot[1],tuck[1],o.air)]}
   leg(legPose(i,hip,foot),SH.legs[i])});
  g.save();g.translate(0,by);drawBody(o);g.restore()}
-SPR.phage=_sp.make({COL,K:.05,H:1110,init,step,params,render,setG,setLW,setTurn});
+SPR.phage=_sp.make({COL,K:.046,H:1110,init,step,params,render,setG,setLW,setTurn});
 // фажонок — тот же фаг, только маленький
 SPR.mini=_sp.make({COL,K:.028,H:1110,init,step,params,render,setG,setLW,setTurn});
 
@@ -130,7 +130,7 @@ function params(u,A,t){const sq=A.q+.012*Math.sin(t*2.4);
  return{t,th:A.th,ph:A.ph,amp:Math.abs(A.v)>40?.6:1,sl:[A.s,Math.abs(A.s)*.15,A.s*.0025],bulge:A.b,bulgeAng:A.bAng,sq,
   kids:A.kids.map(k=>({...k}))}}
 function render(o){g.save();g.scale(1+o.sq,1-o.sq);g.translate(0,-RC);drawVolvox(o);g.restore()}
-SPR.volvox=_sp.make({COL,K:.07,H:1030,init,step,params,render,setG,setLW,setTurn});
+SPR.volvox=_sp.make({COL,K:.076,H:1030,init,step,params,render,setG,setLW,setTurn});
 // дочь вольвокса: голый шарик без ресничек, катится
 const KR0=KID0[0][2];
 SPR.kid=_sp.make({COL,K:.13,H:KR0*2,init:()=>({th:0}),step(u,A,dt){A.th+=A.v*dt/KR0},params:(u,A)=>({th:A.th}),render:o=>kid(0,-KR0,KR0,1,o.th),setG,setLW,setTurn});
@@ -190,7 +190,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);A.wk=clamp(A.wk+(v>8?1:-1)*dt/.35,
  A.swv+=(-50*(A.sway-swayT)-5*A.swv)*dt;A.sway+=A.swv*dt;A.sqv+=(-140*(A.sq-sqT)-9*A.sqv)*dt;A.sq+=A.sqv*dt}
 function params(u,A,t){const w=ease(A.wk),bob=w*4*(.5+.5*Math.sin(TAU*A.ph*2))-A.sq*6;return{t,sway:A.sway,sq:A.sq,legs:legsNow(A,t),bob}}
 function render(o){g.save();g.translate(0,-LH-o.bob);drawShroom({t:o.t,sway:o.sway,sq:o.sq,legs:o.legs,gy:LH+o.bob});g.restore()}
-SPR.slime=_sp.make({COL,K:.052,H:1250,init,step,params,render,setG,setLW,setTurn});
+SPR.slime=_sp.make({COL,K:.064,H:1250,init,step,params,render,setG,setLW,setTurn});
 // грибок из-под земли под врагом: выстрелил — держится — уходит (k — 0..1 за время эффекта)
 SPR.slime.sprout=(ctx,k,t,lw,team)=>SPR.slime.paint(ctx,.02,lw,team,()=>{
  const up=k<.25?ease(k/.25)*1.12:k<.38?lerp(1.12,1,(k-.25)/.13):k<.75?1:1-ease((k-.75)/.25);
@@ -234,7 +234,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4
  A.rv+=(-40*(A.rot-rotT)-6*A.rv)*dt;A.rot+=A.rv*dt;A.ph+=dt*phs}
 function params(u,A,t){return{t,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV+20*Math.sin(t*1.7)}}
 function render(o){g.save();g.translate(0,-o.bob);g.translate(CX,CY);g.rotate(o.rot);g.translate(-CX,-CY);drawEug(o);g.restore()}
-SPR.eugl=_sp.make({COL,K:.064,H:1320,init,step,params,render,setG,setLW,setTurn});
+SPR.eugl=_sp.make({COL,K:.058,H:1320,init,step,params,render,setG,setLW,setTurn});
 
 //@@ diatom
 const STRIDE=78,HALFW=72;
@@ -334,4 +334,4 @@ function step(u,A,dt,t){const v=A.v,fd=u.f||1;
 function params(u,A,t){const fm=Math.min(1,A.f);return{f:A.f,t,sx:1/Math.sqrt(A.sy),sy:A.sy,lean:A.lean,by:120+lerp(18,10,fm)*Math.sin(t*1.7)-lerp(0,60,fm),ph:t,amp:1,wig:1,trail:A.trail,
  ext:A.ext,aim:A.aim,gul:A.gul,gulA:A.gulA,blink:t>A.blinkAt&&t<A.blinkAt+.13?.12:1,jel:A.jel.map(q=>({x:q.x,y:q.y})),drops:A.drops.map(d=>({...d}))}}
 function render(o,u,A){A.tip=drawVamp(o);for(const d of o.drops){g.beginPath();g.ellipse(d.x,d.y,11,15,0,0,TAU);g.fillStyle=COL.drop;g.fill();strokeNow(LWR*.8)}}
-SPR.vamp=_sp.make({COL,K:.06,H:1300,init,step,params,render,setG,setLW,setTurn});
+SPR.vamp=_sp.make({COL,K:.055,H:1300,init,step,params,render,setG,setLW,setTurn});
