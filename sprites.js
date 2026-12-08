@@ -1,0 +1,1051 @@
+// sprites.js — собран tools/build_sprites.py из concepts/*-anim.html и tools/sprite_adapters.js.
+// Руками не править: правки рисунка — на страницах концептов, правки движения в бою — в адаптерах.
+'use strict';
+// Общая часть спрайтов: перекраска чужих, глаза, шаг анимации.
+const SPR={};
+const _sp=(()=>{
+ const TAU=Math.PI*2,INK='#14112B',VS=1.22; // VS — во сколько раз бойцы крупнее координат чаши (как в drawUnit)
+ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+ let FOE=0;
+
+ // ----- чужие: тёмные агрессивные цвета, внутри низкий контраст -----
+ const hx=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255]};
+ function hsl([r,g,b]){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=(mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4)*60}return[h,s,l]}
+ function hex(h,s,l){const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};
+  return'#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+ // синие и фиолетовые уходят в тёмно-фиолетовый, остальные — в винный; светлые детали (зубы, иглы) — в кость
+ function foeHex(c){if(typeof c!=='string'||c[0]!=='#')return c;const[H,S,L]=hsl(hx(c));if(L<.16)return c;
+  const hue=H>=190&&H<300?262:346;if(L>.89)return hex(hue,.2,.74);return hex(hue,clamp(.3+S*.32,.3,.62),.17+L*.4)}
+ const foePal=COL=>{const o={};for(const k in COL)o[k]=foeHex(COL[k]);return o};
+
+ // ----- глаза: у своих — чёрные, у чужих — жёлтые с вертикальной щелью -----
+ function eye(g,x,y,rx,ry,lw,rot){rot=rot||0;g.beginPath();
+  if(!FOE){g.ellipse(x,y,rx,ry,rot,0,TAU);g.fillStyle=INK;g.fill();return}
+  const k=1.3;g.ellipse(x,y,rx*k,ry*k,rot,0,TAU);g.fillStyle='#FFD23F';g.fill();g.lineWidth=lw;g.strokeStyle=INK;g.stroke();
+  g.beginPath();g.ellipse(x,y,rx*.3,ry*k*.8,rot,0,TAU);g.fillStyle=INK;g.fill()}
+
+ // ----- спрайт: состояние анимации живёт в бойце (u._spr), физика 60 к/с, поза 12 к/с ступеньками -----
+ // SIZE — общий масштаб бойцов относительно чаши
+ const api={FPS:12,SIZE:.85,VS,eye,foeHex,get foe(){return FOE},make};
+ function make(c){const{COL,H,init,step,params,render,setG,setLW}=c,K=c.K*api.SIZE,COL0=Object.assign({},COL),COLF=foePal(COL0),id={};
+  function paint(ctx,scale,lw,team,fn){setG(ctx);setLW(lw/scale);if(team){Object.assign(COL,COLF);FOE=1}
+   ctx.save();ctx.scale(scale,scale);try{fn()}finally{ctx.restore();if(team){Object.assign(COL,COL0);FOE=0}}}
+  return{K,H,pal:team=>team?COLF:COL0,paint,
+   // ctx — холст, u — боец, t — время анимации (с), lw — толщина обводки в текущих координатах
+   draw(ctx,u,t,lw){let A=u._spr;
+    if(!A||A._id!==id){A=u._spr=init(u)||{};A._id=id;A._t=t;A._d=u.dist||0;A.v=0;A.acc=0;A._q=null;A._o=null}
+    const dt=Math.min(.1,Math.max(0,t-A._t));A._t=t;
+    if(dt>0){// скорость вперёд — только из настоящей ходьбы (u.dist), толкотня в свалке ноги не дёргает
+     const dd=(u.dist||0)-A._d;A._d=u.dist||0;const raw=dd/dt/(VS*K),pv=A.v;A.v+=(raw-A.v)*Math.min(1,dt*10);A.acc=(A.v-pv)/dt;
+     const n=Math.ceil(dt*60-1e-6),h=dt/n;for(let i=0;i<n;i++)step(u,A,h,t-dt+(i+1)*h)}
+    const q=Math.floor(t*api.FPS);if(q!==A._q||!A._o){A._q=q;A._o=params(u,A,t)}
+    paint(ctx,K,lw,u.team,()=>render(A._o,u,A))}}}
+ return api})();
+
+// ===== amoeba (concepts/amoeba-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#22C2B2',nuc:'#078C80',spot:'#109A8E',star:'#A6F2DC',ring:'#C49CEB',mouth:'#1E0820',tooth:'#FBEBD2'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+
+// всё обведено по эскизу; начало координат — земля под серединой тела
+const BODY=[[31,-853],[-3,-846],[-37,-830],[-70,-801],[-92,-767],[-102,-733],[-107,-699],[-120,-665],[-152,-643],[-186,-649],[-220,-667],[-254,-676],[-288,-672],[-322,-656],[-353,-625],[-370,-591],[-374,-557],[-363,-523],[-334,-490],[-317,-456],[-330,-422],[-364,-413],[-398,-428],[-432,-444],[-466,-449],[-500,-443],[-534,-426],[-566,-395],[-585,-361],[-594,-327],[-592,-293],[-577,-259],[-545,-232],[-511,-226],[-477,-234],[-443,-242],[-409,-229],[-400,-195],[-423,-163],[-457,-150],[-491,-133],[-521,-101],[-530,-67],[-521,-33],[-491,-2],[-457,13],[-423,16],[-389,10],[-355,-4],[-321,-17],[-287,-22],[-253,-16],[-219,2],[-185,20],[-151,28],[-117,29],[-83,24],[-49,10],[-15,-7],[19,-14],[53,-7],[87,10],[121,22],[155,24],[189,16],[223,-1],[257,-8],[291,4],[325,8],[359,-2],[388,-32],[419,-50],[453,-51],[487,-61],[521,-83],[549,-116],[564,-150],[567,-184],[560,-218],[539,-252],[505,-277],[477,-308],[474,-342],[495,-375],[522,-408],[534,-442],[533,-476],[517,-510],[484,-536],[450,-542],[416,-533],[382,-506],[348,-485],[314,-488],[290,-519],[293,-553],[307,-587],[313,-621],[306,-655],[280,-688],[246,-701],[212,-697],[179,-672],[153,-640],[119,-641],[112,-674],[136,-708],[150,-742],[151,-776],[136,-810],[104,-838],[70,-850],[36,-853]];
+const NUC=[[70,-557],[51,-554],[32,-548],[13,-540],[-6,-528],[-25,-513],[-42,-494],[-54,-475],[-61,-456],[-64,-437],[-61,-418],[-50,-399],[-32,-386],[-13,-383],[6,-385],[25,-393],[44,-408],[63,-424],[82,-434],[101,-439],[120,-449],[137,-467],[146,-486],[147,-505],[142,-524],[127,-542],[108,-552],[89,-556]];
+const SPOTS=[[[-450,-370],[-457,-369],[-464,-367],[-471,-365],[-478,-361],[-485,-357],[-492,-352],[-498,-345],[-502,-338],[-503,-331],[-501,-324],[-495,-319],[-488,-317],[-481,-316],[-474,-317],[-467,-318],[-460,-320],[-453,-323],[-446,-326],[-439,-329],[-432,-334],[-425,-339],[-421,-346],[-419,-353],[-422,-360],[-428,-366],[-435,-368],[-442,-370],[-449,-370]],[[-337,-149],[-342,-147],[-347,-145],[-352,-142],[-357,-139],[-362,-135],[-366,-130],[-369,-125],[-372,-120],[-374,-115],[-375,-110],[-374,-105],[-373,-100],[-369,-96],[-364,-93],[-359,-92],[-354,-92],[-349,-93],[-344,-95],[-339,-97],[-334,-101],[-329,-105],[-325,-110],[-321,-115],[-319,-120],[-317,-125],[-316,-130],[-317,-135],[-318,-140],[-322,-145],[-327,-148],[-332,-149]],[[-105,-91],[-108,-90],[-111,-89],[-114,-88],[-117,-86],[-120,-84],[-123,-82],[-125,-79],[-126,-76],[-127,-73],[-127,-70],[-126,-67],[-124,-64],[-121,-62],[-118,-61],[-115,-61],[-112,-60],[-109,-60],[-106,-61],[-103,-61],[-100,-62],[-97,-63],[-94,-65],[-91,-66],[-88,-69],[-85,-72],[-83,-75],[-83,-78],[-83,-81],[-83,-84],[-85,-87],[-88,-89],[-91,-90],[-94,-91],[-97,-91],[-100,-91],[-103,-91]],[[-306,-242],[-309,-241],[-312,-240],[-315,-239],[-318,-238],[-321,-235],[-324,-232],[-326,-229],[-327,-226],[-327,-223],[-327,-220],[-326,-217],[-324,-214],[-321,-211],[-318,-210],[-315,-209],[-312,-209],[-309,-209],[-306,-210],[-303,-211],[-300,-212],[-297,-214],[-294,-217],[-292,-220],[-290,-223],[-289,-226],[-289,-229],[-290,-232],[-291,-235],[-293,-238],[-296,-240],[-299,-241],[-302,-241],[-305,-242]],[[211,-606],[208,-605],[205,-604],[202,-602],[199,-600],[197,-597],[195,-594],[194,-591],[194,-588],[194,-585],[195,-582],[197,-579],[200,-578],[201,-575],[204,-573],[207,-572],[210,-572],[213,-572],[216,-572],[219,-573],[222,-575],[225,-577],[227,-580],[229,-583],[230,-586],[230,-589],[230,-592],[229,-595],[227,-598],[225,-601],[222,-603],[219,-604],[216,-605],[213,-605]],[[-22,-149],[-25,-148],[-28,-148],[-31,-147],[-34,-145],[-37,-144],[-39,-141],[-41,-138],[-42,-135],[-43,-132],[-43,-129],[-42,-126],[-39,-123],[-36,-121],[-33,-120],[-30,-119],[-27,-119],[-24,-119],[-21,-120],[-18,-120],[-15,-121],[-12,-123],[-9,-125],[-7,-128],[-6,-131],[-5,-134],[-5,-137],[-6,-140],[-7,-143],[-10,-146],[-13,-147],[-16,-148],[-19,-149]],[[52,-761],[49,-760],[46,-759],[43,-758],[40,-756],[37,-753],[35,-750],[33,-747],[33,-744],[34,-741],[36,-738],[39,-736],[42,-735],[45,-735],[48,-735],[51,-735],[54,-736],[57,-736],[60,-738],[63,-739],[66,-741],[68,-744],[70,-747],[70,-750],[70,-753],[69,-756],[67,-758],[64,-760],[61,-761],[58,-761],[55,-761]],[[-347,-328],[-349,-327],[-351,-326],[-353,-325],[-355,-323],[-357,-321],[-358,-319],[-358,-317],[-358,-315],[-358,-313],[-358,-311],[-357,-309],[-356,-307],[-355,-305],[-353,-304],[-351,-303],[-349,-302],[-347,-302],[-345,-302],[-343,-302],[-341,-302],[-339,-303],[-337,-304],[-335,-305],[-333,-307],[-331,-309],[-331,-311],[-330,-313],[-330,-315],[-330,-317],[-331,-319],[-332,-321],[-333,-323],[-335,-325],[-337,-326],[-339,-327],[-341,-328],[-343,-328],[-345,-328]],[[205,-108],[203,-107],[201,-106],[199,-104],[197,-102],[196,-100],[195,-98],[195,-96],[195,-94],[195,-92],[196,-90],[197,-88],[199,-86],[201,-84],[203,-83],[205,-83],[207,-82],[209,-83],[211,-83],[213,-83],[215,-84],[217,-86],[219,-88],[220,-90],[221,-92],[222,-94],[222,-96],[222,-98],[221,-100],[221,-102],[219,-104],[217,-106],[215,-107],[213,-108],[211,-108],[209,-108],[207,-108]],[[60,-345],[58,-344],[56,-342],[54,-340],[53,-338],[52,-336],[51,-334],[51,-332],[51,-330],[52,-328],[53,-326],[55,-324],[57,-323],[59,-322],[61,-322],[63,-322],[65,-322],[67,-323],[69,-323],[71,-324],[73,-326],[74,-328],[75,-330],[76,-332],[76,-334],[76,-336],[76,-338],[75,-340],[74,-342],[72,-343],[70,-344],[68,-345],[66,-345],[64,-345],[62,-345]],[[144,-71],[142,-70],[140,-70],[138,-69],[136,-68],[134,-66],[133,-64],[132,-62],[132,-60],[132,-58],[133,-56],[134,-54],[136,-52],[138,-51],[140,-50],[142,-50],[144,-50],[146,-50],[148,-50],[150,-50],[152,-51],[154,-52],[156,-54],[158,-56],[159,-58],[159,-60],[159,-62],[158,-64],[157,-66],[155,-68],[153,-69],[151,-70],[149,-70],[147,-71],[145,-71]],[[-81,-558],[-83,-557],[-85,-555],[-87,-554],[-88,-552],[-89,-550],[-90,-548],[-90,-546],[-91,-544],[-91,-542],[-90,-540],[-89,-538],[-87,-536],[-85,-535],[-83,-535],[-81,-535],[-79,-535],[-77,-536],[-75,-536],[-73,-537],[-71,-539],[-69,-541],[-68,-543],[-67,-545],[-67,-547],[-67,-549],[-67,-551],[-67,-553],[-68,-555],[-70,-557],[-72,-558],[-74,-558],[-76,-558],[-78,-558],[-80,-558]]];
+const STAR=[[-139,-552],[-196,-476],[-255,-506],[-235,-437],[-301,-397],[-244,-376],[-281,-301],[-214,-335],[-192,-265],[-163,-352],[-98,-336],[-135,-405],[-83,-457],[-148,-463]];
+const RINGS=[[-17,-645,31,66,58,16],[-203,-160,44,65,58,17]]; // кольцо у самой пасти убрано
+const MOUTH=[[203,-295],[180,-294],[157,-293],[134,-291],[111,-286],[89,-276],[68,-255],[58,-232],[58,-209],[68,-186],[90,-170],[112,-164],[135,-161],[158,-162],[181,-161],[204,-161],[227,-162],[250,-166],[273,-162],[296,-162],[319,-165],[342,-163],[365,-162],[388,-163],[411,-163],[434,-170],[455,-190],[464,-213],[462,-236],[452,-259],[431,-279],[408,-288],[385,-292],[365,-293],[342,-294],[319,-294],[296,-295],[273,-295],[251,-294],[228,-292],[205,-295]];
+const CX=BODY.reduce((s,p)=>s+p[0],0)/BODY.length,CY=BODY.reduce((s,p)=>s+p[1],0)/BODY.length;
+const TOP_T=[[122,42],[180,36],[229,38],[294,45],[358,42],[418,44]],BOT_T=[[116,47],[185,50],[258,48],[330,53],[393,50]];
+const MTOP=-295,MBOT=-161,MMID=-228;
+
+// тело: каждая точка контура плавно гуляет; ложноножка тянет перёд; st — растяжение вперёд, sy — по высоте, bump — проглоченный комок
+function bodyPts(o){const t=o.t||0;return BODY.map(([x,y])=>{const dx=x-CX,dy=y-CY,a=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
+ let k=1+.034*Math.sin(3*a+t*1.1)+.024*Math.sin(4*a-t*1.6+1)+.014*Math.sin(7*a+t*2.3); // по краю бегут мягкие волны
+ let X=CX+dx*k,Y=CY+dy*k;
+ const front=Math.max(0,dx/600);X+=o.st*front*front*420+o.st*dx*.15;          // ложноножка вперёд
+ Y=Y*o.sy;X=CX+(X-CX)*o.sx;
+ if(o.bump>0){const d=Math.abs(X-o.bx);if(d<260){const f=.5+.5*Math.cos(d/260*Math.PI),l=r||1;X+=dx/l*f*o.bump*34;Y+=Math.min(0,dy)/l*f*o.bump*34}} // комок мягко раздувает бока
+ return[X,Math.min(Y,8+Math.max(0,y))]})}
+function drawAmoeba(o){const P=bodyPts(o),t=o.t||0,sl=o.sl||0;
+ g.beginPath();cr(P,true);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();cr(P,true);g.clip();
+ // начинка: плещется против движения и тянется за ложноножкой
+ g.save();g.translate(sl+o.st*90,0);g.translate(0,-0);g.scale(o.sx,o.sy);
+ // каждая крошка начинки висит в теле, как в киселе: своё медленное плавание и своя задержка при толчках
+ const J=o.jel||[],jo=i=>J[i]||{ox:0,oy:0,a:0};
+ const shape=(pts,i,col)=>{const q=jo(i),cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length,w=1+.05*Math.sin(t*1.3+i*1.9),h=2-w;
+  g.save();g.translate(cx+q.ox,cy+q.oy);g.rotate(q.a);g.scale(w,h);g.beginPath();cr(pts.map(([x,y])=>[x-cx,y-cy]),true);g.fillStyle=col;g.fill();g.restore()};
+ SPOTS.forEach((sp,i)=>shape(sp,i,COL.spot));
+ shape(NUC,SPOTS.length,COL.nuc);
+ {const i=SPOTS.length+1,q=jo(i),sx=STAR.reduce((a,p)=>a+p[0],0)/STAR.length,sy=STAR.reduce((a,p)=>a+p[1],0)/STAR.length;g.save();g.translate(sx+q.ox,sy+q.oy);g.rotate(.15*Math.sin(t*.8)+q.a);g.beginPath();g.moveTo(STAR[0][0]-sx,STAR[0][1]-sy);for(const p of STAR)g.lineTo(p[0]-sx,p[1]-sy);g.closePath();g.fillStyle=COL.star;g.fill();g.restore()}
+ RINGS.forEach(([x,y,rx,ry,a,th],k)=>{const q=jo(SPOTS.length+2+k),w=1+.06*Math.sin(t*1.5+k*2.3);g.beginPath();g.ellipse(x+q.ox,y+q.oy,rx*w,ry*(2-w),a*Math.PI/180+q.a,0,TAU);g.lineWidth=th;g.strokeStyle=COL.ring;g.stroke()});
+ if(o.bump>0){g.beginPath();g.ellipse(o.bx,-300,60*o.bump,48*o.bump,0,0,TAU);g.fillStyle=COL.nuc;g.globalAlpha=.55;g.fill();g.globalAlpha=1}
+ g.restore();
+ g.restore();
+ g.beginPath();cr(P,true);strokeNow();
+ // лицо: глаза и пасть сидят на переднем крае и уезжают вместе с ложноножкой
+ const fx=o.st*260,fy=(o.sy-1)*-300;
+ g.save();g.translate(fx,fy);
+ dot(170,-318,32);dot(372,-318,32);
+ const op=o.mouth,MCX=271,LL=120;
+ if(op<.22){g.beginPath();g.moveTo(MCX-LL/2,MMID);g.lineTo(MCX+LL/2,MMID);strokeNow(LWR*2.2)} // закрыта — просто линия
+ else{const k=clamp((op-.22)/.5,0,1),sxm=lerp(LL/406,1,ease(k)),vy=op;
+  const tf=([x,y])=>[MCX+(x-MCX)*sxm,MMID+(y-MMID)*vy],top=MMID+(MTOP-MMID)*vy,bot=MMID+(MBOT-MMID)*vy;
+  const M=MOUTH.map(tf);
+  g.beginPath();cr(M,true);g.fillStyle=COL.mouth;g.fill();
+  g.save();g.beginPath();cr(M,true);g.clip();g.fillStyle=COL.tooth;
+  const th=clamp((op-.3)*1.4,0,1);
+  if(th>0){for(const[x,w]of TOP_T){const X=MCX+(x-MCX)*sxm;g.beginPath();g.moveTo(X-w/2,top-4);g.lineTo(X+w/2,top-4);g.lineTo(X,top+40*th*Math.min(1.25,vy));g.closePath();g.fill()}
+   for(const[x,w]of BOT_T){const X=MCX+(x-MCX)*sxm;g.beginPath();g.moveTo(X-w/2,bot+4);g.lineTo(X+w/2,bot+4);g.lineTo(X,bot-44*th*Math.min(1.25,vy));g.closePath();g.fill()}}
+  g.restore();g.beginPath();cr(M,true);strokeNow()}
+ g.restore()}
+function blob(x,y,r,t){const P=[];for(let i=0;i<14;i++){const a=i/14*TAU,k=1+.12*Math.sin(3*a+t*2)+.08*Math.sin(5*a-t*3);P.push([x+Math.cos(a)*r*k,Math.min(y+Math.sin(a)*r*k*.8,4)])}
+ g.beginPath();cr(P,true);g.fillStyle=COL.body;g.fill();strokeNow()}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+const NJ=SPOTS.length+2+RINGS.length;
+function init(){return{str:0,sv:0,sy:1,syv:0,slosh:0,slv:0,mouth:.08,bump:0,bx:0,dg:0,jel:Array.from({length:NJ},()=>({ox:0,oy:0,vx:0,vy:0,a:0,av:0}))}}
+function step(u,A,dt,t){let strT=0,syT=1+.015*Math.sin(t*2.2),mouthT=.08;
+ // ползёт рывками: вытянулась — подтянулась (в бою двигается, только пока тянется)
+ const gate=u.walking?(u.gate||0):0;strT=.22*gate;syT-=.05*gate;
+ // укус: молча замахнулась — и вдруг огромная пасть, захлоп
+ if(u.atkT>0){const k=1-u.atkT/.3;if(k<.5){mouthT=2.1;syT=1.12;strT=-.06}else{mouthT=.12;strT=.26;syT=.92}}
+ // проглотила: комок проходит по телу и остаётся внутри, пока переваривается
+ if(u.dig){if(!A.dgOn){A.dgOn=1;A.dg=0}A.dg+=dt;const k=Math.min(1,A.dg/1.3);A.bump=Math.max(.5,Math.sin(Math.min(1,k*1.4)*Math.PI*.5));A.bx=lerp(240,-40,ease(k))}
+ else{A.dgOn=0;A.bump=Math.max(0,A.bump-dt*3)}
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.syv-=3;A.slv+=(Math.random()<.5?-1:1)*600}}else A.hurt=0;
+ A.sv+=(-80*(A.str-strT)-9*A.sv)*dt;A.str+=A.sv*dt;
+ A.syv+=(-120*(A.sy-syT)-10*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.8,1.22);
+ const vx=clamp(A.v,-800,800),sloT=-vx*.25-A.sv*60;A.slv+=(-50*(A.slosh-sloT)-5*A.slv)*dt;A.slosh+=A.slv*dt;
+ A.jel.forEach((q,i)=>{const lag=.55+.5*((i*37)%10)/10,tx=A.slosh*lag+Math.sin(t*(.45+.07*(i%5))+i*1.7)*16,ty=Math.cos(t*(.38+.06*(i%4))+i*2.3)*12-(A.sy-1)*80*lag;
+  q.vx+=(-(14+3*(i%4))*(q.ox-tx)-2.2*q.vx)*dt;q.vy+=(-(16+3*(i%3))*(q.oy-ty)-2.2*q.vy)*dt;q.ox+=q.vx*dt;q.oy+=q.vy*dt;
+  q.av+=(-(10)*q.a+q.vx*.0016-1.5*q.av)*dt;q.a+=q.av*dt});
+ A.mouth=mouthT>A.mouth?lerp(A.mouth,mouthT,Math.min(1,dt*30)):lerp(A.mouth,mouthT,Math.min(1,dt*34))}
+function params(u,A,t){return{t,st:A.str,sy:A.sy,sx:1/Math.sqrt(A.sy),sl:A.slosh*.3,mouth:A.mouth,bump:A.bump,bx:A.bx,jel:A.jel.map(q=>({ox:q.ox,oy:q.oy,a:q.a}))}}
+function render(o){drawAmoeba(o)}
+SPR.amoeba=_sp.make({COL,K:.058,H:880,init,step,params,render,setG,setLW});
+// приманка: оторванный кусок амёбы, дрожит, как кисель
+SPR.decoy=_sp.make({COL,K:.1,H:180,init:()=>({}),step(){},params:(u,A,t)=>({t}),render:o=>blob(0,-70,105,o.t),setG,setLW});
+})();
+
+// ===== paramecium (concepts/paramecium-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={rim:'#9BE6FD',body:'#36BCEB',light:'#73D4F4',dark:'#2AA4D6',leg:'#43C5F4',cil:'#57CFFC',mouth:'#2E102F',tooth:'#FDF6E9',shadow:'#14112B'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+function sampleCR(P,n){const N=P.length,at=i=>P[clamp(i,0,N-1)],out=[];
+ for(let k=0;k<=n;k++){const u=k/n*(N-1),i=Math.min(N-2,Math.floor(u)),f=u-i,a=at(i-1),b=at(i),c2=at(i+1),d=at(i+2),f2=f*f,f3=f2*f;
+  out.push([0,1].map(j=>.5*(2*b[j]+(-a[j]+c2[j])*f+(2*a[j]-5*b[j]+4*c2[j]-d[j])*f2+(-a[j]+3*b[j]-3*c2[j]+d[j])*f3)))}return out}
+// лента вдоль средней линии C с полушириной w(k); кончик круглый
+function ribbon(C,wf){const Lp=[],Rp=[];for(let k=0;k<C.length;k++){const a=C[Math.max(0,k-1)],b=C[Math.min(C.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||1,nx=-dy/m,ny=dx/m,w=wf(k/(C.length-1));
+  Lp.push([C[k][0]+nx*w,C[k][1]+ny*w]);Rp.push([C[k][0]-nx*w,C[k][1]-ny*w])}
+ const e=C[C.length-1],q=C[C.length-2],ang=Math.atan2(e[1]-q[1],e[0]-q[0]),we=wf(1);
+ g.beginPath();g.moveTo(Lp[0][0],Lp[0][1]);for(const p of Lp)g.lineTo(p[0],p[1]);g.arc(e[0],e[1],we,ang+Math.PI/2,ang-Math.PI/2,true);for(let k=Rp.length-1;k>=0;k--)g.lineTo(Rp[k][0],Rp[k][1]);g.closePath()}
+// многоугольник со скруглёнными углами (звезда)
+function roundPoly(P,r){const n=P.length;g.beginPath();const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];const s=m(P[n-1],P[0]);g.moveTo(s[0],s[1]);for(let i=0;i<n;i++){const b=P[i],d=P[(i+1)%n];g.arcTo(b[0],b[1],(b[0]+d[0])/2,(b[1]+d[1])/2,r)}g.closePath()}
+
+// обведено по эскизу; начало координат — земля посередине ножек
+const BODY=[[498,-714],[462,-710],[426,-702],[392,-692],[359,-680],[327,-665],[296,-648],[265,-631],[234,-613],[203,-596],[170,-582],[137,-571],[101,-566],[63,-565],[25,-567],[-12,-568],[-51,-568],[-88,-565],[-123,-559],[-158,-550],[-191,-538],[-223,-523],[-254,-504],[-283,-484],[-311,-459],[-336,-431],[-357,-401],[-373,-370],[-384,-336],[-385,-299],[-376,-265],[-353,-236],[-322,-219],[-286,-212],[-249,-214],[-213,-221],[-180,-231],[-146,-243],[-113,-255],[-79,-266],[-44,-274],[-9,-280],[28,-284],[66,-284],[104,-282],[141,-279],[178,-277],[216,-276],[254,-277],[290,-281],[326,-286],[362,-292],[397,-300],[431,-309],[465,-320],[498,-333],[530,-347],[562,-365],[592,-384],[620,-407],[647,-434],[668,-463],[686,-494],[698,-527],[704,-563],[701,-600],[689,-633],[668,-663],[639,-686],[607,-701],[573,-710],[536,-714]];
+const INNER=[[501,-682],[463,-677],[427,-669],[392,-657],[358,-643],[325,-626],[292,-608],[260,-590],[227,-571],[194,-555],[159,-543],[122,-536],[83,-534],[44,-535],[4,-536],[-35,-537],[-75,-535],[-112,-530],[-149,-521],[-183,-509],[-217,-492],[-248,-473],[-279,-449],[-306,-421],[-329,-390],[-345,-357],[-354,-321],[-349,-284],[-324,-256],[-289,-243],[-251,-242],[-214,-249],[-178,-259],[-143,-272],[-108,-284],[-73,-295],[-36,-303],[1,-309],[40,-312],[79,-311],[118,-308],[157,-305],[196,-303],[236,-303],[274,-306],[312,-311],[350,-317],[386,-325],[422,-334],[458,-346],[492,-359],[525,-375],[558,-394],[589,-416],[618,-442],[642,-472],[660,-504],[672,-539],[675,-576],[666,-612],[645,-643],[614,-665],[579,-677],[541,-682]];
+const NUC=[[240,-538],[226,-534],[211,-529],[198,-522],[185,-515],[171,-509],[157,-504],[142,-501],[127,-499],[112,-496],[97,-493],[83,-488],[70,-482],[57,-473],[46,-461],[39,-448],[36,-433],[40,-419],[50,-407],[64,-400],[78,-397],[94,-396],[110,-397],[125,-400],[139,-405],[153,-411],[166,-418],[179,-425],[192,-431],[206,-437],[220,-443],[234,-449],[247,-457],[259,-466],[270,-478],[278,-491],[282,-505],[280,-520],[270,-531],[256,-537]];
+const SPOTS=[[-285,-319,27.0,38.6,59.5],[324,-426,23.7,43.2,72.3],[234,-356,23.1,42.7,81.7]];
+const DOTS=[[381,-367,15.9],[10,-488,12.5],[-230,-425,16.5],[-193,-301,11]];
+const EYES=[[625.7,-601.3,31.2],[353.0,-579.2,31.1]];
+const MOUTH=[[512,-538],[497,-536],[482,-533],[468,-529],[454,-523],[441,-516],[429,-507],[419,-495],[411,-482],[407,-468],[407,-453],[410,-439],[417,-426],[428,-415],[441,-407],[454,-401],[469,-398],[484,-396],[500,-396],[516,-397],[531,-400],[545,-404],[559,-410],[572,-417],[584,-426],[594,-438],[601,-450],[605,-465],[606,-480],[602,-495],[595,-507],[584,-518],[571,-526],[557,-532],[543,-535],[528,-537]];
+const TEETH=[[[506,-536],[521,-491],[537,-534]],[[469,-527],[485,-490],[500,-535]],[[545,-534],[559,-490],[573,-522]],[[462,-525],[436,-510],[449,-482]],[[559,-447],[546,-406],[572,-419]],[[450,-441],[436,-412],[462,-401]],[[537,-404],[522,-441],[507,-398]],[[486,-439],[469,-399],[499,-399]]];
+const LEGS=[[[-170,-257,11.4],[-202,-212,11.4],[-213,-194,12.3],[-228,-176,11.4],[-243,-159,11.7],[-261,-141,11.0],[-276,-123,11.0],[-288,-106,11.0],[-297,-88,11.0],[-304,-70,10.6],[-307,-53,10.7],[-308,-35,10.5],[-306,-17,8.5],[-303,1,5.5]],[[-53,-297,13.9],[-81,-250,13.9],[-92,-229,13.3],[-106,-208,12.3],[-122,-187,11.7],[-141,-166,11.7],[-160,-145,11.0],[-176,-124,11.1],[-188,-103,11.0],[-197,-82,11.0],[-203,-61,10.6],[-206,-40,10.5],[-206,-19,8.8],[-203,3,5.3]],[[61,-313,14.2],[32,-266,14.2],[19,-244,12.8],[4,-221,12.4],[-15,-199,11.7],[-34,-177,11.4],[-50,-154,11.1],[-62,-132,11.4],[-70,-109,11.6],[-75,-87,11.0],[-79,-65,10.7],[-87,-42,9.8],[-97,-20,8.8],[-112,3,5.3]],[[128,-309,13.3],[98,-263,13.3],[85,-241,12.3],[69,-219,11.7],[52,-197,11.1],[38,-175,11.4],[29,-153,11.6],[24,-130,11.6],[22,-108,11.5],[22,-86,11.5],[19,-64,10.5],[13,-42,9.6],[4,-20,8.3],[-9,3,5.3]],[[250,-302,13.7],[216,-259,13.7],[201,-237,12.4],[181,-215,11.7],[160,-194,11.1],[143,-172,11.1],[132,-150,11.4],[126,-129,11.5],[124,-107,11.5],[123,-85,11.5],[120,-64,10.5],[114,-42,9.6],[105,-20,8.6],[92,2,5.7]],[[314,-308,13.7],[284,-262,13.7],[271,-240,12.5],[255,-218,11.9],[238,-196,11.7],[225,-174,11.4],[218,-152,11.6],[214,-130,12.0],[215,-108,11.5],[216,-86,11.5],[213,-64,10.1],[208,-42,9.8],[199,-20,8.3],[186,3,5.3]],[[375,-318,13.7],[350,-269,13.7],[340,-246,12.8],[327,-224,12.3],[314,-201,12.3],[305,-178,12.0],[300,-156,12.5],[300,-133,12.5],[304,-111,11.5],[307,-88,10.7],[307,-65,10.5],[304,-43,9.5],[297,-20,8.6],[285,2,4.5]]];
+const CIL=[[[441,-705],[426,-713],[414,-730],[397,-743],[380,-747]],[[397,-693],[382,-703],[366,-719],[349,-728],[332,-730]],[[355,-678],[340,-685],[322,-701],[304,-709],[286,-710]],[[313,-657],[296,-664],[278,-678],[261,-685],[243,-686]],[[267,-632],[250,-641],[233,-653],[216,-660],[199,-661]],[[224,-607],[210,-613],[195,-629],[180,-638],[164,-641]],[[181,-587],[169,-596],[160,-610],[146,-624],[131,-631]],[[119,-569],[127,-581],[121,-597],[111,-612],[95,-624]],[[85,-566],[83,-577],[77,-594],[66,-610],[50,-622]],[[50,-566],[38,-579],[31,-596],[19,-613],[2,-626]],[[2,-568],[-10,-580],[-18,-597],[-32,-613],[-49,-624]],[[-45,-568],[-57,-580],[-67,-596],[-83,-611],[-100,-620]],[[-88,-565],[-104,-572],[-119,-591],[-138,-604],[-157,-609]],[[-140,-555],[-158,-565],[-176,-581],[-195,-591],[-214,-592]],[[-186,-540],[-206,-547],[-226,-560],[-246,-567],[-266,-567]],[[-228,-520],[-247,-526],[-267,-537],[-287,-541],[-307,-539]],[[-265,-497],[-284,-501],[-304,-509],[-324,-511],[-344,-507]],[[-300,-469],[-319,-470],[-339,-473],[-359,-471],[-379,-463]],[[-329,-439],[-349,-434],[-370,-435],[-390,-431],[-411,-420]],[[-356,-403],[-375,-395],[-394,-393],[-413,-387],[-432,-374]],[[-376,-360],[-392,-353],[-409,-350],[-425,-343],[-442,-329]],[[-385,-307],[-402,-312],[-419,-305],[-436,-292],[-448,-274]],[[-383,-290],[-392,-276],[-410,-264],[-426,-247],[-434,-229]],[[-359,-244],[-374,-245],[-390,-234],[-404,-218],[-412,-202]],[[-329,-223],[-347,-220],[-365,-206],[-380,-188],[-389,-170]],[[-286,-212],[-306,-206],[-326,-188],[-341,-168],[-351,-148]],[[-249,-214],[-263,-206],[-272,-190],[-284,-175],[-300,-161]],[[-209,-222],[-222,-211],[-228,-195],[-236,-178],[-249,-163]],[[-171,-234],[-184,-223],[-189,-207],[-198,-192],[-210,-177]],[[-132,-248],[-146,-236],[-152,-222],[-161,-208],[-173,-195]],[[-91,-262],[-105,-251],[-111,-238],[-119,-223],[-130,-210]],[[-49,-273],[-62,-264],[-69,-251],[-77,-237],[-88,-223]],[[-6,-280],[-19,-273],[-27,-261],[-35,-247],[-47,-233]],[[41,-284],[27,-279],[17,-269],[8,-255],[-6,-242]],[[88,-283],[74,-280],[63,-270],[53,-256],[38,-244]],[[136,-279],[121,-278],[109,-269],[98,-255],[83,-242]],[[183,-277],[168,-276],[156,-266],[146,-251],[131,-237]],[[226,-276],[216,-273],[205,-261],[196,-246],[182,-232]],[[269,-279],[263,-272],[255,-260],[248,-245],[235,-230]],[[312,-284],[311,-276],[304,-263],[298,-249],[286,-234]],[[354,-291],[358,-282],[353,-268],[347,-254],[336,-240]],[[396,-300],[405,-290],[402,-276],[397,-262],[387,-248]],[[436,-311],[447,-304],[445,-291],[442,-278],[434,-264]],[[475,-324],[486,-317],[485,-304],[482,-291],[475,-277]],[[510,-338],[523,-334],[523,-321],[522,-308],[517,-295]],[[546,-356],[557,-352],[560,-339],[559,-326],[555,-313]],[[593,-385],[591,-374],[596,-363],[598,-352],[595,-340]],[[620,-408],[620,-399],[624,-390],[628,-381],[630,-371]],[[632,-418],[642,-420],[654,-416],[666,-416],[678,-418]],[[664,-457],[667,-445],[681,-444],[694,-445],[707,-452]],[[681,-486],[689,-477],[702,-478],[714,-481],[727,-489]],[[697,-524],[704,-514],[717,-517],[730,-523],[741,-533]],[[703,-581],[709,-596],[724,-606],[735,-620],[740,-636]],[[694,-618],[701,-632],[713,-647],[719,-662],[719,-678]],[[678,-649],[683,-664],[689,-679],[691,-694],[688,-710]],[[656,-673],[656,-688],[660,-704],[660,-719],[654,-735]],[[613,-698],[625,-707],[626,-723],[623,-739],[614,-755]],[[581,-708],[589,-720],[586,-735],[580,-750],[568,-764]],[[569,-710],[552,-718],[547,-736],[538,-754],[521,-768]],[[539,-714],[519,-714],[507,-732],[496,-752],[475,-766]],[[501,-714],[480,-713],[464,-729],[447,-750],[425,-760]]];
+const STAR=[[-74,-510],[-120,-443],[-184,-479],[-153,-412],[-224,-371],[-143,-369],[-148,-294],[-100,-359],[-26,-328],[-64,-391],[1,-434],[-75,-433]]; // 6 лучей: вершина, впадина, …
+const CX=BODY.reduce((s,p)=>s+p[0],0)/BODY.length,CY=BODY.reduce((s,p)=>s+p[1],0)/BODY.length;
+const PX=-10,PY=-285;
+// тень на ножках: всё, что выше косой линии (слева ниже, справа выше), в тени
+const SH_A=[-350,-95],SH_B=[420,-255],shY=x=>SH_A[1]+(x-SH_A[0])*(SH_B[1]-SH_A[1])/(SH_B[0]-SH_A[0]);
+const LSH=[[-700,-760],[800,-760],[800,shY(800)],[-700,shY(-700)]]; // точка, вокруг которой наклоняется тело (над ножками)
+const EYE_DY=32,MOUTH_DY=-28; // глаза опущены, рот поднят — ближе друг к другу
+const MC=[MOUTH.reduce((s,p)=>s+p[0],0)/MOUTH.length,MOUTH.reduce((s,p)=>s+p[1],0)/MOUTH.length+MOUTH_DY];
+// реснички: основание на контуре, нормаль наружу, место по кругу (для волны)
+const CILS=CIL.map(P=>{const b=P[0];let bi=0,bd=1e9;BODY.forEach((q,i)=>{const d=(q[0]-b[0])**2+(q[1]-b[1])**2;if(d<bd){bd=d;bi=i}});
+ const n=BODY.length,a=BODY[(bi+n-1)%n],d=BODY[(bi+1)%n];let tx=d[0]-a[0],ty=d[1]-a[1];const m=Math.hypot(tx,ty);tx/=m;ty/=m;let nx=ty,ny=-tx;
+ if((b[0]-CX)*nx+(b[1]-CY)*ny<0){nx=-nx;ny=-ny}
+ return{P,nx,ny,s:bi/n,base:[b[0]-nx*10,b[1]-ny*10]}});
+
+// преобразование тела: желе, сплющивание/вытягивание, наклон, подъём
+function bodyT(o){const cs=Math.cos(o.lean),sn=Math.sin(o.lean),sx=1+o.str*.1+o.sq*.07,sy=1-o.str*.06-o.sq*.11,t=o.t;
+ const J=o.jel??1;return ([x,y],jel=1)=>{const dx=x-CX,dy=y-CY,a=Math.atan2(dy,dx),k=1+J*jel*(.011*Math.sin(3*a+t*1.7)+.008*Math.sin(5*a-t*2.4));
+  let X=CX+dx*k,Y=CY+dy*k;X=PX+(X-PX)*sx;Y=PY+(Y-PY)*sy;const rx=X-PX,ry=Y-PY;return[PX+rx*cs-ry*sn+o.bx,PY+rx*sn+ry*cs+o.by]}}
+
+function drawPara(o){const T=bodyT(o),t=o.t;
+ // реснички по краю: лежат под телом, бегут волной
+ const wA=o.wave,wS=o.waveT;
+ for(const C of CILS){const base=T(C.base),rot=o.lean+wA*Math.sin(wS-C.s*TAU*7)+o.drag*C.ny*.9+o.fl*.15*Math.sin(t*40+C.s*50),L=1+o.fl*.18;
+  const pts=[base];for(const j of[0,2,4]){const u=j/(C.P.length-1),rx=(C.P[j][0]-C.P[0][0])*L,ry=(C.P[j][1]-C.P[0][1])*L,an=o.lean+(rot-o.lean)*Math.pow(u,1.1);
+   const b0=T(C.P[0]);pts.push([b0[0]+rx*Math.cos(an)-ry*Math.sin(an),b0[1]+rx*Math.sin(an)+ry*Math.cos(an)])}
+  ribbon(sampleCR(pts,12),u=>lerp(8.6,1.6,Math.pow(u,.9)));g.fillStyle=COL.cil;g.fill()}
+ // ножки-реснички: верх прячется под телом, стопы стоят на земле
+ LEGS.forEach((L,i)=>{const lg=o.legs[i],n=L.length,pts=[];
+  for(let k=0;k<n;k++){const u=k/(n-1),s=ease(u),top=T(L[k],0),foot=[L[k][0]+lg.r+lg.lift*.35*u*u*o.mdir,L[k][1]-lg.lift*u*u+o.air];
+   const wig=o.wig*Math.sin(u*TAU*.9-t*o.wigW+i*1.3)*Math.sin(Math.PI*u);pts.push([lerp(top[0],foot[0],s)+wig,lerp(top[1],foot[1],s)])}
+  const C=sampleCR(pts,3*n),wf=u=>{const f=u*(n-1),k=Math.min(n-2,Math.floor(f)),q=f-k;return lerp(L[k][2],L[k+1][2],q)};
+  ribbon(C,wf);g.fillStyle=COL.leg;g.fill();strokeNow();
+  // косая тень от тела: привязана к телу и стоит на месте, ножки проходят сквозь неё
+  g.save();g.beginPath();LSH.map(p=>T(p,0)).forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();ribbon(C,wf);g.fillStyle=INK;g.fill();strokeNow();g.restore()});
+ // тело: светлая кайма, внутри синее
+ const BP=BODY.map(p=>T(p)),IP=INNER.map(p=>T(p));
+ g.beginPath();cr(BP,true);g.fillStyle=COL.rim;g.fill();
+ g.beginPath();cr(IP,true);g.fillStyle=COL.body;g.fill();
+ // содержимое: каждый элемент сам по себе медленно плавает, как в желе, и по-своему запаздывает при рывках
+ g.save();g.beginPath();cr(IP,true);g.clip();
+ const dA=o.drift??1,EL=o.el||[];
+ const off=i=>{const e=EL[i]||{x:0,y:0},ph=i*2.399,f=.55+(i%4)*.13;
+  return[e.x+dA*(9*Math.sin(t*f+ph)+4*Math.sin(t*f*2.3+ph*1.7)),e.y+dA*(7*Math.cos(t*f*.83+ph*1.3)+3*Math.sin(t*f*1.9+ph*.6))]};
+ const sl=(i,p)=>{const d=off(i);return T([p[0]+d[0],p[1]+d[1]])};
+ // ядро: плывёт и мягко меняет форму
+ {const nc=[NUC.reduce((s,p)=>s+p[0],0)/NUC.length,NUC.reduce((s,p)=>s+p[1],0)/NUC.length];
+  const P=NUC.map(([x,y],j)=>{const a=Math.atan2(y-nc[1],x-nc[0]),k=1+dA*(.045*Math.sin(2*a+t*1.1)+.03*Math.sin(3*a-t*1.6));return sl(0,[nc[0]+(x-nc[0])*k,nc[1]+(y-nc[1])*k])});
+  g.beginPath();cr(P,true);g.fillStyle=COL.dark;g.fill()}
+ SPOTS.forEach(([x,y,a,b,ang],i)=>{const[X,Y]=sl(1+i,[x,y]),q=t*(1.3+i*.35)+i*2;g.beginPath();g.ellipse(X,Y,a*(1+dA*.07*Math.sin(q)),b*(1-dA*.05*Math.sin(q)),ang*Math.PI/180+o.lean+dA*.12*Math.sin(t*.7+i*1.9),0,TAU);g.fillStyle=COL.light;g.fill()});
+ {const sc=[STAR.reduce((s,p)=>s+p[0],0)/12,STAR.reduce((s,p)=>s+p[1],0)/12],e=EL[4]||{x:0},ra=e.x*.004+dA*.07*Math.sin(t*.6);
+  const P=STAR.map(([x,y])=>{const dx=x-sc[0],dy=y-sc[1];return sl(4,[sc[0]+dx*Math.cos(ra)-dy*Math.sin(ra),sc[1]+dx*Math.sin(ra)+dy*Math.cos(ra)])});g.beginPath();g.moveTo(P[0][0],P[0][1]);for(const q of P)g.lineTo(q[0],q[1]);g.closePath();g.fillStyle=COL.light;g.fill();g.lineWidth=5;g.lineJoin='round';g.strokeStyle=COL.light;g.stroke()}
+ DOTS.forEach(([x,y,r],i)=>{const[X,Y]=sl(5+i,[x,y]);g.beginPath();g.arc(X,Y,r,0,TAU);g.fillStyle=COL.dark;g.fill()});
+ g.restore();g.beginPath();cr(BP,true);strokeNow();
+ // глаза моргают
+ for(const[x,y,r]of EYES){const[X,Y]=T([x,y+EYE_DY]);_sp.eye(g,X,Y,r,r*o.blink,LWR,o.lean)}
+ // рот: закрыт — короткая линия; при налёте резко распахивается зубастая пасть
+ const mo=o.mo;
+ if(mo<.1){const a=T([MC[0]-46,MC[1]-2]),b=T([MC[0]+46,MC[1]-2]),m=T([MC[0],MC[1]-12]);g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(m[0],m[1],b[0],b[1]);strokeNow(LWR*1.8)}
+ else{const mx=.55+.45*mo,my=mo,mp=([x,y])=>T([MC[0]+(x-MC[0])*mx,MC[1]+(y+MOUTH_DY-MC[1])*my]);
+  const P=MOUTH.map(mp);g.beginPath();cr(P,true);g.fillStyle=COL.mouth;g.fill();
+  g.save();g.beginPath();cr(P,true);g.clip();for(const Tt of TEETH){const Q=Tt.map(mp);g.beginPath();g.moveTo(Q[0][0],Q[0][1]);g.lineTo(Q[1][0],Q[1][1]);g.lineTo(Q[2][0],Q[2][1]);g.closePath();g.fillStyle=COL.tooth;g.fill()}g.restore();
+  g.beginPath();cr(P,true);strokeNow()}}
+
+const REST={jel:0,drift:0,t:0,lean:0,sq:0,str:0,bx:0,by:0,wave:.2,waveT:0,drag:0,fl:0,slx:0,sly:0,blink:1,mo:0,air:0,mdir:1,wig:5,wigW:2,legs:LEGS.map(()=>({r:0,lift:0}))};
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+const STRIDE=130,LIFT=50,VRUN=520,SF=.55,FREQ=VRUN*SF/STRIDE;
+function init(u){return{sting:-1,pcd2:u.cd2||0,ph:0,wvT:0,lean:0,lv:0,sq:0,sqv:0,str:0,strv:0,slx:0,sly:0,svx:0,svy:0,drag:0,fl:0,mo:0,hitAt:-9,threads:[],blinkAt:2+Math.random()*3,
+ el:Array.from({length:9},(_,i)=>({x:0,y:0,vx:0,vy:0,k:40+(i*29)%75,c:3.5+(i%3)*1.8,f:.026+(i%4)*.008}))}}
+function legsNow(A,t){const vL=A.v,v=Math.abs(vL),wv=v/VRUN,rate=FREQ*Math.min(2.2,Math.max(1,wv/1.4)),sv=clamp(vL*SF/rate,-STRIDE*1.4,STRIDE*1.4),hk=(t-A.hitAt)/.3;
+ return LEGS.map((L,i)=>{const fx=L[L.length-1][0],p=((A.ph+(-(fx/600)*.62))%1+1)%1;let r,l=0;
+  if(p<SF)r=sv*(.5-p/SF);else{const q=(p-SF)/(1-SF);r=sv*(-.5+ease(q));l=Math.sin(Math.PI*q)*LIFT*Math.min(1,wv*1.6)}
+  if(hk>0&&hk<1)l+=Math.sin(Math.PI*hk)*(i%2?30:12);return{r,lift:l}})}
+function step(u,A,dt,t){const v=Math.abs(A.v),wv=v/VRUN,run=Math.min(1.5,wv);
+ A.ph+=FREQ*Math.min(2.2,Math.max(1,wv/1.4))*dt;A.wvT+=dt*(2.2+6*Math.min(1.5,wv));
+ let leanT=.015*Math.sin(t*1.3)+.05*Math.min(1,run)*Math.sign(A.v),sqT=0,strT=.35*Math.min(1,run),dragT=Math.min(1,run)*Math.sign(A.v||1),moT=0;
+ // налёт: на подлёте пасть распахивается — укус-захлоп
+ if(u.atkT>0){const k=1-u.atkT/.3;if(k<.45){moT=1;leanT=.12;strT=1;dragT=1.3}else{moT=0;leanT=.05;if(!A.bit){A.bit=1;A.sqv+=10;A.lv+=1.4}}}else A.bit=0;
+ // кто ударил вплотную — сжалась и выстрелила стрекательными нитями
+ const cd2=u.cd2||0;if(cd2>A.pcd2+1){A.sting=0;A.fired=0}A.pcd2=cd2;
+ if(A.sting>=0){A.sting+=dt;const k=A.sting;if(k<.18){sqT=.9;A.fl=Math.max(A.fl,.6)}
+  else if(!A.fired){A.fired=1;A.sqv-=16;A.fl=1.3;
+   for(let i=0;i<18;i++){const j=Math.floor(BODY.length*(.02+i/18*.96)),a=BODY[(j+BODY.length-1)%BODY.length],b=BODY[(j+1)%BODY.length],p=BODY[j];let nx=b[1]-a[1],ny=-(b[0]-a[0]);const m=Math.hypot(nx,ny);nx/=m;ny/=m;if((p[0]-CX)*nx+(p[1]-CY)*ny<0){nx=-nx;ny=-ny}
+    if(ny>.6)continue;const sp=900+Math.random()*400;A.threads.push({x:p[0]+nx*30,y:p[1]+ny*30,vx:nx*sp,vy:ny*sp,t:0,a:Math.atan2(ny,nx)})}}
+  if(k>1)A.sting=-1}
+ for(const th of A.threads){th.t+=dt;const dr=Math.exp(-dt*5);th.vx*=dr;th.vy=th.vy*dr+1400*dt*Math.min(1,th.t*2);th.x+=th.vx*dt;th.y+=th.vy*dt;th.a=lerp(th.a,Math.atan2(th.vy,th.vx),Math.min(1,dt*4))}
+ A.threads=A.threads.filter(th=>th.t<1);
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.lv+=(Math.random()<.5?-1:1)*2.2;A.sqv+=9;A.fl=1;A.hitAt=t}}else A.hurt=0;
+ // содержимое плещется по инерции: у каждого элемента своя пружина
+ const ax=clamp(A.acc,-60000,60000);
+ A.svx+=(-70*A.slx-7*A.svx-ax*.035)*dt;A.slx=clamp(A.slx+A.svx*dt,-45,45);
+ for(const e of A.el){e.vx+=(-e.k*e.x-e.c*e.vx-ax*e.f)*dt;e.x=clamp(e.x+e.vx*dt,-50,50);e.vy+=(-e.k*e.y-e.c*e.vy)*dt;e.y=clamp(e.y+e.vy*dt,-38,38)}
+ A.lv+=(-120*(A.lean-leanT)-11*A.lv)*dt;A.lean+=A.lv*dt;
+ A.sqv+=(-150*(A.sq-sqT)-10*A.sqv)*dt;A.sq=clamp(A.sq+A.sqv*dt,-.6,1.1);
+ A.strv+=(-110*(A.str-strT)-10*A.strv)*dt;A.str+=A.strv*dt;
+ A.drag+=(dragT-A.drag)*Math.min(1,dt*8);A.fl=Math.max(0,A.fl-dt*1.6);
+ A.mo+=(moT-A.mo)*Math.min(1,dt*(moT>A.mo?30:36));
+ if(t>A.blinkAt+.14)A.blinkAt=t+2.5+Math.random()*2.5}
+function params(u,A,t){const run=Math.min(1.5,Math.abs(A.v)/VRUN),bl=t>A.blinkAt&&t<A.blinkAt+.14?.12:1;
+ return{t,lean:A.lean,sq:A.sq,str:A.str,bx:0,by:0,wave:.2+.08*run,waveT:A.wvT,drag:A.drag,fl:A.fl,slx:A.slx,sly:A.sly,blink:bl,mo:A.mo,
+  el:A.el.map(e=>({x:e.x,y:e.y})),air:0,mdir:Math.sign(A.v||1),wig:5+6*run,wigW:2+8*run,legs:legsNow(A,t),threads:A.threads.map(th=>({...th}))}}
+function render(o){
+ // стрекательные нити — за телом, вылетают из-под края
+ for(const th of o.threads){const f=th.t<.75?1:1-(th.t-.75)/.25,Ln=105,dx=Math.cos(th.a)*Ln,dy=Math.sin(th.a)*Ln;g.globalAlpha=f;g.beginPath();g.moveTo(th.x-dx,th.y-dy);g.lineTo(th.x,th.y);strokeNow(LWR*1.5);g.beginPath();g.arc(th.x,th.y,8,0,TAU);g.fillStyle=COL.light;g.fill();g.lineWidth=LWR;g.stroke();g.globalAlpha=1}
+ drawPara(o)}
+SPR.param=_sp.make({COL,K:.058,H:800,init,step,params,render,setG,setLW});
+})();
+
+// ===== phage (concepts/phage-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={head:'#D886EA',facet:'#6E2488',neck:'#B45FCF',ring1:'#C67BD9',ring2:'#BA68CF',leg:'#D27FE8',needle:'#FBF4E4'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function strokeNow(w,col){g.lineWidth=w||LWR;g.strokeStyle=col||INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+function rrect(x0,y0,x1,y1,r){g.beginPath();g.moveTo(x0+r,y0);g.lineTo(x1-r,y0);g.arcTo(x1,y0,x1,y0+r,r);g.lineTo(x1,y1-r);g.arcTo(x1,y1,x1-r,y1,r);g.lineTo(x0+r,y1);g.arcTo(x0,y1,x0,y1-r,r);g.lineTo(x0,y0+r);g.arcTo(x0,y0,x0+r,y0,r);g.closePath()}
+
+// снято с эскиза; начало координат — земля под центром (x=607, y=1140 на эскизе)
+const P=(x,y)=>[x-607,y-1140];
+const HEAD=[P(615,35),P(833,223),P(810,458),P(650,550),P(578,550),P(407,458),P(367,240)];
+const FACETS=[[P(367,240),P(530,238),P(703,237),P(833,223)],[P(615,48),P(530,238)],[P(615,48),P(703,237)],[P(402,405),P(615,405),P(812,405)],
+ [P(530,238),P(402,405)],[P(530,238),P(615,405)],[P(703,237),P(615,405)],[P(703,237),P(812,405)],[P(615,405),P(612,548)],[P(402,405),P(585,548)],[P(812,405),P(642,548)]];
+const EYES=[P(623,308),P(759,308)],NEEDLE={b:P(768,391),h:33,tip:P(1052,394)};
+const COLLAR=[P(503,548),P(720,622)],RINGS=[[622,676],[676,732],[732,788],[788,844]].map(([a,b])=>[P(525,a),P(697,b)]),PLATE=[P(462,844),P(752,932)];
+// шипы воротника: по три с каждой стороны, ровные и симметричные — веером из середины боковины
+const SPIKES=(()=>{const out=[],cy=585-1140;for(const side of[-1,1]){const ex=side<0?503-607+14:720-607-14;
+ for(const[k,dy]of[[-1,-22],[0,0],[1,22]]){const a=(side<0?Math.PI:0)+side*k*.42,bx=ex,by=cy+dy,ca=Math.cos(a),sa=Math.sin(a),L=78,w=10;
+  out.push([[bx-sa*w,by+ca*w],[bx+ca*L,by+sa*L],[bx+sa*w,by-ca*w]])}}return out})();
+// ноги: бедро — колено — сгиб — ступня
+const LEGS=[[P(465,872),P(225,790),P(100,935),P(62,1140)],[P(470,858),P(355,720),P(240,890),P(180,1140)],[P(465,895),P(380,900),P(350,945),P(325,1140)],
+ [P(745,858),P(893,722),P(1055,865),P(1138,1140)],[P(750,872),P(880,835),P(958,920),P(1012,1140)],[P(750,895),P(840,890),P(865,930),P(878,1140)]];
+const GROUP=[0,1,0,1,0,1];
+// тени: прямой косой срез на каждой детали [nx,ny,t] — в тени всё, где nx*x+ny*y<t; привязаны к деталям и двигаются с ними
+const SH={head:[0.454, -0.891, 548.5],collar:[0.643, -0.766, 401.5],plate:[0.259, -0.966, 208.0],plateR:[-1, 0, -135],rings:[[0.574, -0.819, 365.9], [0.515, -0.857, 343.5], [0.469, -0.883, 305.7], [0.485, -0.875, 252.9]],legs:[[0.574, 0.819, 45.7], [1, 0, 36.0], [0.643, 0.766, 26.1], [0.995, -0.105, 47.9], [0.783, -0.623, 11.8], [0.829, -0.559, 32.7]],needle:[[150,-724],[212,-727],[205,-686]]};
+// полуплоскость для заливки тени (внутри клипа детали)
+function hp([nx,ny,t]){const qx=nx*t,qy=ny*t,dx=-ny*3000,dy=nx*3000;g.beginPath();g.moveTo(qx-dx,qy-dy);g.lineTo(qx+dx,qy+dy);g.lineTo(qx+dx-nx*3000,qy+dy-ny*3000);g.lineTo(qx-dx-nx*3000,qy-dy-ny*3000);g.closePath()}     // тройки ног для бега: 0 — первая, 1 — вторая
+
+// нога — сужающаяся лента с острыми суставами, от бедра к ступне
+function leg(pts,shd){const n=pts.length,W=[40,46,32,7],L=[],R=[];
+ for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c2=pts[Math.min(n-1,i+1)];
+  let t1=[b[0]-a[0],b[1]-a[1]],t2=[c2[0]-b[0],c2[1]-b[1]];const l1=Math.hypot(...t1)||1,l2=Math.hypot(...t2)||1;t1=[t1[0]/l1,t1[1]/l1];t2=[t2[0]/l2,t2[1]/l2];
+  if(i===0)t1=t2;if(i===n-1)t2=t1;let tx=t1[0]+t2[0],ty=t1[1]+t2[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+  const nx=-ty,ny=tx,m=1/Math.max(.35,nx*-t1[1]+ny*t1[0]),w=W[i]/2*Math.min(m,2.2);L.push([b[0]+nx*w,b[1]+ny*w]);R.push([b[0]-nx*w,b[1]-ny*w])}
+ const path=()=>{g.beginPath();g.moveTo(L[0][0],L[0][1]);for(const q of L)g.lineTo(q[0],q[1]);for(let k=R.length-1;k>=0;k--)g.lineTo(R[k][0],R[k][1]);g.closePath()};
+ path();g.fillStyle=COL.leg;g.fill();
+ if(shd){const H=pts[0],K=pts[1],l=Math.hypot(K[0]-H[0],K[1]-H[1])||1,ux=(K[0]-H[0])/l,uy=(K[1]-H[1])/l,vx=-uy,vy=ux,Nx=shd[0]*ux+shd[1]*vx,Ny=shd[0]*uy+shd[1]*vy;
+  // только у бедра: коробка вдоль первого отрезка ноги
+  const U=Math.min(l*.8,150),box=[[-90,-90],[U,-90],[U,90],[-90,90]].map(([a,b])=>[H[0]+ux*a+vx*b,H[1]+uy*a+vy*b]);
+  g.save();path();g.clip();g.beginPath();box.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();hp([Nx,Ny,shd[2]+Nx*H[0]+Ny*H[1]]);g.fillStyle=INK;g.fill();g.restore()}
+ path();strokeNow()}
+
+// ноги перестраиваются от бедра к ступне, сохраняя рисунок с эскиза: если ступня ближе — колени поднимаются выше
+function legPose(i,hip,foot){const o=LEGS[i],H0=o[0],F0=o[3],dx0=F0[0]-H0[0],dy0=F0[1]-H0[1],d0=Math.hypot(dx0,dy0),ux0=dx0/d0,uy0=dy0/d0;
+ const dx=foot[0]-hip[0],dy=foot[1]-hip[1],d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,bulge=clamp(Math.pow(d0/d,1.4),.6,1.7);
+ return o.map((p,k)=>{if(k===0)return hip;if(k===3)return foot;const px=p[0]-H0[0],py=p[1]-H0[1],u=(px*ux0+py*uy0)/d0,v=(-px*uy0+py*ux0);
+  return[hip[0]+ux*u*d-uy*v*bulge,hip[1]+uy*u*d+ux*v*bulge]})}
+
+// o: by — подъём тела, lean — наклон головы, nd — выдвижение иглы, pump — волна впрыска (0..4), squash
+function drawBody(o){
+ // тарелка, хвост, воротник
+ const ring=(k)=>{const[[x0,y0],[x1,y1]]=RINGS[k],f=o.pump>=0?Math.max(0,1-Math.abs(o.pump-k)):0,sx=1+.12*f,sy=1-.25*f,cx=(x0+x1)/2,cy=(y0+y1)/2;
+  const rr=()=>rrect(cx+(x0-cx)*sx,cy+(y0-cy)*sy,cx+(x1-cx)*sx,cy+(y1-cy)*sy,26);rr();g.fillStyle=k%2?COL.ring2:COL.ring1;g.fill();
+  g.save();g.clip();g.translate(cx,cy);g.scale(sx,sy);g.translate(-cx,-cy);hp(SH.rings[k]);g.fillStyle=INK;g.fill();g.restore();rr();strokeNow()};
+ for(let k=0;k<4;k++)ring(k);
+ const pl=()=>rrect(PLATE[0][0],PLATE[0][1],PLATE[1][0],PLATE[1][1],30);pl();g.fillStyle=COL.neck;g.fill();
+ g.save();g.clip();hp(SH.plate);g.fillStyle=INK;g.fill();hp(SH.plateR);g.fill();g.restore();pl();strokeNow();
+ // голова с воротником наклоняются вокруг шеи
+ const nk=[0,COLLAR[1][1]];g.save();g.translate(nk[0],nk[1]);g.rotate(o.lean);g.translate(-nk[0],-nk[1]);
+ // голова — точно как на эскизе (воротник просто рисуется поверх её низа)
+ g.save();
+ g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.fillStyle=COL.head;g.fill();
+ g.save();g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.clip();
+ for(const f of FACETS){g.beginPath();g.moveTo(...f[0]);for(const p of f)g.lineTo(...p);strokeNow(2.4,COL.facet)}
+ hp(SH.head);g.fillStyle=INK;g.fill();g.beginPath();SH.needle.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();
+ if(o.flash>0){g.globalAlpha=o.flash*.35;g.fillStyle='#fff';g.fillRect(-300,-1200,700,800);g.globalAlpha=1}
+ g.restore();
+ g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();strokeNow(LWR*1.2);
+ dot(EYES[0][0],EYES[0][1],34);dot(EYES[1][0],EYES[1][1],34);
+ // игла
+ {const b=NEEDLE.b,t=NEEDLE.tip,h=NEEDLE.h,dx=Math.max(0,o.nd)*1.3,bx=Math.min(0,o.nd)*.4; // игла вытягивается из головы: основание на месте, кончик выстреливает
+ g.beginPath();g.moveTo(b[0]+bx,b[1]-h);g.lineTo(t[0]+dx,t[1]);g.lineTo(b[0]+bx,b[1]+h);g.ellipse(b[0]+bx,b[1],14,h,0,Math.PI/2,Math.PI*1.5);g.closePath();g.fillStyle=COL.needle;g.fill();strokeNow();
+}
+ g.restore();
+ // воротник с шипами — поверх низа головы
+ for(const s of SPIKES){g.beginPath();g.moveTo(...s[0]);g.lineTo(...s[1]);g.lineTo(...s[2]);g.closePath();g.fillStyle=INK;g.fill()}
+ const cl=()=>rrect(COLLAR[0][0],COLLAR[0][1],COLLAR[1][0],COLLAR[1][1],36);cl();g.fillStyle=COL.neck;g.fill();
+ g.save();g.clip();hp(SH.collar);g.fillStyle=INK;g.fill();g.restore();cl();strokeNow();
+ g.restore()}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+const GRP=GROUP;
+function init(){return{ph:0,by:0,bv:0,lean:0,lv:0,nd:0,pump:-1,flash:0,stab:-1,air:0,run:0,feet:LEGS.map(()=>({r:0,lift:0}))}}
+function step(u,A,dt,t){let byT=8*Math.sin(t*2.4),leanT=.02*Math.sin(t*1.3),ndT=0;
+ const v=Math.abs(A.v),walking=v>30&&!u.leap;A.run+=((walking?1:0)-A.run)*Math.min(1,dt*8);
+ // бег тройками: одна тройка в воздухе, другая стоит
+ if(walking){A.ph+=dt*Math.min(6,Math.max(2.6,v/120));const grp=Math.floor(A.ph)%2,k=A.ph%1,S=Math.min(150,v*.2+60);
+  A.feet.forEach((f,i)=>{if(GRP[i]===grp){f.r=lerp(-S/2,S/2,ease(k));f.lift=Math.sin(k*Math.PI)*38}else{f.r=S/2-S*k;f.lift=0}});byT=-12+6*Math.sin(A.ph*Math.PI*2);leanT=.04}
+ else A.feet.forEach(f=>{f.r=lerp(f.r,0,Math.min(1,dt*10));f.lift=Math.min(30,Math.abs(f.r)*.8)});
+ // прыжок: ноги поджаты, потом посадка — и сразу укол
+ const leap=u.leapK!==undefined;A.air+=((leap?1:0)-A.air)*Math.min(1,dt*(leap?14:20));if(leap)byT=10;
+ if(A.wasLeap&&!leap){A.stab=.25;A.bv-=300}A.wasLeap=leap;
+ if(u.atkT>0&&!A.atk){A.atk=1;if(A.stab<0)A.stab=0}if(!(u.atkT>0))A.atk=0;
+ // укол: голова наклоняется, игла выстреливает, хвост качает впрыск
+ A.pump=-1;A.flash=Math.max(0,A.flash-dt*3);
+ if(A.stab>=0){A.stab+=dt;const s=A.stab;
+  if(s<.25){leanT=-.12*ease(s/.25);ndT=-25*ease(s/.25)}
+  else if(s<.38){leanT=lerp(-.12,.28,ease((s-.25)/.13));ndT=lerp(-25,95,ease((s-.25)/.13));byT=-20}
+  else if(s<1){leanT=.28;ndT=95;byT=-20;A.pump=clamp((s-.42)/.55*4.4,0,4.4);if(s<.5)A.flash=1}
+  else if(s<1.25){const k=ease((s-1)/.25);leanT=lerp(.28,0,k);ndT=lerp(95,0,k)}else A.stab=-1}
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.bv+=400;A.lv+=(Math.random()<.5?-1:1)*3}}else A.hurt=0;
+ A.bv+=(-140*(A.by-byT)-12*A.bv)*dt;A.by+=A.bv*dt;
+ A.lv+=(-120*(A.lean-leanT)-10*A.lv)*dt;A.lean+=A.lv*dt;
+ A.nd=lerp(A.nd,ndT,Math.min(1,dt*(ndT>A.nd?25:10)))}
+function params(u,A){return{lean:A.lean,nd:A.nd,pump:A.pump,flash:A.flash,by:-A.by,air:A.air,feet:A.feet.map(f=>({r:f.r,lift:f.lift}))}}
+function render(o){const by=o.by;
+ o.feet.forEach((f,i)=>{const L0=LEGS[i];const hip=[L0[0][0],L0[0][1]+by];let foot=[L0[3][0]+f.r,-f.lift];
+  if(o.air>0){const tuck=[L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],o.air),lerp(foot[1],tuck[1],o.air)]}
+  leg(legPose(i,hip,foot),SH.legs[i])});
+ g.save();g.translate(0,by);drawBody(o);g.restore()}
+SPR.phage=_sp.make({COL,K:.05,H:1110,init,step,params,render,setG,setLW});
+// фажонок — тот же фаг, только маленький
+SPR.mini=_sp.make({COL,K:.028,H:1110,init,step,params,render,setG,setLW});
+})();
+
+// ===== volvox (concepts/volvox-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',OL='#33501A',BG='#DDF2A0';
+const COL={body:'#D2F62E',spot:'#A7E138',hi:'#E2FC72',inner:'#4CCB5B',kid:'#D2F62E'};
+const R=384,FL=128,RC=R-4+FL-10;      // единицы эскиза
+const S=.44,GROUND=610;let LWR=3;   // масштаб, линия земли; контур тонкий, реснички — толстые сужающиеся ленты
+
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function fillPath(p,col){g.beginPath();cr(p,true);g.fillStyle=col;g.fill()}
+function strokeNow(){g.lineWidth=LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,rx,ry){g.beginPath();g.ellipse(x,y,rx,ry||rx,0,0,TAU);g.fillStyle=INK;g.fill()}
+// светлый серп внутри круга: круг минус сдвинутый круг
+function crescent(x,y,r,ox,oy,col){g.beginPath();g.arc(x,y,r,0,TAU);g.arc(x+ox,y+oy,r,0,TAU,true);g.fillStyle=col;g.fill('evenodd')}
+
+const SPOTS=[[82,-335,14],[215,-163,18],[-283,-105,31],[287,-17,13],[-200,-250,10],[250,240,12]];
+const ZS=.96,KS=.9,KR=.76,ZC=[0,110],zt=([x,y],k)=>[ZC[0]+(x-ZC[0])*(k||ZS),ZC[1]+(y-ZC[1])*(k||ZS)];
+// желудок: круглое «яйцо», чуть уже сверху
+const INNER=Array.from({length:40},(_,i)=>{const f=i/40*TAU,sy=Math.sin(f),k=1-.08*(1-sy);return[-6+Math.cos(f)*270*k,100+sy*214]});
+// дочки: x, y, r, куда смотрит блик
+const KID0=[[-38,-15,112,1],[-147,177,113,-1],[122,168,117,1]].map(([x,y,r,h])=>[...zt([x,y],KS),r*KR,h]);
+const KSPOT=[[.29,-.64,.12],[-.6,.33,.08],[-.12,.61,.14],[.5,.3,.1]];
+
+// жгутик — просто волнистая линия, по ней бежит волна
+// профиль реснички, обведённый по 22 ресничкам эскиза и усреднённый: [расстояние от тела, отклонение вбок]
+const FT=[[0,0],[10,-4.4],[20,-5.9],[30,-4.9],[40,-1.6],[50,4],[60,10.1],[70,14.5],[80,16.4],[90,15.8],[100,12.7],[110,6.4],[120,-4.1],[128,-12.5]];
+function ftAt(u){for(let i=1;i<FT.length;i++)if(u<=FT[i][0]){const[a0,b0]=FT[i-1],[a1,b1]=FT[i],t=(u-a0)/(a1-a0);return b0+(b1-b0)*t}return FT[FT.length-1][1]}
+function flag(a,r0,len,amp,ph){if(len<4)return;
+ const dx=Math.cos(a),dy=Math.sin(a),M=32,P=[[dx*r0,dy*r0]],k=(len-11)/128;
+ for(const[U,V]of FT){const r=r0+11+U*k,o=(V*(1+.12*Math.sin(ph*.7))+4*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([dx*r-dy*o,dy*r+dx*o])} // кривая сама сглаживает точки профиля
+ // ресничка — сплошная чёрная лента: у основания толще, к кончику тоньше, кончик круглый (как у Стентора)
+ const n=P.length,Lf=[],Rt=[],W0=5,W1=2.8;
+ for(let i=0;i<n;i++){const A=P[Math.max(0,i-1)],B=P[Math.min(n-1,i+1)];let nx=-(B[1]-A[1]),ny=B[0]-A[0];const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l;const w=W0+(W1-W0)*(i/(n-1));Lf.push([P[i][0]+nx*w,P[i][1]+ny*w]);Rt.push([P[i][0]-nx*w,P[i][1]-ny*w])}
+ const E=P[n-1],an=Math.atan2(Lf[n-1][1]-E[1],Lf[n-1][0]-E[0]);
+ g.beginPath();cr(Lf,false);g.arc(E[0],E[1],W1,an,an+Math.PI,false);Rt.reverse();g.lineTo(Rt[0][0],Rt[0][1]);crRest(Rt);g.closePath();g.fillStyle=INK;g.fill()}
+function crRest(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
+
+function rBody(f,o){if(!o.bulge)return R;let d=f-o.bulgeAng;d=Math.atan2(Math.sin(d),Math.cos(d));return R+o.bulge*Math.exp(-d*d/.16)}
+function bodyPath(o){const p=[];for(let k=0;k<48;k++){const f=k/48*TAU,r=rBody(f,o);p.push([Math.cos(f)*r,Math.sin(f)*r])}return p}
+
+// дочка: круг, пятна (крутятся с rot), светлый серп, глаза-точки; лицо всегда вертикально
+function kid(x,y,r,hl,rot){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.kid;g.fill();
+ g.save();g.beginPath();g.arc(x,y,r,0,TAU);g.clip();
+ crescent(x,y,r,-hl*r*.13,hl*r*.16,COL.hi);
+ g.save();g.translate(x,y);g.rotate(rot||0);for(const[u,v,s]of KSPOT){g.beginPath();g.arc(u*r,v*r,s*r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
+ g.restore();
+ g.beginPath();g.arc(x,y,r,0,TAU);const lw0=LWR;LWR=lw0*.9;strokeNow();LWR=lw0; // на маленьком круге та же линия кажется толще — делаем тоньше
+ dot(x-r*.37,y-r*.12,r*.115);dot(x+r*.37,y-r*.12,r*.115)}
+
+// o: th — поворот оболочки, ph — фаза волны, amp — размах, sl — плеск содержимого, bulge — выпячивание, kids — дочки
+// блики снятые с эскиза: [угол°, внутренний радиус] — светлая полоса от края тела внутрь, неровная, как на эскизе
+const HI_A=[[-156,384],[-150,361],[-140,319],[-130,318],[-120,332],[-110,324],[-100,323],[-90,342],[-84,384]];
+const HI_B=[[44,384],[50,362],[60,349],[70,331],[80,331],[90,369],[95,384]];
+function hiBand(pr){const a0=pr[0][0]*Math.PI/180,a1=pr[pr.length-1][0]*Math.PI/180,P=pr.map(([a,r])=>[Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r]);
+ g.beginPath();g.arc(0,0,R+4,a0,a1,false);const Q=P.slice().reverse();g.lineTo(Q[0][0],Q[0][1]);crRest(Q);g.closePath();g.fillStyle=COL.hi;g.fill()}
+function drawVolvox(o){
+ for(let i=0;i<24;i++){const a=i/24*TAU+o.th;flag(a,rBody(a,o)-4,FL,o.amp,o.ph+i*1.3)}
+ const bp=bodyPath(o);
+ g.beginPath();cr(bp,true);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();cr(bp,true);g.clip();
+ hiBand(HI_A);hiBand(HI_B);
+ g.save();g.rotate(o.th);for(const[x,y,r]of SPOTS){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.spot;g.fill()}g.restore();
+ g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);
+ // живот как мягкое желе: весь контур деформируется одной плавной волной (сжатие-растяжение + 2-я и 3-я гармоники)
+ {const t=o.t||0,cy=100,sl=(o.sl[0]||0),e=.04*Math.sin(t*1.6)+clamp(Math.abs(sl)*.002,0,.08);
+  const P=INNER.map(([x,y])=>{const dx=x,dy=y-cy,f=Math.atan2(dy,dx),m=1+.03*Math.sin(2*f+t*1.1)+.02*Math.sin(3*f-t*1.45+1);
+   return[dx*m*(1+e)+sl*.35+dy*sl*.0006,cy+dy*m*(1-e*.8)]});
+  // шарики изнутри мягко выпячивают стенку живота: где дочка ближе к краю, чем на запас, край отходит наружу
+  const cx0=-6,D=P.map(()=>0);
+  for(const kd of (o.kids||[])){if(!(kd.s>.05))continue;const kx=kd.x+(kd.ox||0),ky=kd.y+(kd.oy||0),need=kd.r*kd.s+34;
+   P.forEach((q,i)=>{const d=Math.hypot(q[0]-kx,q[1]-ky);if(d<need)D[i]=Math.max(D[i],(need-d))})}
+  const Ds=D.map((v,i)=>.25*D[(i+D.length-1)%D.length]+.5*v+.25*D[(i+1)%D.length]),Ds2=Ds.map((v,i)=>.25*Ds[(i+Ds.length-1)%Ds.length]+.5*v+.25*Ds[(i+1)%Ds.length]);
+  P.forEach((q,i)=>{const ux=q[0]-cx0,uy=q[1]-cy,l=Math.hypot(ux,uy)||1;q[0]+=ux/l*Ds2[i]*1.15;q[1]+=uy/l*Ds2[i]*1.15});
+  fillPath(P,COL.inner)}
+ g.restore();
+ g.restore();
+ g.beginPath();cr(bp,true);strokeNow();
+ g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03){g.save();g.translate(k.x+(k.ox||0),k.y+(k.oy||0));g.rotate(k.a||0);kid(0,0,k.r*k.s,k.hl,o.th);g.restore()}g.restore();
+ // лицо матери: глаза-овалы и рот полоской
+ g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-211,29,31);dot(123,-211,29,31);
+ g.beginPath();g.moveTo(-20,-186);g.lineTo(50,-186);{const l0=LWR;LWR=l0*1.8;strokeNow();LWR=l0}g.restore();
+}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+function init(u){return{th:0,ph:0,s:0,sv:0,q:0,qv:0,b:0,bv:0,bT:0,bAng:.76,nk:u.kids===undefined?3:Math.max(1,u.kids+1),
+ kids:KID0.map(([x,y,r,hl])=>({x,y,r,hl,s:1,x0:x,y0:y,ox:0,oy:0,vx:0,vy:0,a:0,av:0}))}}
+function step(u,A,dt,t){const vx=clamp(A.v,-700,700),acc=clamp(A.acc,-9000,9000);
+ A.th+=vx*dt/RC;                                  // катится без проскальзывания
+ const tgt=clamp(-acc*.06-vx*.05,-40,40);A.sv+=(-70*(A.s-tgt)-8*A.sv)*dt;A.s+=A.sv*dt;
+ A.qv+=(-160*A.q-9*A.qv)*dt;A.q=clamp(A.q+A.qv*dt,-.2,.2);
+ // сколько дочек внутри: на каждую выпущенную в бой — на одну меньше
+ const want=u.kids===undefined?3:Math.max(1,u.kids+1);
+ // дочь выкатилась наружу: место в оболочке пустеет, оболочка вздрагивает в её сторону
+ if(want<A.nk){const k=A.kids[want];A.bAng=Math.atan2(k.y0,k.x0);A.b=90;A.bv=-900;A.qv+=4;A.nk=want}
+ A.kids.forEach((k,i)=>{k.s=i<A.nk?1:0;
+  const tx=clamp(-acc*.1*(1+.35*i)-vx*.06,-45,45)+Math.sin(t*(.9+.41*i)+i*2.1)*14+Math.sin(t*(2.3+.5*i)+i)*4,
+  ty=Math.sin(t*(1.2+.33*i)+i*1.3)*12+Math.cos(t*(2.7-.4*i)+i*2)*3+Math.min(25,Math.abs(acc)*.012);
+  k.vx+=(-(22+7*i)*(k.ox-tx)-3.2*k.vx)*dt;k.vy+=(-(26+6*i)*(k.oy-ty)-3.2*k.vy)*dt;k.ox+=k.vx*dt;k.oy+=k.vy*dt;
+  k.av+=(k.vx*.012-(7+2*i)*k.a-1.6*k.av)*dt;k.a+=k.av*dt;k.a=clamp(k.a,-.7,.7);
+  const d=Math.hypot(k.ox,k.oy);if(d>48){k.ox*=48/d;k.oy*=48/d}});
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.qv+=5.5;const sg=Math.random()<.5?-1:1;A.sv+=sg*520;A.kids.forEach((k,i)=>{k.vx+=sg*(260+90*i);k.vy-=180+60*i})}}else A.hurt=0;
+ A.bv+=(-120*(A.b-A.bT)-10*A.bv)*dt;A.b+=A.bv*dt;
+ A.ph+=dt*(4+Math.abs(vx)/50)}
+function params(u,A,t){const sq=A.q+.012*Math.sin(t*2.4);
+ return{t,th:A.th,ph:A.ph,amp:Math.abs(A.v)>40?.6:1,sl:[A.s,Math.abs(A.s)*.15,A.s*.0025],bulge:A.b,bulgeAng:A.bAng,sq,
+  kids:A.kids.map(k=>({...k}))}}
+function render(o){g.save();g.scale(1+o.sq,1-o.sq);g.translate(0,-RC);drawVolvox(o);g.restore()}
+SPR.volvox=_sp.make({COL,K:.07,H:1030,init,step,params,render,setG,setLW});
+// дочь вольвокса: голый шарик без ресничек, катится
+const KR0=KID0[0][2];
+SPR.kid=_sp.make({COL,K:.13,H:KR0*2,init:()=>({th:0}),step(u,A,dt){A.th+=A.v*dt/KR0},params:(u,A)=>({th:A.th}),render:o=>kid(0,-KR0,KR0,1,o.th),setG,setLW});
+})();
+
+// ===== stentor (concepts/stentor-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#FA5A84',stripe:'#FB88A8',rim:'#F95682',hi:'#FBA6C2',mouth:'#30101A',tooth:'#FBEBD2',foot:'#FEEED2'};
+let LWR=3; // контур тонкий, как на эскизе; реснички — отдельно, толще
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function crTo(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+
+// ресничка — тот же профиль, что у Вольвокса (обведён по эскизу)
+const FT=[[0,0],[10,-4.4],[20,-5.9],[30,-4.9],[40,-1.6],[50,4],[60,10.1],[70,14.5],[80,16.4],[90,15.8],[100,12.7],[110,6.4],[120,-4.1],[128,-12.5]];
+function cil(bx,by,a,len,amp,ph){const dx=Math.cos(a),dy=Math.sin(a),k=len/128,P=[[bx-dx*8,by-dy*8]];
+ for(const[U,V]of FT){const r=U*k,o=(V*(1+.15*Math.sin(ph*.7))+5*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([bx+dx*r-dy*o,by+dy*r+dx*o])}
+ // ресничка — сплошная чёрная «лента»: у основания толще, к кончику тоньше, кончик круглый
+ const n=P.length,Lf=[],Rt=[],W0=5,W1=2.8;
+ for(let i=0;i<n;i++){const A=P[Math.max(0,i-1)],B=P[Math.min(n-1,i+1)];let nx=-(B[1]-A[1]),ny=B[0]-A[0];const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l;const w=W0+(W1-W0)*(i/(n-1));Lf.push([P[i][0]+nx*w,P[i][1]+ny*w]);Rt.push([P[i][0]-nx*w,P[i][1]-ny*w])}
+ const E=P[n-1],an=Math.atan2(Lf[n-1][1]-E[1],Lf[n-1][0]-E[0]);
+ g.beginPath();cr(Lf,false);g.arc(E[0],E[1],W1,an,an+Math.PI,false);Rt.reverse();g.lineTo(Rt[0][0],Rt[0][1]);crTo(Rt);g.closePath();g.fillStyle=INK;g.fill()}
+
+// осевая линия ствола (снята с эскиза): x, y, ширина. Начало координат — земля под присоской
+const SP=[[-4,-100,272],[-7.5,-175,243],[-13.5,-235,235],[-33.5,-295,239],[-60,-355,250],[-80.5,-415,265],[-91.5,-475,283],[-88.5,-535,309],[-70.5,-595,339],[-37.5,-655,379],[-2.5,-715,425],[26,-790,500]]; // обведено по эскизу построчно
+function spine(o){const n=SP.length,P=SP.map(([x,y,w],i)=>{const s=i/(n-1);return[x+o.bend*s*s+o.lean*s,y*o.sy,w*o.sw]});
+ return P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];return[p[0],p[1],p[2],1,0]})} // ширина откладывается по горизонтали — так её и мерили по эскизу
+function onSpine(S,f,v){const i=Math.min(S.length-2,Math.floor(f)),t=f-i,A=S[i],B=S[i+1];const x=lerp(A[0],B[0],t),y=lerp(A[1],B[1],t),w=lerp(A[2],B[2],t),nx=lerp(A[3],B[3],t),ny=lerp(A[4],B[4],t);return[x+nx*v*w/2,y+ny*v*w/2,nx,ny,w]}
+
+function drawStentor(o){
+ const S=spine(o),n=S.length;
+ // ствол
+ const L=S.map(p=>[p[0]-p[3]*p[2]/2,p[1]-p[4]*p[2]/2]),Rr=S.map(p=>[p[0]+p[3]*p[2]/2,p[1]+p[4]*p[2]/2]).reverse();
+ const bodyPath=()=>{g.beginPath();g.moveTo(L[0][0],L[0][1]);crTo(L);g.lineTo(Rr[0][0],Rr[0][1]);crTo(Rr);g.closePath()};
+ bodyPath();g.fillStyle=COL.body;g.fill();
+ g.save();bodyPath();g.clip();
+ // полосы: дуги, как на эскизе — у левого края круто, к правому положе (обвивают ствол); идут вместе с изгибом
+ {const crv=(a,b,c2,d,t)=>.5*((2*b)+(-a+c2)*t+(2*a-5*b+4*c2-d)*t*t+(-a+3*b-3*c2+d)*t*t*t);
+  const spAt=y=>{const N=S.length;for(let i=0;i<N-1;i++){const A=S[i],B=S[i+1];if(y<=A[1]&&y>=B[1]){const t=(A[1]-y)/(A[1]-B[1]),P0=S[Math.max(0,i-1)],P3=S[Math.min(N-1,i+2)];return[crv(P0[0],A[0],B[0],P3[0],t),crv(P0[2],A[2],B[2],P3[2],t)/2]}}const E=y>S[0][1]?S[0]:S[N-1];return[E[0],E[2]/2]}; // плавная (кубическая) ось — полосы без изломов
+  const edge=(yk,d)=>{const P=[];const hk=spAt(yk)[1];for(let j=0;j<=24;j++){const u=-1.5+j*.125,y=yk-hk*(.8*u-.28*u*u)+d,[cx,hw]=spAt(y);P.push([cx+u*hw,y])}return P};
+  for(let k=-1;k<6;k++){const yk=(-70-k*172)*o.sy,T=edge(yk,0),B=edge(yk,88*o.sy).reverse();
+   g.beginPath();cr(T,false);g.lineTo(B[0][0],B[0][1]);crTo(B);g.closePath();g.fillStyle=COL.stripe;g.fill()}}
+ g.restore();
+ g.beginPath();g.moveTo(L[0][0],L[0][1]);crTo(L);strokeNow();
+ g.beginPath();g.moveTo(Rr[0][0],Rr[0][1]);crTo(Rr);strokeNow();
+ // глаза — на стволе, держатся оси
+ {const e=onSpine(S,7.15,.1);dot(e[0]-72,e[1],33);dot(e[0]+72,e[1],33)}
+ // присоска
+ drawFoot(o);
+ // воронка
+ const top=S[n-1];
+ // воронка крепится к верху ствола и поворачивается вокруг этого места
+ g.save();g.translate(top[0],top[1]);g.rotate(clamp(o.bend*.0008+o.tilt,-.18,.18));g.translate(36,-92);drawFunnel(o);g.restore();
+}
+
+function drawFoot(o){const W=276*o.fw,H=125*o.fh;const h=x=>H*Math.sqrt(Math.max(0,1-(x/W)**2))*.96+6;
+ const xs=[-W,-207/276*W,-115/276*W,-1,112/276*W,203/276*W,W];
+ for(let i=0;i<6;i++){const xa=xs[i],xb=xs[i+1],ta=xa*.8,tb=xb*.8,m=(ta+tb)/2;
+  g.beginPath();g.moveTo(xa,0);g.lineTo(xb,0);g.quadraticCurveTo(xb*.95,-h(xb)*.6,tb,-h(tb));g.quadraticCurveTo(m,-h(m)-26,ta,-h(ta));g.quadraticCurveTo(xa*.95,-h(xa)*.6,xa,0);g.closePath();
+  g.fillStyle=COL.foot;g.fill();strokeNow()}}
+
+function drawFunnel(o){const RX=373,RY=155+(o.open-1)*60,IX=316,IY=Math.max(8,105*o.open);
+ // реснички по краю, кроме передней нижней части
+ for(let i=0;i<36;i++){const th=i/36*TAU;if(Math.sin(th)>.62&&Math.abs(Math.cos(th))<.62)continue;
+  const x=Math.cos(th)*RX,y=Math.sin(th)*RY,nx=Math.cos(th)/RX,ny=Math.sin(th)/RY;cil(x,y,Math.atan2(ny,nx),104,o.amp,o.ph+i*1.3)}
+ g.beginPath();g.ellipse(0,0,RX,RY,0,0,TAU);g.fillStyle=COL.rim;g.fill();
+ g.save();g.beginPath();g.ellipse(0,0,RX,RY,0,0,TAU);g.clip();g.beginPath();g.ellipse(-8,-4,RX-22,RY-18,0,Math.PI*1.06,Math.PI*1.32);g.lineWidth=20;g.strokeStyle=COL.hi;g.lineCap='round';g.stroke();g.restore();
+ g.beginPath();g.ellipse(0,0,RX,RY,0,0,TAU);strokeNow();
+ // пасть
+ g.save();g.beginPath();g.ellipse(2,2,IX,IY,0,0,TAU);g.fillStyle=COL.mouth;g.fill();g.clip();
+ g.fillStyle=COL.tooth;
+ const tooth=(t,top)=>{t-=.04;const x=t*IX,e=Math.sqrt(1-t*t),by=2+(top?-1:1)*e*IY,h=72*(1-.45*t*t)*Math.min(1,o.open*1.3),w=30*(1-.3*t*t);g.beginPath();g.moveTo(x-w,by+(top?-6:6));g.lineTo(x+w,by+(top?-6:6));g.lineTo(x,by+(top?h:-h));g.closePath();g.fill()};
+ for(const t of[-.86,-.6,-.3,0,.3,.6,.86])tooth(t,true);
+ for(const t of[-.88,-.64,-.38,-.12,.14,.4,.65,.88])tooth(t,false);
+ g.restore();
+ g.beginPath();g.ellipse(2,2,IX,IY,0,0,TAU);strokeNow();
+}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+function init(){return{ph:0,bend:0,bv:0,tilt:0,tv:0,sy:1,syv:0,open:1,amp:1}}
+function step(u,A,dt,t){let bendT=22*Math.sin(t*1.3),syT=1+.015*Math.sin(t*2.1),open=1+.05*Math.sin(t*1.9),amp=1,phs=4;
+ if(Math.abs(A.v)>5){bendT+=30;phs=6}
+ // вихрь: раструб раскрыт, реснички молотят, воронку раскачивает
+ if(u.vort>0){open=1.35;amp=1.6;phs=14;bendT=40*Math.sin(t*9)}
+ // укус: раскрыл пасть и отклонился — бросок вперёд и захлоп
+ if(u.atkT>0){const k=1-u.atkT/.3;if(k<.45){open=1.4;bendT=-80;syT=1.04;amp=1.4;phs=10}else{open=.15;bendT=140;syT=1.06;phs=12}}
+ // от удара сжался в комок
+ if(u.con>0){syT=.72;open=.35;amp=.5;phs=2;bendT=0}
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.syv-=3;A.bv+=(Math.random()<.5?-1:1)*900}}else A.hurt=0;
+ A.open+=(open-A.open)*Math.min(1,dt*14);A.amp+=(amp-A.amp)*Math.min(1,dt*6);
+ A.bv+=(-90*(A.bend-bendT)-9*A.bv)*dt;A.bend+=A.bv*dt;
+ const tiltT=clamp(-A.bv*.0005,-.2,.2);A.tv+=(-60*(A.tilt-tiltT)-6*A.tv)*dt;A.tilt+=A.tv*dt;
+ A.syv+=(-150*(A.sy-syT)-12*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.66,1.12);A.ph+=dt*phs}
+function params(u,A,t){return{bend:A.bend,lean:0,sy:A.sy,sw:1/Math.sqrt(A.sy),fw:1+(1-A.sy)*1.2,fh:A.sy,tilt:A.tilt,open:A.open,amp:A.amp,ph:A.ph,t}}
+function render(o){drawStentor(o)}
+SPR.stentor=_sp.make({COL,K:.062,H:1150,init,step,params,render,setG,setLW});
+})();
+
+// ===== radiolaria (concepts/radiolaria-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#E0B8F8',hole:'#B468C8',face:'#AD5CBF',hi:'#EBD3FE',spike:'#FBF6E2'};
+let LWR=3;
+const R=331,CH=548;                     // радиус тела и высота центра над землёй (стоит на игле)
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+
+// пятна решётки и «маска» лица — обведены по эскизу (координаты от центра тела)
+const FACE=[[191,-15],[172,24],[142,53],[111,73],[75,78],[39,66],[16,55],[0,52],[-17,59],[-41,72],[-77,82],[-112,75],[-144,55],[-176,25],[-190,-15],[-171,-54],[-141,-83],[-110,-103],[-74,-108],[-40,-98],[-16,-86],[0,-82],[17,-87],[42,-100],[78,-112],[114,-105],[145,-84],[176,-55]];
+const HOLES=[[[72,-275],[48,-259],[29,-256],[19,-255],[10,-255],[2,-255],[-9,-256],[-28,-259],[-51,-275],[-29,-291],[-9,-294],[2,-295],[10,-295],[18,-295],[29,-294],[49,-291]],[[-95,-221],[-111,-208],[-122,-202],[-131,-197],[-141,-193],[-155,-188],[-179,-183],[-199,-197],[-188,-221],[-174,-234],[-163,-242],[-152,-247],[-141,-252],[-129,-251],[-109,-253],[-80,-246]],[[194,-219],[203,-195],[185,-179],[161,-180],[144,-185],[132,-190],[121,-196],[109,-205],[95,-219],[86,-243],[105,-259],[128,-258],[144,-254],[156,-248],[167,-242],[179,-234]],[[75,-180],[68,-154],[43,-141],[21,-137],[3,-136],[-15,-137],[-36,-141],[-61,-154],[-69,-180],[-55,-205],[-36,-220],[-17,-228],[3,-230],[22,-227],[41,-219],[60,-204]],[[-230,-146],[-235,-139],[-240,-135],[-244,-130],[-251,-124],[-264,-115],[-281,-117],[-278,-135],[-273,-146],[-268,-153],[-263,-158],[-259,-164],[-251,-171],[-239,-175],[-221,-177],[-223,-158]],[[274,-138],[279,-126],[283,-107],[269,-97],[252,-107],[243,-116],[237,-123],[233,-130],[229,-138],[224,-149],[221,-169],[235,-179],[252,-168],[260,-158],[265,-151],[270,-145]],[[-117,-131],[-128,-119],[-137,-112],[-145,-105],[-156,-98],[-173,-88],[-198,-88],[-203,-111],[-196,-131],[-186,-143],[-177,-152],[-167,-158],[-156,-164],[-140,-170],[-115,-172],[-104,-152]],[[205,-120],[210,-101],[204,-81],[183,-78],[165,-88],[155,-95],[147,-102],[137,-109],[127,-120],[114,-141],[127,-158],[150,-157],[165,-153],[176,-148],[186,-141],[196,-133]],[[-224,-50],[-228,-39],[-232,-27],[-240,-14],[-255,0],[-276,2],[-289,-16],[-290,-35],[-286,-50],[-282,-61],[-277,-72],[-269,-84],[-255,-99],[-233,-103],[-222,-83],[-222,-64]],[[289,-11],[289,2],[286,17],[278,39],[258,52],[238,35],[231,16],[228,1],[227,-11],[227,-24],[229,-40],[236,-62],[258,-73],[276,-56],[284,-38],[287,-23]],[[-206,88],[-204,104],[-205,125],[-217,148],[-241,142],[-258,127],[-267,113],[-273,101],[-278,88],[-282,71],[-280,49],[-264,34],[-241,33],[-224,46],[-215,61],[-210,75]],[[196,97],[188,109],[181,118],[172,126],[160,134],[142,140],[119,138],[114,116],[123,97],[132,86],[141,78],[149,70],[160,62],[178,52],[201,56],[203,79]],[[268,118],[263,127],[258,134],[252,142],[242,153],[224,162],[211,149],[211,131],[215,118],[219,108],[224,100],[231,92],[242,84],[258,79],[276,84],[273,105]],[[-90,144],[-83,165],[-90,187],[-113,190],[-133,185],[-147,178],[-158,170],[-168,159],[-175,144],[-180,125],[-174,102],[-153,95],[-133,102],[-119,111],[-108,120],[-99,130]],[[77,157],[65,180],[50,197],[30,208],[9,213],[-12,210],[-32,199],[-49,181],[-59,157],[-54,131],[-32,116],[-11,109],[9,107],[30,108],[53,113],[75,130]],[[182,208],[170,222],[159,231],[148,238],[136,245],[118,252],[91,253],[82,231],[92,208],[102,194],[112,184],[123,176],[136,169],[155,163],[179,165],[192,185]],[[-181,204],[-174,217],[-173,237],[-193,234],[-206,227],[-212,221],[-218,217],[-223,212],[-230,204],[-238,191],[-238,172],[-217,176],[-206,181],[-198,186],[-192,191],[-187,197]],[[-71,236],[-77,251],[-89,259],[-102,261],[-112,260],[-121,258],[-130,254],[-139,247],[-148,236],[-154,219],[-135,214],[-121,215],[-112,216],[-104,217],[-95,219],[-81,224]],[[60,267],[43,285],[18,287],[5,285],[-2,285],[-11,286],[-26,290],[-52,287],[-63,267],[-43,250],[-25,244],[-13,242],[-2,241],[8,241],[22,243],[42,248]]];
+// иглы с эскиза: угол, длина до кончика
+const SPK_RB=342; // основание игл ближе к краю тела, чтобы не наезжать на пятна
+const SPK=[[-90,550],[-45,576],[0,554],[45,556],[90,554],[135,568],[180,548],[-135,578]];
+const HI=[[-152,331],[-144,293],[-136,287],[-128,295],[-120,291],[-112,282],[-104,285],[-96,331]];
+
+function spike(a,len,k){if(k<=.02)return;const rb=SPK_RB,L=rb+(len-rb)*k,hw=36*Math.min(1,.4+k*.6),ca=Math.cos(a),sa=Math.sin(a);
+ const B1=[ca*rb-sa*hw,sa*rb+ca*hw],B2=[ca*rb+sa*hw,sa*rb-ca*hw],T=[ca*L,sa*L];
+ // игла — отдельная деталь с полным контуром (вместе с основанием): её можно отстрелить
+ // основание скруглено — игла как вставленный в тело шип
+ const C=[ca*(rb-hw*.8),sa*(rb-hw*.8)];
+ g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.bezierCurveTo(B2[0]-ca*hw*.75,B2[1]-sa*hw*.75,C[0]+sa*hw*.6,C[1]-ca*hw*.6,C[0],C[1]);g.bezierCurveTo(C[0]-sa*hw*.6,C[1]+ca*hw*.6,B1[0]-ca*hw*.75,B1[1]-sa*hw*.75,B1[0],B1[1]);g.closePath();g.fillStyle=COL.spike;g.fill();strokeNow()}
+
+// o: rot — поворот решётки и игл, puff — надутость, spk — длина каждой иглы 0..1, t — время
+function drawRad(o){const t=o.t||0;
+ g.beginPath();g.arc(0,0,R,0,TAU);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();g.arc(0,0,R,0,TAU);g.clip();
+ // блик (свет — не крутится)
+ {const P=HI.map(([a,r])=>[Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r]);g.beginPath();g.arc(0,0,R+4,HI[0][0]*Math.PI/180,HI[HI.length-1][0]*Math.PI/180);const Q=P.slice().reverse();g.lineTo(Q[0][0],Q[0][1]);for(const q of Q)g.lineTo(q[0],q[1]);g.closePath();g.fillStyle=COL.hi;g.fill()}
+ // пятна крутятся вместе с оболочкой и чуть дышат
+ g.save();g.rotate(o.rot);HOLES.forEach((h,i)=>{const cx=h.reduce((s,p)=>s+p[0],0)/h.length,cy=h.reduce((s,p)=>s+p[1],0)/h.length;
+  // пятно, которое при повороте заезжает под лицо, плавно сжимается и снова вырастает за ним
+  const wx=cx*Math.cos(o.rot)-cy*Math.sin(o.rot),wy=cx*Math.sin(o.rot)+cy*Math.cos(o.rot),e=(wx/235)**2+((wy+17)/140)**2,e0=(cx/235)**2+((cy+17)/140)**2,vis=e>=e0?1:ease((e-.55)/Math.max(.05,e0-.55));if(vis<.03)return;
+  const k=(1+.035*Math.sin(t*2.2+i*1.7))*vis;
+  g.beginPath();cr(h.map(([x,y])=>[cx+(x-cx)*k,cy+(y-cy)*k]),true);g.fillStyle=COL.hole;g.fill()});g.restore();
+ g.restore();
+ g.beginPath();g.arc(0,0,R,0,TAU);strokeNow();
+ // иглы
+ SPK.forEach(([a,len],i)=>spike(a*Math.PI/180+o.rot+.03*Math.sin(t*3+i),len,o.spk[i]));
+ // лицо — всегда прямо
+ {const k=1+.02*Math.sin(t*2.6);
+  g.beginPath();cr(FACE.map(([x,y])=>[x*k,y*k]),true);g.fillStyle=COL.face;g.fill();dot(-86.5,-17,37.5);dot(89.5,-17,37.5)}
+}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+const HOP=150; // длина одного прыжка-переката в единицах эскиза
+function init(u){return{pcd:u.cd1||0,d:0,run:0,sy:1,syv:0,puff:1,spk:SPK.map(()=>1),shoot:-1}}
+function step(u,A,dt,t){let syT=1+.012*Math.sin(t*2.4);const v=Math.abs(A.v);
+ A.run+=((v>20?1:0)-A.run)*Math.min(1,dt*6);A.d+=A.v*dt;
+ // залп во все стороны: надулся — выпустил иглы — они отрастают заново
+ const cd=u.cd1||0;if(cd>A.pcd+2){A.shoot=0;A.fired=0}A.pcd=cd;
+ if(A.shoot>=0){A.shoot+=dt;const s=A.shoot;if(s<.12)A.puff=1+.1*ease(s/.12);else if(!A.fired){A.fired=1;A.puff=.94;A.syv+=2.5;A.spk=A.spk.map(()=>0)}else{A.puff=lerp(A.puff,1,dt*6);if(s>1.2)A.shoot=-1}}
+ A.spk=A.spk.map(x=>Math.min(1,x+dt*1.1));
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.syv-=4}}else A.hurt=0;
+ A.syv+=(-170*(A.sy-syT)-12*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.82,1.15)}
+function params(u,A,t){
+ // катится прыжками: каждый прыжок — поворот на 45° и посадка на соседнюю иглу
+ const p=A.d/HOP,k=p-Math.floor(p),hop=Math.sin(k*Math.PI)*120*A.run,rot=(Math.floor(p)+ease(k))*Math.PI/4;
+ return{rot,spk:A.spk.slice(),t,air:hop,sy:A.sy*(1-.06*A.run*Math.sin(k*Math.PI*2)),puff:A.puff}}
+function render(o){const sx=(2-o.sy)*o.puff,sy=o.sy*o.puff;g.save();g.translate(0,-o.air);g.scale(sx,sy);g.translate(0,-CH);drawRad(o);g.restore()}
+SPR.radio=_sp.make({COL,K:.06,H:1120,init,step,params,render,setG,setLW});
+// игла залпа — та же игла, что на теле
+SPR.radio.needle=(ctx,lw,team)=>SPR.radio.paint(ctx,.036,lw,team,()=>{g.translate(-560*.55,0);spike(0,560,1)});
+})();
+
+// ===== slime (concepts/slime-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={cap:'#FDD206',blob:'#FCAE02',hi:'#FDF79A',stem:'#F8890A',stripe:'#F06304',under:'#14112B',rootB:'#14112B'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function crTo(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=INK;g.fill()}
+
+// обведено по эскизу; начало координат — земля посередине ножки
+const CAP=[[-448,-639],[-437,-608],[-421,-593],[-408,-587],[-373,-584],[-353,-590],[-335,-601],[-322,-601],[-309,-585],[-308,-571],[-298,-550],[-279,-535],[-258,-529],[-235,-533],[-220,-542],[-199,-572],[-186,-584],[-134,-592],[-92,-612],[-79,-609],[-45,-591],[-3,-582],[29,-582],[53,-586],[80,-596],[102,-609],[120,-611],[144,-603],[166,-590],[225,-540],[246,-533],[275,-532],[308,-543],[330,-560],[347,-580],[363,-618],[369,-623],[379,-626],[407,-619],[439,-621],[455,-626],[481,-642],[506,-675],[515,-711],[514,-733],[506,-764],[491,-789],[462,-817],[423,-839],[420,-847],[419,-881],[406,-918],[389,-943],[356,-971],[324,-985],[298,-990],[260,-990],[216,-982],[204,-991],[194,-1008],[177,-1022],[145,-1032],[96,-1036],[58,-1069],[28,-1087],[-17,-1100],[-64,-1100],[-101,-1091],[-138,-1073],[-167,-1049],[-196,-1002],[-207,-991],[-223,-982],[-271,-970],[-316,-951],[-354,-924],[-384,-892],[-412,-850],[-431,-802],[-436,-774],[-435,-744],[-419,-699],[-435,-682],[-444,-665]];
+const UNDER=[[-450,-633],[-447,-621],[-434,-600],[-418,-588],[-402,-582],[-391,-580],[-373,-581],[-353,-587],[-335,-598],[-322,-598],[-313,-587],[-310,-568],[-304,-554],[-290,-538],[-278,-531],[-264,-527],[-245,-527],[-225,-535],[-216,-542],[-186,-506],[-169,-481],[-148,-442],[-134,-406],[-144,-435],[-163,-473],[-189,-512],[-215,-542],[-202,-559],[143,-439],[145,-436],[133,-406],[144,-433],[169,-479],[195,-514],[219,-540],[234,-533],[251,-529],[274,-529],[300,-536],[318,-546],[340,-566],[351,-581],[358,-595],[363,-613],[369,-620],[382,-622],[400,-617],[427,-616],[453,-622],[466,-628],[483,-640],[498,-656],[503,-665],[495,-654],[475,-635],[456,-624],[441,-619],[403,-617],[380,-623],[369,-621],[363,-614],[358,-597],[348,-578],[324,-552],[300,-537],[276,-530],[249,-530],[223,-539],[212,-546],[167,-587],[141,-602],[122,-608],[111,-609],[102,-607],[85,-596],[58,-585],[15,-579],[-6,-580],[-33,-585],[-51,-591],[-80,-607],[-94,-609],[-139,-588],[-184,-583],[-196,-573],[-211,-549],[-224,-537],[-241,-529],[-265,-528],[-282,-534],[-298,-547],[-309,-566],[-313,-589],[-321,-598],[-326,-600],[-334,-599],[-357,-586],[-371,-582],[-393,-581],[-403,-583],[-423,-592],[-442,-612],[-450,-636],[-450,-649],[-446,-665],[-450,-654]];
+const STEM=[[-203,-560],[-202,-530],[-182,-505],[-166,-480],[-152,-455],[-140,-430],[-131,-405],[-124,-380],[-119,-355],[-115,-330],[-112,-305],[-112,-280],[-112,-255],[-114,-230],[-117,-205],[-121,-180],[-125,-155],[-131,-130],[-137,-105],[-144,-80],[-151,-55],[-158,-30],[-163,6],[163,6],[159,-30],[150,-55],[141,-80],[134,-105],[127,-130],[122,-155],[117,-180],[113,-205],[110,-230],[108,-255],[108,-280],[108,-305],[111,-330],[115,-355],[122,-380],[130,-405],[140,-430],[160,-470],[190,-515],[220,-560]]; // ножка по замерам краёв эскиза
+const STRIPES=[[[-123,-530],[-99,-486],[-86,-454],[-70,-397],[-65,-369],[-61,-325],[-63,-213],[-74,-117],[-93,-8],[-56,-8],[-44,-138],[-39,-240],[-39,-330],[-44,-394],[-54,-454],[-69,-510]],[[-22,-495],[-17,-444],[-14,-368],[-17,-8],[18,-8],[14,-339],[17,-423],[23,-479]],[[61,-465],[56,-450],[47,-402],[39,-329],[38,-250],[44,-135],[57,-9],[94,-8],[70,-143],[64,-195],[60,-263],[61,-322],[67,-370],[77,-414],[90,-454]]];
+const BLOBS=[[[32,-1012],[18,-1028],[10,-1033],[-8,-1040],[-25,-1043],[-63,-1041],[-86,-1034],[-102,-1026],[-113,-1018],[-127,-1003],[-138,-984],[-149,-948],[-157,-931],[-168,-916],[-186,-900],[-206,-891],[-223,-888],[-264,-891],[-294,-889],[-320,-879],[-340,-865],[-362,-839],[-375,-812],[-379,-782],[-371,-758],[-357,-742],[-341,-733],[-318,-728],[-297,-729],[-275,-735],[-259,-743],[-245,-753],[-216,-782],[-203,-790],[-184,-795],[-148,-798],[-128,-806],[-109,-823],[-99,-841],[-93,-864],[-91,-893],[-84,-910],[-71,-923],[-58,-930],[-14,-939],[16,-954],[30,-969],[35,-980],[37,-994]],[[449,-738],[438,-760],[412,-781],[386,-789],[366,-790],[350,-788],[322,-777],[297,-756],[282,-747],[243,-739],[230,-733],[220,-724],[211,-710],[209,-687],[212,-679],[221,-669],[236,-663],[249,-663],[261,-666],[295,-686],[308,-689],[330,-687],[365,-674],[381,-672],[404,-673],[423,-680],[442,-698],[449,-714]],[[-16,-706],[-20,-714],[-27,-721],[-39,-726],[-54,-726],[-68,-721],[-94,-704],[-152,-704],[-165,-698],[-174,-689],[-179,-676],[-178,-662],[-173,-653],[-167,-648],[-153,-643],[-131,-645],[-107,-657],[-95,-660],[-68,-657],[-45,-659],[-30,-667],[-19,-680],[-15,-692]]];
+const HIS=[[[-31,-1074],[-36,-1079],[-46,-1082],[-66,-1082],[-78,-1079],[-93,-1071],[-115,-1054],[-120,-1045],[-119,-1037],[-116,-1033],[-108,-1030],[-92,-1033],[-64,-1051],[-44,-1055],[-35,-1059],[-30,-1066]],[[70,-997],[72,-990],[79,-985],[118,-985],[132,-981],[159,-966],[168,-967],[173,-974],[172,-982],[158,-995],[143,-1003],[124,-1009],[84,-1009],[75,-1005]],[[-210,-954],[-219,-962],[-228,-962],[-233,-960],[-248,-948],[-256,-945],[-283,-944],[-297,-940],[-306,-935],[-314,-927],[-317,-919],[-316,-913],[-313,-908],[-304,-904],[-292,-904],[-285,-906],[-253,-905],[-236,-909],[-227,-914],[-213,-930],[-209,-940]],[[493,-732],[485,-733],[479,-728],[472,-700],[464,-687],[448,-673],[427,-665],[421,-660],[419,-652],[425,-644],[440,-643],[457,-648],[471,-656],[486,-671],[495,-688],[500,-710],[499,-723]],[[-360,-689],[-364,-692],[-371,-693],[-382,-690],[-393,-684],[-406,-670],[-407,-662],[-405,-658],[-399,-655],[-393,-656],[-377,-669],[-364,-675],[-359,-681]]];
+const EYES=[[60,-872,36.7],[304,-872,36.7]]; // расставлены шире, рот посередине
+const MOUTH_X=182,MOUTH_Y=-846;
+const ROWS=[[-555,-203,-193],[-530,-202,-122],[-505,-182,-51],[-480,-166,19],[-455,-152,89],[-430,-140,140],[-405,-131,130],[-380,-124,122],[-355,-119,115],[-330,-115,111],[-305,-112,108],[-280,-112,108],[-255,-112,108],[-230,-114,110],[-205,-117,113],[-180,-121,117],[-155,-125,122],[-130,-131,127],[-105,-137,134],[-80,-144,141],[-55,-151,150],[-30,-158,159]];
+const CCX=CAP.reduce((s,p)=>s+p[0],0)/CAP.length,CCY=CAP.reduce((s,p)=>s+p[1],0)/CAP.length;
+const poly=(P)=>{g.beginPath();cr(P,true)};
+
+// корни-ножки: передний ряд сливается с ножкой, задний темнее и стоит позади
+const LH=130; // высота корней: от низа ножки до земли
+const ROOTS=[];
+[-94,-56,-19,19,56,94].forEach(bx=>ROOTS.push({row:1,bx,fx:bx*1.98,w0:20,w1:5.5}));
+[-112,-75,-38,0,38,75,112].forEach(bx=>ROOTS.push({row:0,bx,fx:bx*1.92,w0:25,w1:6.5}));
+ROOTS.forEach((r,i)=>{r.i=i;r.s=r.fx<0?-1:1;r.off=((-(r.fx/480)*1.5)%1+1)%1});
+const FRONT=ROOTS.filter(r=>r.row===0).sort((a,b)=>Math.abs(b.fx)-Math.abs(a.fx));
+function sampleCR(P,n){const N=P.length,at=i=>P[clamp(i,0,N-1)],out=[];
+ for(let k=0;k<=n;k++){const u=k/n*(N-1),i=Math.min(N-2,Math.floor(u)),f=u-i,a=at(i-1),b=at(i),c2=at(i+1),d=at(i+2),f2=f*f,f3=f2*f;
+  out.push([0,1].map(j=>.5*(2*b[j]+(-a[j]+c2[j])*f+(2*a[j]-5*b[j]+4*c2[j]-d[j])*f2+(-a[j]+3*b[j]-3*c2[j]+d[j])*f3)))}return out}
+// один корень: от низа ножки (спрятан под ней) до стопы на земле; кончик-пальчик смотрит наружу
+function rootPath(R,L,gy,t){const fx=R.fx+L.r,fy=gy-L.lift,s=R.s,kx=fx-R.bx,wob=5*Math.sin(t*1.3+R.i*1.7);
+ const C=sampleCR([[R.bx,-80],[R.bx+kx*.4,gy*.22],[R.bx+kx*.62+s*12+wob,gy*.62-L.lift*.55],[fx-s*3,fy-12],[fx+s*24,fy-L.lift*.25]],22);
+ const Lp=[],Rp=[];for(let k=0;k<C.length;k++){const a=C[Math.max(0,k-1)],b=C[Math.min(C.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||1,nx=-dy/m,ny=dx/m,tt=k/(C.length-1),w=R.w0+(R.w1-R.w0)*Math.pow(tt,.9);
+  Lp.push([C[k][0]+nx*w,C[k][1]+ny*w]);Rp.push([C[k][0]-nx*w,C[k][1]-ny*w])}
+ const e=C[C.length-1],q=C[C.length-2],ang=Math.atan2(e[1]-q[1],e[0]-q[0]);
+ g.beginPath();g.moveTo(Lp[0][0],Lp[0][1]);for(const p of Lp)g.lineTo(p[0],p[1]);g.arc(e[0],e[1],R.w1,ang+Math.PI/2,ang-Math.PI/2,true);for(let k=Rp.length-1;k>=0;k--)g.lineTo(Rp[k][0],Rp[k][1]);g.closePath()}
+function drawRoots(o,sp){const gy=o.gy,t=o.t||0;
+ for(const R of ROOTS)if(R.row===1){rootPath(R,o.legs[R.i],gy,t);g.fillStyle=COL.rootB;g.fill();strokeNow()}
+ // передний ряд + низ ножки одной заливкой: сначала толстый контур, потом заливка поверх — внутренние линии пропадают
+ sp();strokeNow(LWR*2);
+ // каждый корень со своим контуром (от краёв к центру), чтобы при шаге они не слипались; верх корней прячет ножка
+ for(const R of FRONT){rootPath(R,o.legs[R.i],gy,t);strokeNow(LWR*2);g.fillStyle=COL.stem;g.fill()}}
+
+// o: sway — наклон верха ножки, sq — сжатие шапки, t — время, legs — положение корней
+function drawShroom(o){const t=o.t||0,sw=o.sway||0;
+ // ножка гнётся: смещение растёт к верху
+ const bend=([x,y])=>{const k=clamp(-y/560,0,1.25);return[x+sw*k*k,y]};
+ const ST=STEM.map(bend),UN=UNDER.map(([x,y])=>bend([10-x,y])); // тень под шапкой отражена по горизонтали
+ // путь ножки без скруглений по углам: левый край — низ — правый край — верх (под шапкой)
+ const LE=o.legs?[...ST.slice(0,21),[-148,-22],[-126,4]]:ST.slice(0,23),RE=o.legs?[[126,4],[148,-22],...ST.slice(25)]:ST.slice(23), // с корнями низ ножки скруглён внутрь и спрятан за ними
+ sp=()=>{g.beginPath();cr(LE,false);g.lineTo(RE[0][0],RE[0][1]);crTo(RE);g.closePath()};
+ if(o.legs)drawRoots(o,sp);
+ sp();g.fillStyle=COL.stem;g.fill();
+ g.save();sp();g.clip();
+ // вертикальные полоски по форме ножки
+ const edge=y=>{for(let i=0;i<ROWS.length-1;i++){const A=ROWS[i],B=ROWS[i+1];if(y>=A[0]&&y<=B[0]){const k=(y-A[0])/(B[0]-A[0]);return[lerp(A[1],B[1],k),lerp(A[2],B[2],k)]}}return y<ROWS[0][0]?[ROWS[0][1]-40,ROWS[5][2]+80]:[ROWS[ROWS.length-1][1],ROWS[ROWS.length-1][2]]};
+ for(const[u0,u1]of[[-.92,-.74],[-.5,-.32],[-.08,.1],[.34,.52],[.76,.94]]){const L=[],R=[];for(let y=-600;y<=10;y+=25){const[a,b]=edge(Math.max(-430,y));const w=y<-430?(-430-y)*.5:0;const cx=(a+b)/2,hw=(b-a)/2+w,m=(u0+u1)/2,tp=o.legs?clamp((10-y)/110,0,1):1;L.push(bend([cx+(m+(u0-m)*tp)*hw,y]));R.push(bend([cx+(m+(u1-m)*tp)*hw,y]))}
+  g.beginPath();cr(L,false);R.reverse();g.lineTo(R[0][0],R[0][1]);for(const p of R)g.lineTo(p[0],p[1]);g.closePath();g.fillStyle=COL.stripe;g.fill()}
+ g.restore();if(!o.legs){g.beginPath();cr(LE,false);strokeNow();g.beginPath();cr(RE,false);strokeNow()}
+ // тень под шапкой (отражённая): косой край идёт снизу слева вверх направо, сверху её закрывает шапка
+ {const LX=[[-215,-690],...LE],RX=[...RE,[235,-690]];g.save();g.beginPath();cr(LX,false);g.lineTo(RX[0][0],RX[0][1]);crTo(RX);g.closePath();g.clip();
+  const D=[[-300,-700],[320,-700],bend([320,-590]),bend([210,-560]),bend([-170,-438]),bend([-300,-400])];
+  g.beginPath();g.moveTo(...D[0]);for(const p of D)g.lineTo(...p);g.closePath();g.fillStyle=COL.under;g.fill();g.restore();
+  g.beginPath();cr([[-215,-690],...LE.slice(0,6)],false);strokeNow();g.beginPath();cr([...RE.slice(-6),[235,-690]],false);strokeNow()}
+ // шапка: каждая точка мягко гуляет, как желе; при сжатии шапка приплющивается
+ const sx=1+o.sq*.08,sy=1-o.sq*.12,tx=sw*1.05;
+ const cp=([x,y])=>{const dx=x-CCX,dy=y-CCY,a=Math.atan2(dy,dx),k=1+.018*Math.sin(3*a+t*1.4)+.014*Math.sin(5*a-t*1.9);return[CCX+dx*k*sx+tx,CCY+dy*k*sy+(1-sy)*120]};
+ const CP=CAP.map(cp);
+ poly(CP);g.fillStyle=COL.cap;g.fill();
+ g.save();poly(CP);g.clip();
+ const inner=(P,col,i)=>{const c2=P.map(cp),cx=c2.reduce((s,p)=>s+p[0],0)/c2.length,cy=c2.reduce((s,p)=>s+p[1],0)/c2.length,k=1+.05*Math.sin(t*1.2+i*2);g.beginPath();cr(c2.map(([x,y])=>[cx+(x-cx)*k+5*Math.sin(t*.8+i),cy+(y-cy)*k]),true);g.fillStyle=col;g.fill()};
+ BLOBS.forEach((b,i)=>inner(b,COL.blob,i));HIS.forEach((h,i)=>inner(h,COL.hi,i+3));
+ g.restore();poly(CP);strokeNow();
+ if(!o.noEyes){for(const[x,y,r]of EYES){const[ex,ey]=cp([x,y]);dot(ex,ey,r)}
+  // рот между глазами, почти на их уровне, уголками чуть вниз
+  const ma=cp([MOUTH_X-33,MOUTH_Y+4]),mb=cp([MOUTH_X+33,MOUTH_Y+4]),mm=cp([MOUTH_X,MOUTH_Y-8]);g.beginPath();g.moveTo(ma[0],ma[1]);g.quadraticCurveTo(mm[0],mm[1],mb[0],mb[1]);strokeNow(LWR*1.8)}}
+
+// норка в земле
+function hole(x,w){g.beginPath();g.ellipse(x,0,w,14,0,0,TAU);g.fillStyle=INK;g.fill()}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+const STRIDE=52,LIFT=34,FREQ=1.2;
+function init(){return{ph:0,wk:0,sway:0,swv:0,sq:0,sqv:0,hitAt:-9}}
+function legsNow(A,t){const w=ease(A.wk),hk=(t-A.hitAt)/.35;
+ return ROOTS.map(R=>{const p=((A.ph+R.off)%1+1)%1;let r,l=0;
+  if(p<.7)r=STRIDE*(.5-p/.7);else{const q=(p-.7)/.3;r=STRIDE*(-.5+ease(q));l=Math.sin(Math.PI*q)*LIFT*Math.min(1,w*1.6)}
+  r*=w*Math.sign(A.v||1);if(hk>0&&hk<1)l+=Math.sin(Math.PI*hk)*(R.i%2?24:10);return{r,lift:l}})}
+function step(u,A,dt,t){const v=Math.abs(A.v);A.wk=clamp(A.wk+(v>8?1:-1)*dt/.35,0,1);const w=ease(A.wk);
+ if(A.wk>0)A.ph+=FREQ*Math.min(3,Math.max(1,v/90))*dt;
+ let swayT=18*Math.sin(t*1.2)*(1-w*.6)-16*w*Math.sign(A.v||1)+w*5*Math.sin(TAU*A.ph),sqT=0;
+ // удар: шапка сжимается — у врага из-под земли выстреливает грибок
+ if(u.atkT>0)sqT=1;
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.swv+=(Math.random()<.5?-1:1)*900;A.sqv+=8;A.hitAt=t}}else A.hurt=0;
+ A.swv+=(-50*(A.sway-swayT)-5*A.swv)*dt;A.sway+=A.swv*dt;A.sqv+=(-140*(A.sq-sqT)-9*A.sqv)*dt;A.sq+=A.sqv*dt}
+function params(u,A,t){const w=ease(A.wk),bob=w*4*(.5+.5*Math.sin(TAU*A.ph*2))-A.sq*6;return{t,sway:A.sway,sq:A.sq,legs:legsNow(A,t),bob}}
+function render(o){g.save();g.translate(0,-LH-o.bob);drawShroom({t:o.t,sway:o.sway,sq:o.sq,legs:o.legs,gy:LH+o.bob});g.restore()}
+SPR.slime=_sp.make({COL,K:.052,H:1250,init,step,params,render,setG,setLW});
+// грибок из-под земли под врагом: выстрелил — держится — уходит (k — 0..1 за время эффекта)
+SPR.slime.sprout=(ctx,k,t,lw,team)=>SPR.slime.paint(ctx,.02,lw,team,()=>{
+ const up=k<.25?ease(k/.25)*1.12:k<.38?lerp(1.12,1,(k-.25)/.13):k<.75?1:1-ease((k-.75)/.25);
+ hole(0,230);g.save();g.beginPath();g.rect(-900,-1400,1800,1400);g.clip();g.translate(0,(1-up)*1150);drawShroom({t,sway:12*Math.sin(k*20)*(1-k),sq:0,noEyes:true});g.restore()});
+})();
+
+// ===== trypanosome (concepts/trypanosome-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#FD7FC0',mem:'#BF80FB',drill:'#FDF2D5',dot:'#E965A9',shadow:'#14112B'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function strokeNow(w,col){g.lineWidth=w||LWR;g.strokeStyle=col||INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r,col){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col||INK;g.fill()}
+function sampleCR(P,n){const N=P.length,at=i=>P[clamp(i,0,N-1)],out=[];
+ for(let k=0;k<=n;k++){const u=k/n*(N-1),i=Math.min(N-2,Math.floor(u)),f=u-i,a=at(i-1),b=at(i),c2=at(i+1),d=at(i+2),f2=f*f,f3=f2*f;
+  out.push([0,1].map(j=>.5*(2*b[j]+(-a[j]+c2[j])*f+(2*a[j]-5*b[j]+4*c2[j]-d[j])*f2+(-a[j]+3*b[j]-3*c2[j]+d[j])*f3)))}return out}
+
+// обведено по эскизу; начало координат — земля под серединой нижнего витка (x=600, y=1112 на эскизе)
+// тело — трубка вдоль средней линии CL (от хвоста к носу) с полушириной CW; детали заданы как [s — путь вдоль тела, d — отступ от оси]
+const CL=[[-219.0,-76.0],[-209.0,-76.0],[-198.9,-76.0],[-188.9,-76.0],[-178.9,-76.0],[-168.9,-76.0],[-158.8,-76.0],[-148.8,-76.0],[-138.8,-76.0],[-128.7,-76.0],[-118.7,-76.0],[-108.7,-76.0],[-98.6,-76.0],[-88.6,-76.0],[-78.6,-76.0],[-68.6,-76.0],[-58.5,-76.0],[-48.5,-76.0],[-38.5,-76.0],[-28.4,-76.0],[-18.4,-76.0],[-8.4,-76.0],[1.6,-76.0],[11.7,-76.0],[21.7,-76.0],[31.7,-76.0],[41.8,-76.0],[51.8,-76.0],[61.8,-76.0],[71.9,-76.0],[81.9,-76.0],[91.9,-76.0],[101.9,-76.0],[112.0,-76.0],[122.0,-76.0],[132.0,-76.3],[142.1,-77.3],[152.0,-78.8],[161.8,-81.0],[171.4,-83.8],[180.9,-87.2],[190.1,-91.2],[199.1,-95.8],[207.7,-100.9],[216.0,-106.6],[224.0,-112.7],[231.5,-119.4],[238.6,-126.5],[245.3,-134.0],[251.4,-142.0],[257.1,-150.3],[262.2,-158.9],[266.8,-167.9],[270.8,-177.1],[274.2,-186.6],[277.0,-196.2],[279.2,-206.0],[280.7,-215.9],[281.7,-226.0],[282.0,-236.0],[281.7,-246.0],[280.7,-256.1],[279.2,-266.0],[277.0,-275.8],[274.2,-285.4],[270.8,-294.9],[266.8,-304.1],[262.2,-313.1],[257.1,-321.7],[251.4,-330.0],[245.3,-338.0],[238.6,-345.5],[231.5,-352.6],[224.0,-359.3],[216.0,-365.4],[207.7,-371.1],[199.1,-376.2],[190.1,-380.8],[180.9,-384.8],[171.4,-388.2],[161.8,-391.0],[152.0,-393.2],[142.1,-394.7],[132.0,-395.7],[122.0,-396.0],[111.8,-396.0],[101.6,-396.0],[91.3,-396.0],[81.1,-396.0],[70.9,-396.0],[60.7,-396.0],[50.4,-396.0],[40.2,-396.0],[30.0,-396.0],[19.8,-396.0],[9.6,-396.0],[-0.7,-396.0],[-10.9,-396.0],[-21.1,-396.0],[-31.3,-396.0],[-41.6,-396.0],[-51.8,-396.0],[-62.0,-396.0],[-72.0,-396.3],[-82.1,-397.3],[-92.0,-398.8],[-101.8,-401.0],[-111.4,-403.8],[-120.9,-407.2],[-130.1,-411.2],[-139.1,-415.8],[-147.7,-420.9],[-156.0,-426.6],[-164.0,-432.7],[-171.5,-439.4],[-178.6,-446.5],[-185.3,-454.0],[-191.4,-462.0],[-197.1,-470.3],[-202.2,-478.9],[-206.8,-487.9],[-210.8,-497.1],[-214.2,-506.6],[-217.0,-516.2],[-219.2,-526.0],[-220.7,-535.9],[-221.7,-546.0],[-222.0,-556.0],[-221.7,-566.0],[-220.7,-576.1],[-219.2,-586.0],[-217.0,-595.8],[-214.2,-605.4],[-210.8,-614.9],[-206.8,-624.1],[-202.2,-633.1],[-197.1,-641.7],[-191.4,-650.0],[-185.3,-658.0],[-178.6,-665.5],[-171.5,-672.6],[-164.0,-679.3],[-156.0,-685.4],[-147.7,-691.1],[-139.1,-696.2],[-130.1,-700.8],[-120.9,-704.8],[-111.4,-708.2],[-101.8,-711.0],[-92.0,-713.2],[-82.1,-714.7],[-72.0,-715.7],[-62.0,-716.0],[-51.9,-716.0],[-41.7,-716.0],[-31.6,-716.0],[-21.4,-716.0],[-11.3,-716.0],[-1.1,-716.0],[9.0,-716.0],[19.1,-716.0],[29.3,-716.0],[39.4,-716.0],[49.6,-716.0],[59.7,-716.0],[69.9,-716.0],[80.0,-716.0],[90.1,-716.0],[100.3,-716.0],[110.4,-716.0],[120.6,-716.0],[130.7,-716.0],[140.9,-716.0],[151.0,-716.0],[161.1,-716.0],[171.3,-716.0],[181.4,-716.0],[191.6,-716.0],[201.7,-716.0],[211.9,-716.0],[222.0,-716.0],[232.1,-716.0],[242.3,-716.0],[252.4,-716.0],[262.6,-716.0],[272.7,-716.0],[282.9,-716.0],[293.0,-716.0]];
+const CW=[76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0];
+const SCAL=[[1762.3,-100.3,70.0],[1639.1,-100.3,70.0],[1521.5,-100.3,70.0],[1445.6,-100.3,70.0],[1369.8,-100.3,70.0],[1294.1,-100.3,70.0],[1218.3,-100.3,70.0]];
+const DOTS=[[1570.7,-39.5,8.1],[1430.1,3.8,6.9],[1278.9,-35.4,8.0],[1188.3,-28.4,7.1],[922.0,-15.2,8.1],[1047.7,-52.0,6.7],[677.7,-6.9,6.8],[572.2,17.7,8.1],[435.0,-18.5,7.3],[4.1,-36.5,7.0],[338.1,15.3,6.9],[122.9,24.5,8.0]];
+const SEGS=[[[1522.2,-82.0],[1504.9,-61.5],[1492.5,-41.0],[1485.1,-20.5],[1482.6,0.0],[1485.1,20.5],[1492.5,41.0],[1504.9,61.5],[1522.2,82.0]],[[1129.3,-82.0],[1135.2,-61.5],[1139.4,-41.0],[1141.9,-20.5],[1142.8,0.0],[1141.9,20.5],[1139.4,41.0],[1135.2,61.5],[1129.3,82.0]],[[723.8,-82.0],[735.0,-61.5],[743.0,-41.0],[747.8,-20.5],[749.4,0.0],[747.8,20.5],[743.0,41.0],[735.0,61.5],[723.8,82.0]]];
+const EYES=[[1694.6,0.5,28],[1814.6,0.5,28]];
+const TAIL=[[84.3,11.9,8.0],[99.5,1.0,16.0],[118.0,-3.2,15.5],[135.4,-10.6,15.7],[150.7,-21.5,14.1],[163.5,-35.4,13.6],[172.9,-51.8,13.9],[179.1,-69.6,13.3],[183.3,-88.1,13.0],[189.3,-106.0,11.7],[199.1,-122.1,10.8],[212.2,-135.7,10.3],[228.3,-145.6,9.4],[246.3,-150.9,8.1],[265.2,-150.3,6.0],[283.6,-146.0,4.2]];
+const DRILL={"top":[-0.7,-66.6],"bot":[2.2,64.4],"tip":[249.8,-2.0]};
+const STRIPES=[[[60.8,-47.9],[23.0,53.9]],[[103.1,-34.8],[75.7,38.8]],[[146.3,-24.8],[128.3,21.6]],[[188.5,-13.7],[179.1,12.5]]];
+const SL=[0];for(let i=1;i<CL.length;i++)SL.push(SL[i-1]+Math.hypot(CL[i][0]-CL[i-1][0],CL[i][1]-CL[i-1][1]));const LTOT=SL[SL.length-1];
+const BOTTOM_END=640; // нижний виток (лежит на земле) — до этого места по телу
+
+// деформированная средняя линия: волна вдоль тела, пружинное сжатие, наклон, опускание головы
+function bodyLine(o){const t=o.t,P=CL.map((p,i)=>{const s=SL[i],a=CL[Math.max(0,i-1)],b=CL[Math.min(CL.length-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;
+  const env=ease((s-BOTTOM_END+120)/320),w=o.waveA*env*Math.sin(s*TAU/520-o.waveP);return[p[0]-ty*w,p[1]+tx*w]});
+ // голова никнет (отдых): верхний виток поворачивается вниз вокруг левого изгиба
+ if(o.droop){const s0=1250;let i0=SL.findIndex(s=>s>=s0);const pv=P[i0];for(let i=i0;i<P.length;i++){const a=o.droop*ease((SL[i]-s0)/(LTOT-s0)),dx=P[i][0]-pv[0],dy=P[i][1]-pv[1],cs=Math.cos(a),sn=Math.sin(a);P[i]=[pv[0]+dx*cs-dy*sn,pv[1]+dx*sn+dy*cs]}}
+ // пружина: сжатие по высоте от земли, растяжение вширь, наклон верха вперёд-назад
+ return P.map(([x,y])=>{const Y=y*o.sy;return[x*o.sx+o.lean*(-Y),Y]})}
+function frames(P){return P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;return{p,t:[tx,ty],n:[-ty,tx]}})}
+function at(F,s){let i=1;while(i<SL.length-1&&SL[i]<s)i++;const f=clamp((s-SL[i-1])/(SL[i]-SL[i-1]),0,1),A=F[i-1],B=F[i];
+ let nx=lerp(A.n[0],B.n[0],f),ny=lerp(A.n[1],B.n[1],f);const l=Math.hypot(nx,ny)||1;return{p:[lerp(A.p[0],B.p[0],f),lerp(A.p[1],B.p[1],f)],n:[nx/l,ny/l],t:[ny/l,-nx/l]}}
+const pt=(F,s,d)=>{const q=at(F,s);return[q.p[0]+q.n[0]*d,q.p[1]+q.n[1]*d]};
+const cwAt=s=>{let i=1;while(i<SL.length-1&&SL[i]<s)i++;return lerp(CW[i-1],CW[i],clamp((s-SL[i-1])/(SL[i]-SL[i-1]),0,1))};
+const halfW=(s,o)=>{const w=cwAt(s)*o.wf,e=(s-(LTOT-58))/58;return e<=0?w:66+(w-66)*Math.max(0,1-e*e)}; // к носу трубка скругляется до основания сверла
+const SS=(()=>{const a=[];for(let s=0;s<LTOT-60;s+=12)a.push(s);for(let s=LTOT-60;s<LTOT;s+=4)a.push(s);a.push(LTOT);return a})(); // к носу трубка сужается до основания сверла
+
+function drawTryp(o){const t=o.t,P=bodyLine(o),F=frames(P);
+ // хвостик: от конца тела назад, хлещет волной
+ {const q=F[0],bx=-q.t[0],by=-q.t[1],nx=q.n[0],ny=q.n[1];
+  const pts=TAIL.map(([u,v],k)=>{const f=k/(TAIL.length-1),wv=o.tailA*Math.sin(t*o.tailW-f*4)*Math.pow(f,1.2);return[q.p[0]+bx*u+nx*(v+wv),q.p[1]+by*u+ny*(v+wv)]});
+  const C=sampleCR([[q.p[0]+bx*30,q.p[1]+by*30+0],...pts.slice(1)],48);const Lp=[],Rp=[];
+  for(let k=0;k<C.length;k++){const a=C[Math.max(0,k-1)],b=C[Math.min(C.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||1,u=k/(C.length-1),w=u<.15?15:lerp(15,2.2,Math.pow((u-.15)/.85,1.2));
+   Lp.push([C[k][0]-dy/m*w,C[k][1]+dx/m*w]);Rp.push([C[k][0]+dy/m*w,C[k][1]-dx/m*w])}
+  g.beginPath();g.moveTo(Lp[0][0],Lp[0][1]);for(const p of Lp)g.lineTo(p[0],p[1]);const e=C[C.length-1];g.arc(e[0],e[1],2.2,0,Math.PI);for(let k=Rp.length-1;k>=0;k--)g.lineTo(Rp[k][0],Rp[k][1]);g.closePath();g.fillStyle=COL.body;g.fill();strokeNow()}
+ // волнистая мембрана-гребень: кружки за телом, по ним бежит волна
+ SCAL.forEach(([s,d,r],i)=>{const wv=Math.sin(t*o.memW-i*.9)*o.memA,s2=s-o.memDrag*28,d2=d-wv*9+o.memDrag*14;const[x,y]=pt(F,s2,d2*o.wf);g.beginPath();g.arc(x,y,r*(1+.05*wv),0,TAU);g.fillStyle=COL.mem;g.fill();strokeNow()});
+ // тело-трубка: левый край, нос, правый край, скруглённый хвостовой конец
+ {const L=[],R=[];for(const s of SS){const q=at(F,s),w=halfW(s,o);L.push([q.p[0]+q.n[0]*w,q.p[1]+q.n[1]*w]);R.push([q.p[0]-q.n[0]*w,q.p[1]-q.n[1]*w])}
+  const q0=F[0],w0=halfW(0,o),a0=Math.atan2(q0.n[1],q0.n[0]),cap=[];for(let k=1;k<12;k++){const a=a0+Math.PI-Math.PI*k/12;cap.push([q0.p[0]+Math.cos(a)*w0,q0.p[1]+Math.sin(a)*w0])}
+  // обход: левый край к носу, правый край к хвосту, полукруг хвоста
+  const Ln=L[L.length-1],Rn=R[R.length-1],k1=[lerp(Ln[0],Rn[0],.03),lerp(Ln[1],Rn[1],.03)],k2=[lerp(Ln[0],Rn[0],.97),lerp(Ln[1],Rn[1],.97)],O=[...L,k1,k2,...R.reverse(),...cap]; /* точки у самых углов носа — острые углы без петель */
+  g.beginPath();cr(O,true);g.fillStyle=COL.body;g.fill();
+  g.save();g.beginPath();cr(O,true);g.clip();
+  // поперечные линии сегментов и точки
+  for(const S of SEGS){const Q=S.map(([s,d])=>pt(F,s,d*o.wf));g.beginPath();cr(Q,false);strokeNow(LWR*.75)}
+  for(const[s,d,r]of DOTS){const[x,y]=pt(F,s,d*o.wf);dot(x,y,r,COL.dot)}
+  g.restore();g.beginPath();cr(O,true);strokeNow()}
+ // глаза: моргают, при отдыхе полуприкрыты
+ for(const[s,d,r]of EYES){const[x,y]=pt(F,s,d*o.wf);_sp.eye(g,x,y,r,r*o.eye,LWR,0)}
+ // сверло: конус на носу, полоски бегут по спирали при вращении
+ {const q=F[F.length-1],T=q.t,N=q.n,h=q.p,M=([u,v])=>[h[0]+T[0]*u+N[0]*v,h[1]+T[1]*u+N[1]*v];
+  const top=M(DRILL.top),bot=M(DRILL.bot),tip=M([DRILL.tip[0]+o.drillX,DRILL.tip[1]]);
+  const cone=()=>{g.beginPath();g.moveTo(top[0],top[1]);g.lineTo(tip[0],tip[1]);g.lineTo(bot[0],bot[1]);g.closePath()};
+  cone();g.fillStyle=COL.drill;g.fill();g.save();cone();g.clip();
+  const UL=DRILL.tip[0]+o.drillX,H0=65.5,SP=47.5,K=.37;
+  for(let k=-1;k<7;k++){const uc=((o.spin%SP)+SP)%SP+k*SP-6;if(uc<-10||uc>UL)continue;const hh=H0*(1-uc/UL);g.beginPath();const a=M([uc+K*hh*1.15,-hh*1.15]),b=M([uc-K*hh*1.15,hh*1.15]);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);strokeNow(LWR*.8)}
+  g.restore();cone();strokeNow()}
+ return F}
+
+const REST={t:0,sx:1,sy:1,lean:0,wf:1,waveA:0,waveP:0,droop:0,memA:0,memW:3,memDrag:0,tailA:0,tailW:4,eye:1,spin:0,drillX:0};
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+const VC=210; // скорость ползания в единицах эскиза
+function init(){return{ph:0,wk:0,sy:1,syv:0,sx:1,sxv:0,lean:0,lv:0,droop:0,dv:0,spin:0,spinV:1.2,memDrag:0,tired:0,blinkAt:2+Math.random()*3}}
+function step(u,A,dt,t){const v=Math.abs(A.v);
+ let syT=1+.015*Math.sin(t*1.6),sxT=1,leanT=.01*Math.sin(t*1.1),droopT=0,spinT=1.2,memDragT=0;
+ const crawl=v>8&&!u.dash;A.wk=clamp(A.wk+(crawl?1:-1)*dt/.35,0,1);const w=ease(A.wk);
+ // ползёт: пружина сжимается и толкает тело вперёд, по телу и гребню бежит волна
+ if(A.wk>0){A.ph+=dt*1.5*Math.min(2.5,Math.max(1,v/VC));syT-=w*.06*(.5+.5*Math.cos(TAU*A.ph));leanT+=w*.07*Math.sin(TAU*A.ph);sxT+=w*.03*(.5+.5*Math.cos(TAU*A.ph))}
+ // рывок-бур насквозь: наклон вперёд, сверло на полных оборотах
+ if(u.dash){syT=.94;sxT=1.14;leanT=.2;spinT=30;memDragT=1}
+ // после рывка отдыхает без сил: голова никнет, глаза полузакрыты, сверло стоит
+ if(u.rest>0&&!u.dash){syT=.94;droopT=.16;spinT=0;A.tired=Math.min(1,A.tired+dt*5)}else A.tired=Math.max(0,A.tired-dt*5);
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.lv+=(Math.random()<.5?-1:1)*1.6;A.syv+=5;A.memDrag=-.6}}else A.hurt=0;
+ A.syv+=(-120*(A.sy-syT)-9*A.syv)*dt;A.sy+=A.syv*dt;A.sxv+=(-120*(A.sx-sxT)-9*A.sxv)*dt;A.sx+=A.sxv*dt;
+ A.lv+=(-90*(A.lean-leanT)-8*A.lv)*dt;A.lean+=A.lv*dt;A.dv+=(-60*(A.droop-droopT)-9*A.dv)*dt;A.droop+=A.dv*dt;
+ A.spinV+=(spinT-A.spinV)*Math.min(1,dt*(spinT>A.spinV?6:3));A.spin+=A.spinV*dt*60;A.memDrag+=(memDragT-A.memDrag)*Math.min(1,dt*7);
+ if(t>A.blinkAt+.14)A.blinkAt=t+2.5+Math.random()*2.5}
+function params(u,A,t){const w=ease(A.wk),bl=t>A.blinkAt&&t<A.blinkAt+.14?.12:1,dash=!!u.dash;
+ return{t,sx:A.sx,sy:A.sy,lean:A.lean,wf:1+(1-A.sy)*.35,waveA:9*w+(dash?6:0),waveP:t*(3+6*w),droop:A.droop,memA:1-A.tired*.8,memW:3+5*w+(A.spinV>5?6:0),
+  memDrag:A.memDrag,tailA:10+14*w,tailW:4+5*w,eye:Math.min(bl,1-A.tired*.6),spin:A.spin,drillX:dash?14:0}}
+function render(o){drawTryp(o)}
+SPR.tryp=_sp.make({COL,K:.058,H:930,init,step,params,render,setG,setLW});
+})();
+
+// ===== euglena (concepts/euglena-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={body:'#D6F45A',chl:'#55A010',spot:'#F41616',spotHi:'#FF7A6A',light:'#FFFBD0'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function crTo(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r,col){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col||INK;g.fill()}
+
+// обведено по эскизу; начало координат — земля под телом
+const BODY=[[31.6,-1054.0],[30.9,-1055.3],[30.2,-1056.6],[29.8,-1057.9],[29.1,-1059.2],[28.4,-1060.5],[26.9,-1063.7],[25.5,-1066.9],[23.7,-1069.8],[21.9,-1073.0],[20.2,-1075.8],[18.4,-1078.7],[16.7,-1081.6],[14.9,-1084.5],[12.8,-1087.0],[10.7,-1089.9],[8.7,-1092.4],[6.6,-1094.9],[4.5,-1097.5],[2.1,-1100.0],[-0.3,-1102.5],[-2.7,-1105.0],[-5.4,-1107.5],[-8.2,-1110.0],[-10.9,-1112.2],[-13.6,-1114.4],[-16.3,-1116.2],[-19.0,-1118.1],[-21.7,-1119.9],[-24.4,-1121.8],[-27.4,-1123.3],[-30.4,-1125.1],[-33.5,-1126.6],[-36.5,-1128.1],[-39.8,-1129.6],[-43.1,-1130.8],[-46.5,-1132.0],[-49.8,-1133.1],[-53.1,-1134.3],[-56.4,-1135.1],[-59.8,-1136.0],[-63.1,-1136.8],[-66.4,-1137.7],[-69.7,-1138.2],[-73.0,-1138.7],[-76.3,-1139.2],[-79.6,-1139.4],[-82.9,-1139.6],[-86.1,-1139.8],[-89.4,-1140.0],[-92.7,-1140.1],[-96.0,-1140.0],[-99.3,-1139.9],[-102.5,-1139.7],[-105.8,-1139.3],[-107.1,-1139.2],[-108.4,-1139.1],[-115.0,-1138.7],[-109.6,-1135.5],[-108.5,-1134.9],[-105.8,-1133.0],[-102.8,-1131.2],[-100.1,-1129.3],[-97.4,-1127.2],[-94.7,-1125.3],[-92.0,-1123.1],[-89.3,-1121.0],[-86.5,-1118.4],[-83.8,-1115.9],[-81.1,-1113.4],[-78.3,-1110.9],[-75.9,-1108.4],[-73.9,-1105.9],[-71.5,-1103.4],[-69.4,-1100.8],[-67.3,-1098.3],[-65.2,-1095.8],[-63.2,-1093.2],[-61.1,-1090.4],[-59.3,-1087.5],[-57.5,-1084.6],[-55.8,-1081.8],[-54.0,-1078.9],[-52.2,-1075.7],[-50.8,-1072.5],[-49.3,-1069.2],[-47.9,-1066.0],[-46.4,-1062.8],[-45.3,-1059.6],[-44.5,-1056.3],[-43.4,-1053.1],[-42.6,-1049.9],[-41.8,-1046.6],[-41.4,-1043.4],[-40.6,-1040.1],[-40.4,-1036.9],[-39.9,-1033.6],[-43.2,-1033.8],[-46.2,-1035.3],[-49.3,-1037.1],[-52.6,-1038.6],[-56.0,-1040.1],[-59.3,-1041.3],[-62.6,-1042.5],[-65.9,-1043.3],[-69.2,-1044.1],[-72.6,-1045.0],[-75.9,-1045.5],[-79.2,-1046.0],[-82.4,-1046.2],[-85.7,-1046.4],[-89.0,-1046.6],[-92.3,-1046.8],[-95.6,-1046.6],[-98.8,-1046.5],[-102.1,-1046.0],[-105.4,-1045.9],[-108.6,-1045.4],[-111.9,-1044.9],[-115.1,-1044.1],[-118.4,-1043.3],[-121.6,-1042.5],[-124.8,-1041.4],[-128.1,-1040.3],[-131.3,-1039.2],[-134.5,-1037.7],[-137.7,-1036.3],[-140.9,-1034.8],[-143.8,-1033.1],[-146.7,-1031.3],[-149.6,-1029.5],[-152.4,-1027.5],[-155.0,-1025.4],[-155.9,-1024.4],[-156.9,-1023.7],[-162.2,-1018.7],[-156.3,-1018.4],[-155.0,-1018.5],[-151.7,-1018.6],[-148.4,-1018.4],[-145.2,-1018.3],[-141.9,-1018.1],[-138.6,-1017.9],[-135.3,-1017.7],[-132.0,-1017.2],[-128.7,-1016.7],[-125.4,-1016.2],[-122.1,-1015.6],[-118.8,-1015.1],[-115.5,-1014.3],[-112.2,-1013.5],[-108.9,-1012.6],[-105.5,-1011.8],[-102.2,-1010.6],[-98.9,-1009.1],[-95.5,-1007.9],[-92.5,-1006.4],[-89.5,-1004.9],[-86.8,-1003.1],[-83.8,-1001.2],[-81.1,-999.4],[-78.4,-997.2],[-75.6,-994.7],[-73.6,-992.8],[-72.6,-991.9],[-71.9,-990.9],[-71.2,-990.0],[-70.2,-989.0],[-69.5,-988.1],[-68.8,-987.1],[-68.1,-986.2],[-68.7,-985.2],[-69.6,-984.5],[-70.6,-983.8],[-71.5,-983.1],[-79.9,-975.9],[-87.6,-968.0],[-95.2,-959.9],[-102.3,-951.5],[-109.0,-942.7],[-115.3,-933.6],[-121.0,-924.2],[-126.3,-914.5],[-131.2,-904.6],[-135.8,-894.5],[-140.0,-884.3],[-144.0,-874.0],[-147.7,-863.6],[-151.3,-853.1],[-154.8,-842.6],[-158.2,-832.1],[-161.7,-821.6],[-165.0,-811.1],[-168.3,-800.5],[-171.5,-790.0],[-174.5,-779.3],[-177.3,-768.6],[-179.9,-757.9],[-182.2,-747.1],[-184.0,-736.2],[-185.5,-725.2],[-186.6,-714.2],[-187.3,-703.2],[-187.7,-692.2],[-187.9,-681.1],[-188.0,-670.1],[-188.0,-659.0],[-188.0,-648.0],[-188.0,-636.9],[-187.9,-625.9],[-187.7,-614.8],[-187.3,-603.8],[-186.6,-592.7],[-185.6,-581.7],[-184.2,-570.8],[-182.7,-559.8],[-180.9,-548.9],[-179.0,-538.0],[-177.0,-527.1],[-174.9,-516.3],[-172.6,-505.5],[-170.1,-494.7],[-167.4,-484.0],[-164.5,-473.3],[-161.6,-462.7],[-158.4,-452.1],[-155.2,-441.5],[-151.8,-431.0],[-148.3,-420.5],[-144.8,-410.0],[-141.1,-399.6],[-137.4,-389.2],[-133.6,-378.8],[-129.7,-368.5],[-125.8,-358.2],[-121.7,-347.9],[-117.5,-337.6],[-113.3,-327.5],[-108.9,-317.3],[-104.4,-307.2],[-99.9,-297.1],[-95.4,-287.0],[-90.8,-277.0],[-86.2,-266.9],[-81.7,-256.8],[-77.1,-246.8],[-72.5,-236.7],[-68.0,-226.6],[-63.5,-216.5],[-59.0,-206.4],[-54.7,-196.3],[-50.3,-186.1],[-46.1,-175.9],[-42.0,-165.6],[-38.0,-155.3],[-34.1,-145.0],[-30.3,-134.6],[-26.7,-124.1],[-23.3,-113.6],[-20.0,-103.1],[-16.9,-92.5],[-14.0,-81.8],[-11.1,-71.1],[-8.4,-60.4],[-5.7,-49.7],[-3.0,-39.0],[-0.1,-49.7],[2.7,-60.4],[5.6,-71.0],[8.5,-81.7],[11.6,-92.3],[14.7,-102.9],[18.0,-113.5],[21.4,-124.0],[25.1,-134.4],[28.9,-144.8],[32.9,-155.1],[37.0,-165.4],[41.3,-175.6],[45.7,-185.7],[50.2,-195.8],[54.7,-205.9],[59.2,-216.0],[63.8,-226.1],[68.3,-236.2],[72.9,-246.2],[77.4,-256.3],[82.0,-266.4],[86.5,-276.5],[91.0,-286.6],[95.6,-296.6],[100.1,-306.7],[104.6,-316.8],[109.1,-326.9],[113.6,-337.0],[117.9,-347.2],[122.1,-357.4],[126.2,-367.7],[130.2,-378.0],[134.1,-388.4],[137.9,-398.7],[141.6,-409.2],[145.2,-419.6],[148.7,-430.1],[152.1,-440.6],[155.4,-451.2],[158.5,-461.8],[161.6,-472.4],[164.5,-483.1],[167.2,-493.8],[169.8,-504.5],[172.2,-515.3],[174.6,-526.1],[176.7,-537.0],[178.8,-547.8],[180.9,-558.7],[182.9,-569.6],[184.8,-580.5],[186.6,-591.4],[188.3,-602.3],[189.7,-613.3],[190.9,-624.3],[191.9,-635.3],[192.7,-646.3],[193.2,-657.3],[193.6,-668.4],[193.7,-679.4],[193.6,-690.5],[193.2,-701.5],[192.6,-712.6],[191.6,-723.6],[190.3,-734.6],[188.8,-745.5],[186.9,-756.4],[184.8,-767.3],[182.4,-778.1],[179.9,-788.8],[177.2,-799.6],[174.4,-810.3],[171.4,-820.9],[168.4,-831.5],[165.2,-842.1],[161.8,-852.6],[158.2,-863.1],[154.3,-873.4],[150.1,-883.7],[145.6,-893.8],[140.7,-903.7],[135.4,-913.4],[129.7,-922.9],[123.6,-932.1],[117.2,-941.1],[110.3,-949.7],[103.1,-958.1],[95.5,-966.1],[87.6,-973.9],[79.6,-981.5],[71.1,-988.6],[70.1,-989.5],[69.1,-990.1],[68.1,-990.7],[67.1,-991.3],[66.1,-991.9],[65.4,-992.9],[66.3,-993.9],[67.2,-994.9],[67.9,-996.0],[68.8,-997.0],[69.7,-998.0],[70.7,-999.0],[72.5,-1001.7],[74.4,-1004.4],[76.2,-1007.1],[78.1,-1009.8],[79.6,-1012.8],[81.4,-1015.9],[82.9,-1018.9],[84.4,-1021.9],[85.9,-1025.2],[87.1,-1028.6],[88.3,-1031.9],[89.4,-1035.2],[90.6,-1038.6],[91.4,-1041.9],[92.3,-1045.2],[93.1,-1048.5],[93.6,-1051.8],[94.2,-1055.1],[94.7,-1058.4],[95.2,-1061.7],[95.4,-1065.0],[95.6,-1068.3],[95.7,-1071.6],[95.9,-1074.8],[96.1,-1078.1],[96.0,-1081.4],[95.8,-1084.7],[95.7,-1087.9],[95.6,-1091.2],[95.1,-1094.5],[94.6,-1097.7],[94.1,-1101.0],[93.7,-1104.2],[93.2,-1107.5],[92.4,-1110.7],[91.6,-1114.0],[90.8,-1117.2],[90.0,-1120.5],[88.9,-1123.7],[88.1,-1126.9],[86.7,-1130.2],[85.5,-1133.4],[84.1,-1136.6],[82.6,-1139.8],[80.9,-1143.0],[79.1,-1146.2],[78.0,-1148.1],[77.3,-1149.1],[73.7,-1155.2],[75.7,-1149.4],[74.4,-1148.6],[73.8,-1147.3],[73.9,-1144.0],[73.8,-1140.7],[73.2,-1137.4],[73.1,-1134.2],[72.5,-1130.9],[72.0,-1127.6],[71.5,-1124.3],[71.0,-1121.0],[70.2,-1117.7],[69.3,-1114.3],[68.5,-1111.0],[67.6,-1107.7],[66.5,-1104.4],[65.3,-1101.1],[63.8,-1097.7],[62.6,-1094.4],[61.1,-1091.4],[59.6,-1088.4],[58.1,-1085.3],[56.3,-1082.3],[54.4,-1079.3],[52.6,-1076.3],[50.8,-1073.6],[48.9,-1070.9],[46.7,-1068.1],[44.6,-1065.4],[42.0,-1062.7],[39.5,-1060.0],[38.3,-1058.9],[37.3,-1057.9],[36.4,-1057.2],[35.4,-1056.2],[34.5,-1055.5],[33.5,-1054.8]];
+const FLAG=[[-1.5,-992.0,60.0],[-3.9,-1021.5,58.1],[-7.7,-1050.8,55.9],[-13.1,-1079.9,53.6],[-20.2,-1108.6,51.3],[-29.4,-1136.7,48.8],[-40.8,-1164.0,46.4],[-54.7,-1190.1,43.8],[-71.4,-1214.5,41.3],[-90.9,-1236.7,38.7],[-113.2,-1256.1,36.1],[-138.0,-1272.1,33.4],[-165.0,-1284.2,30.8],[-193.5,-1292.1,28.1],[-222.8,-1295.8,25.3],[-252.3,-1295.4,22.6],[-281.6,-1291.1,19.9],[-310,-1283,17.1],[-341,-1267,17.1],[-372,-1245,17.0],[-401,-1217,15.6],[-423,-1186,15.2],[-437,-1155,15.2],[-445,-1124,16.0],[-446,-1093,14.6],[-439,-1062,13.4],[-424,-1032,11.7],[-400,-1001,11.7],[-371,-971,11.3],[-343,-940,10.0],[-326,-909,10.0],[-317,-878,8.9],[-316,-847,10.0],[-325,-816,7.2],[-348,-785,5.7],[-379,-770,2.0]];
+const CHL=[[[-135,-740],[-146,-732],[-153,-721],[-158,-710],[-162,-699],[-165,-688],[-166,-677],[-167,-666],[-167,-655],[-167,-644],[-166,-633],[-163,-622],[-159,-611],[-151,-613],[-146,-624],[-139,-635],[-133,-646],[-127,-657],[-123,-668],[-120,-679],[-117,-690],[-116,-701],[-117,-712],[-119,-723],[-124,-734],[-134,-740]],[[153,-726],[143,-714],[137,-701],[132,-688],[126,-675],[123,-662],[121,-649],[122,-636],[126,-623],[133,-610],[141,-597],[145,-584],[151,-573],[159,-584],[164,-597],[167,-610],[169,-623],[171,-636],[172,-649],[172,-662],[172,-675],[171,-688],[169,-701],[166,-714],[158,-726]],[[-71,-662],[-95,-649],[-116,-625],[-129,-601],[-138,-577],[-143,-553],[-145,-529],[-144,-505],[-140,-481],[-135,-457],[-127,-433],[-116,-409],[-101,-385],[-85,-397],[-82,-421],[-75,-445],[-64,-469],[-52,-493],[-42,-517],[-34,-541],[-29,-565],[-27,-589],[-28,-613],[-34,-637],[-51,-659]],[[72,-625],[51,-609],[41,-587],[36,-565],[35,-543],[39,-521],[45,-499],[54,-477],[59,-455],[59,-433],[55,-411],[55,-389],[72,-378],[93,-396],[106,-418],[116,-440],[123,-462],[128,-484],[131,-506],[132,-528],[130,-550],[124,-572],[115,-594],[99,-616],[77,-625]],[[-29,-449],[-48,-433],[-58,-412],[-64,-391],[-66,-370],[-67,-349],[-65,-328],[-61,-307],[-55,-286],[-48,-265],[-40,-244],[-30,-223],[-16,-203],[3,-211],[10,-232],[15,-253],[19,-274],[22,-295],[24,-316],[24,-337],[23,-358],[20,-379],[14,-400],[5,-421],[-9,-441]],[[74,-339],[64,-332],[56,-322],[50,-312],[45,-302],[41,-292],[38,-282],[36,-272],[34,-262],[33,-252],[33,-242],[33,-232],[37,-224],[44,-234],[50,-244],[56,-254],[61,-264],[66,-274],[71,-284],[75,-294],[79,-304],[81,-314],[83,-324],[83,-334]]];
+const SPOT=[15,-891,34.7],EYES=[[-71,-801,34.7],[100,-801,34.8]],CX=10,CY=-800;
+
+// жгутик: лента по снятой с эскиза осевой; по нему бежит волна, основание неподвижно
+function flagellum(o){const n=FLAG.length,P=[];let acc=0;
+ for(let i=0;i<n;i++){const[x,y,w]=FLAG[i];const s=i/(n-1);
+  const a=FLAG[Math.max(0,i-1)],b=FLAG[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;
+  const off=o.amp*Math.sin(s*7-o.ph)*s*s*60;P.push([x-ty*off,y+tx*off,Math.max(3,w)])}
+ const L=[],R=[];for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;const w=P[i][2]/2;L.push([P[i][0]-ty*w,P[i][1]+tx*w]);R.push([P[i][0]+ty*w,P[i][1]-tx*w])}
+ const E=P[n-1];R.reverse();
+ const outline=()=>{g.beginPath();cr(L,false);g.lineTo(E[0],E[1]);g.lineTo(R[0][0],R[0][1]);crTo(R)};
+ outline();g.closePath();g.fillStyle=COL.body;g.fill();outline();strokeNow()} // основание без контура — жгутик вырастает из тела без шва
+
+// волоски-рожки на макушке колышутся: точки выше шеи гуляют тем сильнее, чем ближе к кончику; у основания жгутика спокойно
+function bodyPts(o){const t=o.t||0,a=o.hair===undefined?1:o.hair;return BODY.map(([x,y])=>{if(y>-990)return[x,y];
+ const sx=clamp(Math.abs(x-17)/90,0,1),w=Math.pow(clamp((-990-y)/160,0,1),1.3)*(.15+.85*sx*sx*(3-2*sx))*a,ph=t*3.1+x*.007;return[x+w*24*Math.sin(ph),y+w*7*Math.cos(ph*1.3)]})}
+function drawEug(o){const t=o.t||0,BP=bodyPts(o);
+ flagellum(o);
+ g.beginPath();cr(BP,true);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();cr(BP,true);g.clip();
+ if(o.glow>0){g.globalAlpha=o.glow*.5;g.fillStyle=COL.light;g.fillRect(-500,-1400,1000,1400);g.globalAlpha=1}
+ CHL.forEach((p,i)=>{const cx=p.reduce((a,q)=>a+q[0],0)/p.length,cy=p.reduce((a,q)=>a+q[1],0)/p.length,k=1+.04*Math.sin(t*1.6+i*1.3)+o.glow*.06*Math.sin(t*8+i);
+  g.beginPath();cr(p.map(([x,y])=>[cx+(x-cx)*k+3*Math.sin(t*.9+i*2),cy+(y-cy)*k+3*Math.cos(t*.8+i)]),true);g.fillStyle=o.glow>0?mix(COL.chl,_sp.foe?_sp.foeHex('#8FD43A'):'#8FD43A',o.glow):COL.chl;g.fill()});
+ g.restore();
+ // контур тела закрыт: между хохолками галочка, жгутик уходит за голову
+ g.beginPath();cr(BP,true);strokeNow();
+ // красный глазок — оружие
+ {const r=SPOT[2]*o.spot;dot(SPOT[0],SPOT[1],r,COL.spot);if(o.charge>0){dot(SPOT[0],SPOT[1],r*.55*o.charge,COL.spotHi);g.beginPath();g.arc(SPOT[0],SPOT[1],r+14*o.charge,0,TAU);g.lineWidth=6;g.strokeStyle=COL.spot;g.globalAlpha=.5*o.charge;g.stroke();g.globalAlpha=1}}
+ for(const[x,y,r]of EYES)dot(x,y,r)}
+function mix(a,b,k){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=(s)=>Math.round(((A>>s)&255)*(1-k)+((B>>s)&255)*k);return'rgb('+f(16)+','+f(8)+','+f(0)+')'}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+const HOV=150; // висит над дном
+function init(){return{rot:0,rv:0,ph:0,spot:1,charge:0,glow:0,shotT:-1}}
+function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4,spotT=1,charge=0;
+ if(v>20){rotT=.16*Math.sign(A.v);phs=10}
+ // выстрел: глазок вспыхивает, отдача назад
+ if(u.atkT>0&&!A.atk){A.atk=1;A.shotT=0;A.rv-=2.2}if(!(u.atkT>0))A.atk=0;
+ if(A.shotT>=0){A.shotT+=dt;const s=A.shotT;if(s<.08){charge=1;spotT=1.35}else{spotT=.55+.45*ease((s-.08)/.5)}if(s>.6)A.shotT=-1}
+ // лечится на свету, если её давно не трогали
+ const heal=u.lastHit>3&&u.hp<u.mhp;A.glow+=((heal?1:0)-A.glow)*Math.min(1,dt*3);if(heal)phs=2;
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.rv+=(Math.random()<.5?-1:1)*3}}else A.hurt=0;
+ A.charge=lerp(A.charge,charge,Math.min(1,dt*20));A.spot=lerp(A.spot,spotT,Math.min(1,dt*14));
+ A.rv+=(-40*(A.rot-rotT)-6*A.rv)*dt;A.rot+=A.rv*dt;A.ph+=dt*phs}
+function params(u,A,t){return{t,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV+20*Math.sin(t*1.7)}}
+function render(o){g.save();g.translate(0,-o.bob);g.translate(CX,CY);g.rotate(o.rot);g.translate(-CX,-CY);drawEug(o);g.restore()}
+SPR.eugl=_sp.make({COL,K:.064,H:1320,init,step,params,render,setG,setLW});
+})();
+
+// ===== diatom (concepts/diatom-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+const COL={shell:'#C3F8F6',stripe:'#0EA898',dot:'#80D9D1',leg:'#FFF7E4',hi:'#F2FFFE'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r,col){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col||INK;g.fill()}
+
+// всё обведено по эскизу; начало координат — земля посередине между ног
+const EDGE=[[23,-1115],[78,-1065],[121,-1015],[158,-965],[190,-915],[217,-865],[241,-815],[260,-765],[274,-715],[283,-665],[286,-615],[284,-565],[276,-515],[264,-465],[246,-415],[224,-365],[197,-315],[166,-265],[130,-215],[90,-165],[48,-115],[25,-90]];
+const STRIPES=[[[-29.6,-994.7],[-29.8,-991.7],[-29.6,-988.5],[-29.9,-985.1],[-29.6,-980.9],[-29.5,-975.6],[-29.8,-968.8],[-31.8,-961.7],[-37.3,-960.0],[-43.2,-960.6],[-48.6,-963.7],[-53.2,-965.5],[-57.4,-967.6],[-61.3,-969.7],[-65.4,-971.6],[-69.5,-973.8],[-74.5,-975.9],[-77.1,-980.2],[-78.1,-985.1],[-77.2,-990.1],[-73.1,-994.7],[-71.3,-998.3],[-69.1,-1001.3],[-67.3,-1004.2],[-65.2,-1006.7],[-63.5,-1009.5],[-61.5,-1012.5],[-59.5,-1016.1],[-56.6,-1019.4],[-53.3,-1024.3],[-48.6,-1030.2],[-42.3,-1034.2],[-36.1,-1033.2],[-30.9,-1029.4],[-29.8,-1020.6],[-29.5,-1013.8],[-29.6,-1008.5],[-29.9,-1004.2],[-29.6,-1000.9],[-29.8,-997.7]],[[76.1,-994.9],[79.2,-990.4],[80.1,-985.3],[78.7,-980.6],[75.7,-976.7],[71.5,-974.1],[67.4,-971.9],[63.3,-970.0],[59.4,-967.8],[55.2,-965.8],[50.6,-963.9],[45.4,-961.8],[39.2,-959.7],[33.6,-961.5],[31.8,-969.0],[31.5,-975.8],[31.6,-981.1],[31.9,-985.4],[31.6,-988.7],[31.8,-991.9],[31.6,-994.9],[31.8,-997.9],[31.6,-1001.1],[31.9,-1004.4],[31.6,-1008.7],[31.5,-1014.0],[31.8,-1020.8],[33.6,-1028.3],[38.1,-1033.4],[44.3,-1034.4],[50.6,-1030.4],[55.4,-1025.0],[58.5,-1019.2],[61.5,-1016.3],[63.2,-1012.3],[65.5,-1009.8],[67.2,-1007.0],[69.3,-1004.4],[71.0,-1001.6],[73.3,-998.5]],[[115.2,-911.0],[111.2,-904.5],[103.0,-900.3],[97.4,-897.1],[92.9,-894.5],[88.6,-892.6],[84.9,-890.7],[81.1,-889.6],[77.8,-887.7],[74.2,-885.8],[70.2,-884.0],[65.6,-881.8],[59.7,-878.6],[51.8,-874.9],[40.3,-869.7],[33.1,-873.8],[31.8,-883.0],[31.9,-891.4],[31.7,-898.5],[31.7,-904.9],[31.7,-911.0],[31.7,-917.1],[33.6,-922.9],[38.2,-927.3],[44.7,-929.5],[49.7,-931.5],[54.1,-933.2],[57.7,-935.5],[62.0,-936.2],[65.9,-938.1],[70.2,-939.5],[75.0,-941.1],[81.0,-944.3],[88.2,-946.2],[97.3,-948.2],[103.5,-944.2],[107.4,-938.0],[110.3,-931.4],[112.1,-924.6],[115.2,-918.1]],[[-29.7,-910.5],[-29.7,-904.4],[-29.7,-897.9],[-29.5,-890.6],[-29.9,-882.3],[-30.9,-872.7],[-39.9,-870.9],[-51.0,-875.8],[-58.4,-878.7],[-64.2,-881.9],[-68.7,-883.5],[-72.6,-885.8],[-76.4,-886.8],[-79.8,-888.7],[-83.4,-890.3],[-87.5,-891.8],[-91.4,-894.1],[-96.3,-896.5],[-102.5,-899.6],[-112.2,-903.6],[-115.2,-910.5],[-114.2,-917.7],[-111.0,-924.3],[-108.4,-930.7],[-105.1,-937.0],[-101.6,-943.4],[-95.5,-947.3],[-86.9,-946.2],[-79.4,-943.3],[-73.6,-941.2],[-68.7,-939.0],[-64.5,-937.2],[-60.4,-936.2],[-56.7,-934.1],[-52.3,-933.2],[-47.9,-931.4],[-42.8,-929.3],[-35.7,-927.3],[-30.7,-922.9],[-29.7,-916.7]],[[148.5,-826.0],[134.9,-818.5],[125.0,-813.8],[117.8,-810.6],[112.1,-808.1],[108.0,-805.5],[103.3,-804.2],[99.5,-802.4],[95.7,-800.8],[91.8,-798.9],[87.5,-796.5],[82.4,-793.9],[76.3,-791.8],[67.9,-787.7],[56.0,-782.7],[37.3,-775.8],[31.6,-785.5],[31.8,-797.7],[31.8,-808.0],[31.7,-817.2],[32.0,-826.0],[34.1,-834.5],[43.2,-840.4],[53.6,-843.3],[59.6,-846.3],[65.2,-848.3],[69.8,-850.3],[74.5,-851.4],[78.7,-853.1],[82.8,-855.2],[87.5,-856.0],[92.5,-858.1],[98.9,-861.2],[107.0,-864.3],[118.0,-868.1],[132.7,-871.3],[141.3,-865.1],[145.4,-855.5],[148.3,-845.8],[151.2,-836.1]],[[-29.9,-825.5],[-29.6,-816.6],[-29.8,-807.2],[-29.8,-796.9],[-29.7,-784.6],[-36.1,-775.6],[-54.2,-781.8],[-66.6,-787.6],[-75.0,-791.7],[-80.9,-793.9],[-85.9,-797.0],[-90.3,-797.8],[-94.3,-799.8],[-98.0,-801.9],[-101.8,-803.6],[-105.7,-805.7],[-110.6,-807.5],[-117.1,-809.6],[-123.0,-813.4],[-135.3,-817.6],[-147.4,-825.5],[-150.1,-835.6],[-147.3,-845.4],[-143.4,-854.8],[-139.3,-864.3],[-130.8,-870.4],[-116.2,-867.1],[-105.2,-863.3],[-97.2,-860.2],[-90.9,-857.1],[-85.9,-856.5],[-81.4,-854.1],[-77.3,-852.1],[-72.8,-851.3],[-68.6,-849.3],[-64.0,-847.4],[-58.4,-845.5],[-50.7,-843.4],[-42.7,-839.5],[-31.6,-834.1]],[[169.3,-735.7],[149.2,-728.0],[138.4,-723.3],[130.2,-720.5],[125.0,-717.8],[120.5,-715.5],[116.2,-713.9],[112.1,-712.5],[108.4,-711.0],[104.5,-709.5],[100.3,-706.7],[95.4,-704.6],[89.7,-702.9],[82.0,-699.6],[70.7,-694.8],[51.2,-686.6],[34.4,-687.8],[31.7,-700.7],[31.9,-713.4],[31.7,-724.8],[32.8,-735.7],[45.0,-744.5],[58.0,-749.4],[67.4,-752.5],[73.2,-755.4],[78.8,-757.3],[83.6,-758.8],[87.9,-760.2],[91.7,-762.3],[96.0,-763.4],[100.3,-764.2],[105.2,-766.3],[110.8,-768.0],[118.5,-771.3],[129.1,-775.3],[145.9,-781.3],[163.4,-781.5],[170.3,-771.3],[174.0,-759.6],[176.4,-747.7]],[[-30.8,-735.3],[-29.7,-724.5],[-29.9,-713.1],[-29.7,-700.4],[-31.6,-686.8],[-49.5,-686.5],[-68.9,-694.9],[-80.2,-699.7],[-87.7,-702.5],[-93.5,-704.7],[-98.3,-706.8],[-102.6,-708.7],[-106.4,-710.6],[-110.4,-711.7],[-113.9,-713.9],[-118.1,-715.5],[-122.6,-717.7],[-129.1,-719.7],[-136.4,-723.0],[-147.7,-727.5],[-165.3,-735.3],[-174.4,-747.4],[-172.0,-759.3],[-168.3,-771.0],[-161.8,-781.5],[-143.2,-780.2],[-126.5,-774.2],[-116.0,-770.1],[-109.0,-768.1],[-103.3,-766.4],[-98.3,-764.3],[-94.0,-762.5],[-89.8,-761.5],[-85.6,-760.3],[-81.6,-758.4],[-77.5,-756.2],[-72.0,-754.4],[-64.9,-752.4],[-55.5,-749.2],[-41.5,-744.3]],[[-36.6,-522.6],[-55.7,-515.0],[-66.5,-510.4],[-73.8,-507.2],[-79.4,-504.7],[-84.3,-502.8],[-88.2,-500.8],[-91.8,-498.6],[-96.0,-497.9],[-99.9,-496.0],[-104.1,-493.6],[-109.0,-491.5],[-115.0,-488.9],[-122.9,-485.6],[-134.6,-480.6],[-155.0,-471.7],[-174.1,-471.8],[-179.4,-484.3],[-182.1,-497.3],[-182.1,-510.3],[-165.1,-522.6],[-150.5,-530.0],[-140.2,-534.4],[-133.0,-537.4],[-128.3,-540.3],[-123.9,-542.4],[-119.4,-543.7],[-115.7,-545.3],[-112.1,-547.4],[-108.3,-549.3],[-104.1,-551.1],[-99.2,-553.2],[-93.1,-556.4],[-85.5,-559.2],[-73.8,-564.3],[-52.5,-574.2],[-31.7,-575.2],[-29.7,-560.5],[-29.9,-546.7],[-29.5,-534.4]],[[167.3,-522.6],[184.3,-510.2],[183.3,-497.4],[180.2,-484.7],[175.4,-472.1],[156.7,-471.7],[137.0,-479.8],[124.6,-485.7],[116.8,-488.9],[110.7,-491.5],[105.8,-493.6],[101.6,-496.0],[97.6,-497.4],[93.5,-498.6],[89.9,-500.8],[86.0,-502.8],[81.1,-504.7],[74.6,-506.7],[68.7,-510.6],[57.9,-515.0],[39.8,-522.6],[31.7,-534.4],[31.6,-546.7],[31.9,-560.3],[33.8,-574.9],[54.2,-574.2],[74.9,-565.1],[87.2,-559.2],[94.8,-556.4],[101.0,-553.2],[105.8,-551.1],[110.0,-549.3],[113.8,-547.4],[117.4,-545.4],[121.4,-544.1],[125.3,-542.1],[129.3,-539.7],[134.8,-537.4],[141.9,-534.4],[151.2,-529.8]],[[-29.5,-433.0],[-37.7,-424.5],[-49.7,-419.4],[-57.2,-415.6],[-63.6,-412.8],[-69.3,-410.8],[-73.6,-408.4],[-78.1,-406.8],[-82.3,-404.5],[-86.8,-402.9],[-91.5,-399.5],[-97.1,-398.0],[-104.1,-394.5],[-113.1,-390.7],[-126.8,-384.5],[-143.9,-380.7],[-153.4,-388.1],[-157.5,-399.5],[-161.4,-410.3],[-162.2,-421.9],[-151.0,-433.0],[-138.5,-440.5],[-128.2,-444.9],[-121.8,-448.5],[-116.6,-451.3],[-111.7,-453.2],[-108.3,-456.1],[-104.5,-458.4],[-100.3,-460.2],[-96.2,-462.2],[-91.5,-464.0],[-86.1,-467.1],[-79.2,-471.1],[-69.5,-476.3],[-54.2,-484.4],[-33.2,-491.4],[-29.7,-478.0],[-29.6,-464.6],[-29.7,-453.1],[-29.8,-442.8]],[[152.3,-433.1],[164.5,-421.8],[162.8,-410.5],[158.8,-399.7],[154.4,-388.7],[145.7,-380.7],[128.6,-384.5],[114.9,-390.7],[105.9,-394.5],[99.0,-397.5],[93.3,-400.6],[88.6,-402.9],[84.1,-404.5],[79.9,-406.8],[75.7,-408.8],[71.1,-410.8],[65.4,-412.8],[59.0,-415.6],[52.0,-419.6],[39.5,-424.5],[32.8,-433.1],[31.6,-442.8],[31.5,-453.2],[31.9,-464.4],[31.9,-477.7],[35.0,-491.4],[56.0,-484.4],[71.3,-476.3],[81.0,-471.1],[87.9,-467.1],[93.3,-464.1],[98.0,-462.2],[102.1,-460.2],[106.3,-458.5],[109.5,-455.3],[113.5,-453.2],[118.4,-451.3],[123.2,-448.3],[130.4,-445.1],[139.3,-440.3]],[[-29.6,-344.0],[-30.7,-337.5],[-33.6,-331.6],[-41.4,-328.5],[-46.6,-325.7],[-51.5,-323.8],[-55.5,-321.7],[-59.4,-319.9],[-63.1,-317.8],[-67.2,-315.8],[-71.6,-313.0],[-76.9,-310.9],[-83.7,-306.9],[-92.8,-302.5],[-102.2,-301.9],[-109.5,-306.1],[-113.3,-313.7],[-117.1,-320.8],[-120.2,-328.2],[-122.0,-336.0],[-119.1,-344.0],[-109.2,-349.9],[-103.0,-354.2],[-97.9,-357.4],[-93.5,-359.8],[-89.3,-361.6],[-86.3,-364.2],[-83.0,-366.2],[-79.4,-367.7],[-75.8,-370.1],[-71.6,-372.5],[-66.7,-375.1],[-60.2,-379.2],[-50.5,-385.4],[-35.8,-393.3],[-29.6,-386.0],[-29.6,-374.5],[-29.8,-365.3],[-29.8,-357.6],[-29.7,-350.6]],[[118.2,-344.2],[121.1,-336.4],[119.2,-328.9],[116.3,-321.7],[112.2,-315.1],[108.6,-307.8],[103.0,-301.7],[93.3,-302.7],[84.4,-306.6],[77.5,-310.6],[72.2,-313.7],[67.6,-315.5],[63.5,-317.6],[59.7,-319.7],[55.7,-321.5],[51.7,-323.7],[47.9,-326.5],[41.9,-328.7],[36.5,-332.6],[32.7,-337.9],[31.7,-344.2],[31.7,-350.6],[31.7,-357.3],[31.6,-364.8],[31.7,-373.6],[31.5,-384.8],[36.6,-393.1],[50.8,-386.1],[60.7,-379.4],[67.1,-376.3],[72.2,-373.2],[76.3,-370.4],[80.0,-368.4],[83.3,-366.0],[86.3,-363.6],[90.2,-362.2],[93.2,-359.5],[98.0,-357.3],[103.1,-354.2],[109.2,-350.0]],[[-29.8,-265.1],[-29.5,-262.4],[-29.7,-259.7],[-29.8,-256.7],[-29.7,-253.0],[-29.7,-248.5],[-29.6,-242.0],[-30.9,-234.8],[-35.5,-231.8],[-40.8,-230.5],[-46.3,-232.6],[-50.6,-237.9],[-54.2,-240.8],[-56.8,-244.6],[-59.3,-247.3],[-61.2,-250.2],[-63.3,-252.7],[-65.5,-255.3],[-68.2,-258.0],[-70.0,-261.3],[-72.3,-265.1],[-73.5,-269.4],[-71.0,-273.1],[-68.6,-276.4],[-65.3,-278.9],[-62.2,-281.0],[-59.5,-283.3],[-56.5,-285.1],[-53.6,-287.4],[-50.3,-290.3],[-46.3,-293.1],[-41.2,-297.2],[-34.9,-300.3],[-30.0,-297.2],[-29.6,-288.1],[-29.7,-281.7],[-29.7,-277.1],[-29.8,-273.5],[-29.7,-270.5],[-29.5,-267.8]],[[73.3,-265.0],[71.5,-261.3],[68.2,-258.4],[66.5,-255.5],[64.4,-253.0],[62.3,-250.5],[60.4,-247.7],[58.2,-244.6],[55.4,-241.7],[52.1,-237.9],[47.8,-232.5],[42.4,-231.0],[37.0,-231.8],[32.8,-235.6],[31.6,-242.8],[31.5,-248.8],[31.6,-253.3],[31.8,-256.9],[31.6,-259.8],[32.0,-262.5],[31.8,-265.0],[32.0,-267.5],[31.6,-270.3],[31.8,-273.2],[31.6,-276.8],[31.5,-281.3],[31.6,-287.3],[31.9,-296.2],[36.4,-300.2],[42.7,-297.1],[47.8,-293.0],[51.8,-290.2],[55.1,-287.4],[58.0,-285.1],[61.0,-283.2],[63.3,-280.6],[66.4,-278.6],[70.1,-276.4],[72.0,-272.9],[73.5,-269.1]],[[-29.7,-185.1],[-29.8,-183.2],[-29.8,-181.2],[-29.7,-179.0],[-29.6,-176.3],[-29.7,-173.1],[-29.6,-168.5],[-30.6,-163.3],[-33.8,-160.8],[-37.9,-160.9],[-41.7,-163.6],[-44.6,-166.8],[-46.6,-169.9],[-48.5,-171.7],[-50.2,-173.4],[-51.2,-175.6],[-53.4,-176.6],[-54.2,-178.7],[-55.5,-180.6],[-58.0,-182.5],[-59.2,-185.1],[-60.5,-188.1],[-60.2,-191.1],[-59.1,-194.0],[-56.3,-195.7],[-54.1,-197.5],[-51.4,-198.5],[-49.4,-200.2],[-47.3,-202.2],[-44.6,-203.4],[-41.7,-205.1],[-38.2,-207.3],[-34.1,-208.4],[-30.8,-206.5],[-29.6,-201.7],[-29.7,-197.1],[-29.6,-193.9],[-29.7,-191.2],[-29.8,-189.0],[-29.8,-187.0]],[[60.3,-185.5],[58.1,-183.1],[57.1,-181.0],[55.3,-179.4],[54.2,-177.6],[53.2,-175.6],[51.2,-174.6],[50.3,-171.7],[48.4,-169.8],[46.3,-166.7],[43.3,-164.0],[39.4,-160.8],[35.6,-161.7],[32.6,-164.6],[31.6,-169.3],[31.6,-173.8],[31.6,-177.0],[31.7,-179.6],[31.9,-181.8],[31.9,-183.7],[31.8,-185.5],[31.9,-187.3],[31.9,-189.2],[31.7,-191.4],[31.6,-194.0],[31.6,-197.2],[31.6,-201.7],[32.6,-206.4],[35.9,-208.3],[39.9,-207.2],[43.3,-205.5],[46.1,-203.3],[48.4,-201.2],[50.8,-200.2],[53.3,-199.2],[55.3,-197.5],[58.3,-196.4],[60.2,-194.1],[61.4,-191.4],[61.1,-188.3]]];
+const DOTS=[[-93,-1007,9.8],[119,-969,9.7],[-133,-951,9.6],[174,-935,3.6],[148,-918,13.3],[-177,-871,9.9],[183,-863,9.6],[-197,-831,13.2],[207,-821,9.4],[228,-709,16.4],[-223,-702,16.4],[182,-646,16.6],[-188,-652,9.4],[250,-617,13.5],[-245,-610,13.3],[-174,-605,16.3],[-279,-608,3.8],[66,-594,3.6],[219,-551,16.5],[-223,-547,16.5],[-224,-456,11.7],[227,-458,9.4],[211,-410,13.5],[-193,-408,9.4],[-196,-376,9.3],[180,-354,9.7],[131,-280,9.6],[-130,-267,11.8],[-87,-221,9.3],[72,-216,9.3]];
+// правая створка: шов (x=4) — верхний кончик — правый край — нижний кончик
+const HALF=[[0,-1086],[3,-1104],[11,-1114],[21,-1114],...EDGE.slice(1),[0,-66]]; // створки сходятся встык по шву (без щели), верх скруглён
+const HIP=[[-143,-232],[145,-232]];          // где ножки уходят под панцирь
+const HIPY=-232,LEGW=38;
+
+// створка: side −1 левая, +1 правая; sh — блик (0..1 проход), open — насколько разошлись
+function valve(side,sh){const P=HALF.map(([x,y])=>[x*side,y]);
+ const path=()=>{g.beginPath();g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1]);g.closePath()};
+ const sm=()=>{g.beginPath();cr(P.slice(1,P.length-1),false);g.lineTo(P[P.length-1][0],P[P.length-1][1]);g.lineTo(P[0][0],P[0][1]);g.closePath()};
+ sm();g.fillStyle=COL.shell;g.fill();
+ g.save();sm();g.clip();
+ for(const[x,y,r]of DOTS)if(Math.sign(x)===side)dot(x,y,r,COL.dot);
+ for(const s of STRIPES){const cx=s.reduce((a,p)=>a+p[0],0)/s.length;if(Math.sign(cx)!==side)continue;g.beginPath();cr(s,true);g.fillStyle=COL.stripe;g.fill()}
+ if(sh>0&&sh<1){const y=lerp(-1150,-40,sh);g.beginPath();g.moveTo(-500,y+140);g.lineTo(500,y-140);g.lineTo(500,y-80);g.lineTo(-500,y+200);g.closePath();g.fillStyle=COL.hi;g.globalAlpha=.75;g.fill();g.globalAlpha=1}
+ g.restore();sm();strokeNow()}
+
+// нога: от бедра (в системе панциря) до ступни (на земле), ступня носком в сторону взгляда
+function leg(hx,hy,fx,fy,dir){const a=Math.atan2(fy-hy,fx-hx)-Math.PI/2;
+ g.save();g.translate(fx,fy);g.rotate(0);
+ const len=Math.hypot(fx-hx,fy-hy);g.restore();
+ g.save();g.translate(hx,hy);g.rotate(a);
+ g.beginPath();g.moveTo(-LEGW/2,-20);g.lineTo(-LEGW/2,len-4);g.lineTo(LEGW/2,len-4);g.lineTo(LEGW/2,-20);g.closePath();g.fillStyle=COL.leg;g.fill();
+ g.beginPath();g.moveTo(-LEGW/2,-20);g.lineTo(-LEGW/2,len-4);g.moveTo(LEGW/2,-20);g.lineTo(LEGW/2,len-4);strokeNow();g.restore();
+ // ступня
+ g.save();g.translate(fx,fy);g.scale(dir,1);
+ g.beginPath();g.moveTo(-LEGW/2,-44);g.lineTo(-LEGW/2,12);g.lineTo(40,12);g.quadraticCurveTo(68,12,66,-14);g.quadraticCurveTo(64,-38,40,-38);g.lineTo(LEGW/2,-38);g.lineTo(LEGW/2,-44);g.closePath();g.fillStyle=COL.leg;g.fill();
+ g.beginPath();g.moveTo(-LEGW/2,-44);g.lineTo(-LEGW/2,12);g.lineTo(40,12);g.quadraticCurveTo(68,12,66,-14);g.quadraticCurveTo(64,-38,40,-38);g.lineTo(LEGW/2,-38);strokeNow();g.restore()}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+const STRIDE=78,HALFW=72;
+function init(){return{ph:0,run:0,rot:0,rv:0,drop:0,dv:0,sway:0,shine:-1,blk:0}}
+function step(u,A,dt,t){const v=Math.abs(A.v);A.run+=((v>12?1:0)-A.run)*Math.min(1,dt*8);
+ let rotT=0,dropT=6*Math.sin(t*2.4),swayT=0;
+ // ходит вразвалку, щит несёт ровно, как омоновец
+ if(A.run>.05){A.ph+=dt*Math.min(4,Math.max(1.6,v/150));const k=A.ph%1,sn=Math.sin(k*Math.PI);swayT=(Math.floor(A.ph)%2?1:-1)*10*sn*A.run;dropT=-14*sn*A.run}
+ // поймал выстрел за своих: присел, щит до земли, блик
+ if(u.blockT>0){dropT=62;if(A.shine<0)A.shine=0}
+ if(A.shine>=0){A.shine+=dt/.5;if(A.shine>=1)A.shine=-1}
+ // удар краем панциря
+ if(u.atkT>0){const k=1-u.atkT/.3;rotT=k<.4?-.06:.1;dropT=k<.4?30:-10}
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.rv+=(Math.random()<.5?-1:1)*2.5;A.dv+=200}}else A.hurt=0;
+ A.rv+=(-110*(A.rot-rotT)-10*A.rv)*dt;A.rot+=A.rv*dt;A.sway=lerp(A.sway,swayT,Math.min(1,dt*12));
+ A.dv+=(-140*(A.drop-dropT)-12*A.dv)*dt;A.drop+=A.dv*dt}
+function params(u,A){const feet=[0,1].map(i=>{const p=((A.ph+i*.5)%1+1)%1;let r,l=0;const S=STRIDE*A.run*Math.sign(A.v||1);
+  if(p<.5)r=S*(.5-p/.5);else{const q=(p-.5)/.5;r=S*(-.5+ease(q));l=Math.sin(Math.PI*q)*40*A.run}return{x:(i?HALFW:-HALFW)+r,lift:l}});
+ return{rot:A.rot,drop:A.drop,sway:A.sway,shine:A.shine,feet,crack:u.hp!==undefined&&u.mhp?u.hp/u.mhp:1,spread:u.blockT>0?1:0}}
+function render(o){const bx=o.sway,by=o.drop,rot=o.rot;
+ const piv=[bx,by-66],hipW=([hx,hy])=>{const x=hx,y=hy+66,ca=Math.cos(rot),sa=Math.sin(rot);return[piv[0]+x*ca-y*sa,piv[1]+x*sa+y*ca]};
+ o.feet.forEach((f,i)=>{const h=hipW(HIP[i]);leg(h[0],h[1],f.x+(i?1:-1)*o.spread*30,-f.lift,1)});
+ g.save();g.translate(piv[0],piv[1]);g.rotate(rot);g.translate(0,66);
+ valve(-1,o.shine);valve(1,o.shine);
+ // трещины по стеклу, когда силы на исходе
+ if(o.crack<.6){g.beginPath();g.moveTo(-170,-760);g.lineTo(-110,-700);g.lineTo(-150,-610);g.lineTo(-95,-540);if(o.crack<.3){g.moveTo(160,-430);g.lineTo(105,-370);g.lineTo(150,-300);g.lineTo(100,-240)}strokeNow(LWR*1.3)}
+ dot(-78,-635,39);dot(79,-635,39);g.restore()}
+SPR.diatom=_sp.make({COL,K:.062,H:1120,init,step,params,render,setG,setLW});
+})();
