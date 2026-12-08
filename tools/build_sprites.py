@@ -9,7 +9,7 @@
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-NAMES = ['amoeba', 'paramecium', 'phage', 'volvox', 'stentor', 'radiolaria', 'slime', 'trypanosome', 'euglena', 'diatom', 'didinium']
+NAMES = ['amoeba', 'paramecium', 'phage', 'volvox', 'stentor', 'radiolaria', 'slime', 'trypanosome', 'euglena', 'diatom', 'didinium', 'colpodella']
 CANVAS = "const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;"
 # точечные правки рисунка: глаза у чужих другие, холста страницы в игре нет
 PATCH = {
@@ -40,6 +40,8 @@ PATCH = {
                 ("{const r=SPOT[2]*o.spot;", "{const SX=fxs(SPOT[0],14,35),r=SPOT[2]*o.spot;")],
     'diatom': [("function eyeB(x,y,r,k){g.beginPath();g.ellipse(x,y,r,r*k,0,0,TAU);g.fillStyle=INK;g.fill()}",
                 "function eyeB(x,y,r,k){_sp.eye(g,x,y,r,r*k,LWR,0)}")],
+    'colpodella': [("g.beginPath();g.ellipse(h[0]+fx(ex),h[1]+ey*h[2],er,er*(o.blink??1),0,0,TAU);g.fillStyle=INK;g.fill()",
+                    "_sp.eye(g,h[0]+fx(ex),h[1]+ey*h[2],er,er*(o.blink??1),LWR,0)")],
     'didinium': [("g.beginPath();g.ellipse(x,y,EYER,EYER*o.blink,0,0,TAU);g.fillStyle=INK;g.fill()",
                   "_sp.eye(g,fxs(x,0,55),y,EYER,EYER*o.blink,LWR,0)")],
 }

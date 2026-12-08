@@ -1255,3 +1255,126 @@ SPR.didi=_sp.make({COL,K:.064,H:1180,init,step,params,render,setG,setLW,setTurn}
 // ядро — жёлтая гранула из его начинки
 SPR.didi.ball=(ctx,lw,team)=>SPR.didi.paint(ctx,.14,lw,team,()=>ball(0,0,44));
 })();
+
+// ===== colpodella (concepts/colpodella-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+// рисунок на теле приглушён (пятна близко к цвету тела), яркий только блик — он показывает объём
+const COL={body:'#F57AA4',light:'#F99CBC',dark:'#E5679D',hi:'#FDDDE6',tube:'#FCE5CB',hole:'#2A0E1C',drop:'#F57AA4'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r,col){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col||INK;g.fill()}
+// лента вдоль средней линии C с полушириной wf(u), кончик круглый
+function ribbon(C,wf){const Lp=[],Rp=[];for(let k=0;k<C.length;k++){const a=C[Math.max(0,k-1)],b=C[Math.min(C.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||1,nx=-dy/m,ny=dx/m,w=wf(k/(C.length-1));
+  Lp.push([C[k][0]+nx*w,C[k][1]+ny*w]);Rp.push([C[k][0]-nx*w,C[k][1]-ny*w])}
+ const e=C[C.length-1],q=C[C.length-2],ang=Math.atan2(e[1]-q[1],e[0]-q[0]),we=wf(1);
+ g.beginPath();g.moveTo(Lp[0][0],Lp[0][1]);for(const p of Lp)g.lineTo(p[0],p[1]);g.arc(e[0],e[1],we,ang+Math.PI/2,ang-Math.PI/2,true);for(let k=Rp.length-1;k>=0;k--)g.lineTo(Rp[k][0],Rp[k][1]);g.closePath()}
+
+// по эскизу: два состояния — худая (f=0) и сытая-шарик (f=1); всё между ними плавно. Начало координат — земля под серединой
+// сегменты — эллипсы [x, y, полуширина, полувысота]
+const SEG_T=[[26.4,-1018.8,150,150],[0,-754.8,118.8,114],[0,-520.8,117.6,120]],SEG_F=[[8.4,-1021.2,180,180],[-1.2,-733.2,244.8,223.2],[0,-478.8,224.4,186]],SEG_B=[[4,-975,205,200],[0,-770,318,290],[0,-585,300,255]];
+const FMID=2/3; // сытость, при которой она как на эскизе справа; дальше — круглый шарик
+// пятна: сегмент, вид, худая [dx,dy,по горизонтали,по вертикали,наклон°] в долях радиуса сегмента, сытая — то же
+const SPOTS=[[0,'hi',[-.464,-.592,.336,.12,-35],[-.527,-.713,.28,.107,-33]],[0,'lt',[-.744,.032,.12,.176,12],[-.7,-.187,.12,.167,22]],[0,'lt',[-.376,.536,.096,.096,0],[-.347,.087,.093,.093,0]],
+ [0,'dk',[-.456,-.176,.08,.08,0],[-.413,-.407,.073,.08,0]],[0,'dk',[-.448,0,.08,.08,0],[-.38,-.173,.067,.067,0]],[0,'dk',[-.448,.248,.08,.08,0],[-.38,-.173,0,0,0]],
+ [1,'lt',[.303,-.152,.333,.374,-5],[.27,-.206,.417,.279,0]],[1,'dk',[-.404,.131,.192,.303,-18],[-.701,.025,.123,.206,19]],
+ [1,'lt',[-.162,-.606,0,0,0],[-.525,-.431,.078,.083,0]],[1,'lt',[-.061,.525,0,0,0],[-.377,.191,.074,.074,0]],[1,'lt',[.646,.404,0,0,0],[.755,.284,.083,.083,0]],
+ [2,'lt',[.357,.143,.306,.347,6],[.285,-.059,.414,.323,0]],[2,'dk',[-.429,.245,.143,.163,-5],[-.64,.118,.14,.237,-25]],[2,'lt',[-.286,-.541,.153,.153,0],[-.425,-.446,.086,.086,0]],[2,'lt',[-.061,.765,0,0,0],[-.29,.414,.081,.081,0]]];
+// лицо смотрит вправо в три четверти; глаза и трубочка — в долях радиуса головы
+const FACE={eyes:[[[.048,-.072],[.704,-.08]],[[.16,-.347],[.727,-.367]]],er:[.172,.147],tb:[[.376,.36],[.513,.047]],tt:[[1.328,.872],[1.673,.193]]};
+const NJ=SPOTS.length+1;
+let TURN=1; // 1 — смотрит вправо, -1 — влево: лицо, трубочка и голова перетекают на другую сторону
+
+// ресничка — профиль с эскиза Вольвокса: сплошная чёрная лента, у основания толще, к кончику тоньше
+const FT=[[0,0],[10,-4.4],[20,-5.9],[30,-4.9],[40,-1.6],[50,4],[60,10.1],[70,14.5],[80,16.4],[90,15.8],[100,12.7],[110,6.4],[120,-4.1],[128,-12.5]];
+function flagAt(bx,by,nx,ny,len,amp,ph){const k=(len-11)/128,P=[[bx,by]];
+ for(const[U,V]of FT){const r=11+U*k,o=(V*(1+.12*Math.sin(ph*.7))+4*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([bx+nx*r-ny*o,by+ny*r+nx*o])}
+ const n=P.length,Lf=[],Rt=[],W0=6,W1=3;
+ for(let i=0;i<n;i++){const A=P[Math.max(0,i-1)],B=P[Math.min(n-1,i+1)];let ax=-(B[1]-A[1]),ay=B[0]-A[0];const l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;const w=W0+(W1-W0)*(i/(n-1));Lf.push([P[i][0]+ax*w,P[i][1]+ay*w]);Rt.push([P[i][0]-ax*w,P[i][1]-ay*w])}
+ const E=P[n-1],an=Math.atan2(Lf[n-1][1]-E[1],Lf[n-1][0]-E[0]);Rt.reverse();
+ g.beginPath();cr(Lf,false);g.arc(E[0],E[1],W1,an,an+Math.PI,false);g.lineTo(Rt[0][0],Rt[0][1]);for(let i=0;i<Rt.length-1;i++){const a=Rt[Math.max(0,i-1)],b=Rt[i],d=Rt[i+1],e=Rt[Math.min(Rt.length-1,i+2)];g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}g.closePath();g.fillStyle=INK;g.fill()}
+const smax=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.max(a,b)+h*h*k/4};
+function segsAt(f){return f<=FMID?SEG_T.map((s,i)=>s.map((v,j)=>lerp(v,SEG_F[i][j],f/FMID))):SEG_F.map((s,i)=>s.map((v,j)=>lerp(v,SEG_B[i][j],(f-FMID)/(1-FMID))))}
+// контур: три круга слиты мягкими перешейками (гладкий максимум полуширин)
+function outline(S,K){const top=S[0][1]-S[0][3],bot=S[2][1]+S[2][3],N=72,R=[],L=[];
+ for(let i=0;i<=N;i++){const y=top+(bot-top)*(1-Math.cos(Math.PI*i/N))/2;let rr=-1e4,ll=-1e4;
+  // вне круга по высоте полуширина отрицательная — так соседний круг не раздувает торцы, а в перешейке складывается мягкая перемычка
+  for(const[x,cy,rx,ry]of S){const q=(y-cy)/ry,w=Math.abs(q)<1?rx*Math.sqrt(1-q*q):-(Math.abs(y-cy)-ry)*3;rr=smax(rr,x+w,K);ll=smax(ll,-(x-w),K)}
+  const cx=(rr-ll)/2,hw=Math.max(1.5,(rr+ll)/2);R.push([cx+hw,y]);L.push([cx-hw,y])}
+ return R.concat(L.reverse().slice(1,-1))}
+
+// o: f — сытость 0..1; t; sx,sy — сплющивание; lean — наклон; by — высота парения; ph — фаза волн; trail — хвостики отстают при полёте;
+// ext — насколько выдвинута трубочка (1 — в покое), aim — наклон трубочки, gul (0..1, от кончика ко рту) и gulA — глоток в трубочке; drops — капли; blink; jel — смещения пятен
+function drawVamp(o){const f=clamp(o.f,0,1.15),S=segsAt(Math.min(1,f)),t=o.t,T=TURN;
+ if(f>1){const k=1+(f-1)*.6;S.forEach(s=>{s[2]*=k;s[3]*=k})}
+ const fs=Math.min(1,f/FMID); // для пятен, лица, хвостиков: 0 — худая, 1 — как на эскизе и толще
+ S[0][0]*=T; // голова чуть смещена к лицу
+ const PV=S[2][1];
+ g.save();g.translate(0,-o.by);g.translate(0,PV);g.rotate(o.lean);g.scale(o.sx,o.sy);g.translate(0,-PV);
+ // хвостики снизу: тянутся волной, при полёте отстают
+ const r3=S[2][2],hb=S[2][1]+S[2][3]*.72,TL=lerp(300,200,fs)-Math.max(0,f-FMID)*200;
+ for(let i=0;i<5;i++){const bx=(i-2)*r3*lerp(.22,.27,fs),P=[];
+  for(let j=0;j<=8;j++){const u=j/8,w=(14+8*u)*Math.sin(u*TAU*.9-t*3.2*o.wig-i*1.1)*u;P.push([bx+(i-2)*u*18+w-o.trail*u*u*90,hb+TL*u+(Math.abs(i-2)===2?-18*u:0)])}
+  ribbon(P,u=>lerp(15,5,u));g.fillStyle=COL.body;g.fill();strokeNow()}
+ const P=outline(S,f<=FMID?lerp(150,30,fs):lerp(30,90,(f-FMID)/(1-FMID))); // худая — мягкие перешейки, сытая — складки между шарами
+ // реснички как у Вольвокса: толстенькие сужающиеся ленты с S-изгибом, растут по нормали к краю — повторяют форму тела, бегут волной
+ {const n=P.length;for(let i=1;i<n;i+=4){const b=P[i],a=P[(i+n-1)%n],d=P[(i+1)%n];if(b[1]>S[2][1]+S[2][3]*.5)continue;let tx=d[0]-a[0],ty=d[1]-a[1];const m=Math.hypot(tx,ty);tx/=m;ty/=m;let nx=ty,ny=-tx;
+  const cc=S.reduce((q,s)=>Math.abs(s[1]-b[1])<Math.abs(q[1]-b[1])?s:q,S[0]);if(nx*(b[0]-cc[0])+ny*(b[1]-cc[1])<0){nx=-nx;ny=-ny}
+  flagAt(b[0]-nx*6,b[1]-ny*6,nx,ny,92,o.amp,t*4*o.amp+i*.45)}}
+ // тело
+ g.beginPath();cr(P,true);g.fillStyle=COL.body;g.fill();
+ g.save();g.beginPath();cr(P,true);g.clip();const J=o.jel||[];
+ SPOTS.forEach(([si,kind,a,b],i)=>{const s=S[si],q=J[i]||{x:0,y:0},ff=fs,v=a.map((x,j)=>lerp(x,b[j],ff));if(v[2]<.005)return;
+  g.beginPath();g.ellipse(s[0]+v[0]*s[2]+q.x,s[1]+v[1]*s[3]+q.y,v[2]*s[2],v[3]*s[3],v[4]*Math.PI/180,0,TAU);g.fillStyle=kind==='dk'?COL.dark:kind==='hi'?COL.hi:COL.light;g.fill()});
+ for(const k of[1,2]){const s=S[k];g.beginPath();g.ellipse(s[0]-s[2]*.5,s[1]-s[3]*.55,s[2]*.22,s[3]*.09,-.6,0,TAU);g.fillStyle=COL.hi;g.globalAlpha=.75;g.fill();g.globalAlpha=1}
+ g.restore();g.beginPath();cr(P,true);strokeNow();
+ // лицо и трубочка
+ const h=S[0],ff=fs,FC=lerp(.376,.44,ff)*h[2],fx=x=>x*h[2]-FC+FC*T;
+ const tb=[lerp(FACE.tb[0][0],FACE.tb[1][0],ff),lerp(FACE.tb[0][1],FACE.tb[1][1],ff)],tt=[lerp(FACE.tt[0][0],FACE.tt[1][0],ff),lerp(FACE.tt[0][1],FACE.tt[1][1],ff)];
+ const B=[h[0]+fx(tb[0]),h[1]+tb[1]*h[2]],dx0=(tt[0]-tb[0])*h[2]*T,dy0=(tt[1]-tb[1])*h[2],L0=Math.hypot(dx0,dy0),a0=Math.atan2(dy0,dx0)+(o.aim||0)*T,Lt=L0*(o.ext||1);
+ const E=[B[0]+Math.cos(a0)*Lt,B[1]+Math.sin(a0)*Lt],C=[];for(let j=0;j<=14;j++){const u=j/14;C.push([lerp(B[0],E[0],u),lerp(B[1],E[1],u)+Math.sin(Math.PI*u)*10*(o.ext||1)])}
+ const gw=u=>{let w=lerp(19,12,u);if(o.gul>=0)w+=(o.gulA||0)*Math.exp(-Math.pow((u-(1-o.gul))/.1,2));return w};
+ ribbon(C,gw);g.fillStyle=COL.tube;g.fill();strokeNow();
+ // кончик-присоска: кольцо и тёмное отверстие
+ g.beginPath();g.ellipse(E[0],E[1],21,25,a0,0,TAU);g.fillStyle=COL.tube;g.fill();strokeNow();g.beginPath();g.ellipse(E[0]+Math.cos(a0)*5,E[1]+Math.sin(a0)*5,8,11,a0,0,TAU);g.fillStyle=COL.hole;g.fill();
+ for(const[ex,ey]of[0,1].map(k=>[lerp(FACE.eyes[0][k][0],FACE.eyes[1][k][0],ff),lerp(FACE.eyes[0][k][1],FACE.eyes[1][k][1],ff)])){const er=lerp(FACE.er[0],FACE.er[1],ff)*h[2];
+  _sp.eye(g,h[0]+fx(ex),h[1]+ey*h[2],er,er*(o.blink??1),LWR,0)}
+ g.restore();
+ // где кончик трубочки в общих координатах (для капель)
+ const ca=Math.cos(o.lean),sa=Math.sin(o.lean),X=E[0]*o.sx,Y=(E[1]-PV)*o.sy;return{x:X*ca-Y*sa,y:PV+X*sa+Y*ca-o.by}}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
+
+// --- в бою ---
+// парит над дном; с каждым глотком толстеет (u.full: 0..3), при отдаче сдувается и капает
+function init(u){return{f:0,fv:0,sy:1,syv:0,lean:0,lv:0,trail:0,ext:1,aim:0,gul:-1,gulA:0,full:u.full||0,drops:[],blinkAt:2+Math.random()*3,jel:Array.from({length:NJ},()=>({x:0,y:0,vx:0,vy:0}))}}
+function step(u,A,dt,t){const v=A.v,fd=u.f||1;
+ let leanT=clamp(v/600*.12,-.14,.14),syT=1+.015*Math.sin(t*2.2),extT=1,aimT=0;A.gul=-1;
+ // укол-глоток: трубочка выстреливает к жертве, по ней бежит глоток
+ if(u.suckT>0){const s=1-u.suckT/1;aimT=.35;
+  if(s<.15)extT=1;else if(s<.32)extT=lerp(1,2.4,ease((s-.15)/.17));else if(s<.75){extT=2.4;const k=(s-.32)/.43;A.gul=k;A.gulA=16*Math.sin(Math.PI*Math.min(1,k*1.1))}else extT=lerp(2.4,1,ease((s-.75)/.25))}
+ // отдаёт: трубочка вниз, высосанное капает своему
+ if(u.giveT>0){const s=1.75-u.giveT;aimT=1;extT=s<.25?lerp(1,1.6,ease(s/.25)):s<1.4?1.6:lerp(1.6,1,ease((s-1.4)/.3));
+  if(s>.25&&s<1.4&&Math.random()<dt*14&&A.tip)A.drops.push({x:A.tip.x,y:A.tip.y,vx:fd*(40+Math.random()*60),vy:60,t:0})}
+ const full=u.full||0;if(full>A.full){A.fv+=2.5;A.syv-=2;A.jel.forEach((q,i)=>{q.vx+=(i%2?1:-1)*120;q.vy-=160})}A.full=full;
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.lv+=(Math.random()<.5?-1:1)*1.2;A.syv-=3;A.fv+=1;A.jel.forEach(q=>{q.vx+=(Math.random()-.5)*400;q.vy-=150})}}else A.hurt=0;
+ A.fv+=(-60*(A.f-full/3)-5*A.fv)*dt;A.f+=A.fv*dt;
+ A.lv+=(-60*(A.lean-leanT)-7*A.lv)*dt;A.lean+=A.lv*dt;
+ A.syv+=(-140*(A.sy-syT)-10*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.82,1.15);
+ A.ext+=(extT-A.ext)*Math.min(1,dt*(extT>A.ext?22:12));A.aim+=(aimT-A.aim)*Math.min(1,dt*10);
+ A.trail+=(clamp(v/400,-1,1)-A.trail)*Math.min(1,dt*4);
+ const ax=clamp(A.acc,-4000,4000);
+ A.jel.forEach((q,i)=>{const k=24+6*(i%5);q.vx+=(-k*q.x-2.4*q.vx-ax*(.02+.004*(i%4)))*dt;q.vy+=(-k*q.y-2.4*q.vy)*dt;q.x=clamp(q.x+q.vx*dt,-25,25);q.y=clamp(q.y+q.vy*dt,-20,20)});
+ for(const d of A.drops){d.t+=dt;d.vy+=900*dt;d.x+=d.vx*dt;d.y+=d.vy*dt}A.drops=A.drops.filter(d=>d.y<0&&d.t<2);
+ if(t>A.blinkAt+.13)A.blinkAt=t+2.5+Math.random()*2.5}
+function params(u,A,t){const fm=Math.min(1,A.f);return{f:A.f,t,sx:1/Math.sqrt(A.sy),sy:A.sy,lean:A.lean,by:120+lerp(18,10,fm)*Math.sin(t*1.7)-lerp(0,60,fm),ph:t,amp:1,wig:1,trail:A.trail,
+ ext:A.ext,aim:A.aim,gul:A.gul,gulA:A.gulA,blink:t>A.blinkAt&&t<A.blinkAt+.13?.12:1,jel:A.jel.map(q=>({x:q.x,y:q.y})),drops:A.drops.map(d=>({...d}))}}
+function render(o,u,A){A.tip=drawVamp(o);for(const d of o.drops){g.beginPath();g.ellipse(d.x,d.y,11,15,0,0,TAU);g.fillStyle=COL.drop;g.fill();strokeNow(LWR*.8)}}
+SPR.vamp=_sp.make({COL,K:.06,H:1300,init,step,params,render,setG,setLW,setTurn});
+})();

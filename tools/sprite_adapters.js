@@ -308,3 +308,30 @@ function render(o){drawDid(o)}
 SPR.didi=_sp.make({COL,K:.064,H:1180,init,step,params,render,setG,setLW,setTurn});
 // ядро — жёлтая гранула из его начинки
 SPR.didi.ball=(ctx,lw,team)=>SPR.didi.paint(ctx,.14,lw,team,()=>ball(0,0,44));
+
+//@@ colpodella
+// парит над дном; с каждым глотком толстеет (u.full: 0..3), при отдаче сдувается и капает
+function init(u){return{f:0,fv:0,sy:1,syv:0,lean:0,lv:0,trail:0,ext:1,aim:0,gul:-1,gulA:0,full:u.full||0,drops:[],blinkAt:2+Math.random()*3,jel:Array.from({length:NJ},()=>({x:0,y:0,vx:0,vy:0}))}}
+function step(u,A,dt,t){const v=A.v,fd=u.f||1;
+ let leanT=clamp(v/600*.12,-.14,.14),syT=1+.015*Math.sin(t*2.2),extT=1,aimT=0;A.gul=-1;
+ // укол-глоток: трубочка выстреливает к жертве, по ней бежит глоток
+ if(u.suckT>0){const s=1-u.suckT/1;aimT=.35;
+  if(s<.15)extT=1;else if(s<.32)extT=lerp(1,2.4,ease((s-.15)/.17));else if(s<.75){extT=2.4;const k=(s-.32)/.43;A.gul=k;A.gulA=16*Math.sin(Math.PI*Math.min(1,k*1.1))}else extT=lerp(2.4,1,ease((s-.75)/.25))}
+ // отдаёт: трубочка вниз, высосанное капает своему
+ if(u.giveT>0){const s=1.75-u.giveT;aimT=1;extT=s<.25?lerp(1,1.6,ease(s/.25)):s<1.4?1.6:lerp(1.6,1,ease((s-1.4)/.3));
+  if(s>.25&&s<1.4&&Math.random()<dt*14&&A.tip)A.drops.push({x:A.tip.x,y:A.tip.y,vx:fd*(40+Math.random()*60),vy:60,t:0})}
+ const full=u.full||0;if(full>A.full){A.fv+=2.5;A.syv-=2;A.jel.forEach((q,i)=>{q.vx+=(i%2?1:-1)*120;q.vy-=160})}A.full=full;
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.lv+=(Math.random()<.5?-1:1)*1.2;A.syv-=3;A.fv+=1;A.jel.forEach(q=>{q.vx+=(Math.random()-.5)*400;q.vy-=150})}}else A.hurt=0;
+ A.fv+=(-60*(A.f-full/3)-5*A.fv)*dt;A.f+=A.fv*dt;
+ A.lv+=(-60*(A.lean-leanT)-7*A.lv)*dt;A.lean+=A.lv*dt;
+ A.syv+=(-140*(A.sy-syT)-10*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.82,1.15);
+ A.ext+=(extT-A.ext)*Math.min(1,dt*(extT>A.ext?22:12));A.aim+=(aimT-A.aim)*Math.min(1,dt*10);
+ A.trail+=(clamp(v/400,-1,1)-A.trail)*Math.min(1,dt*4);
+ const ax=clamp(A.acc,-4000,4000);
+ A.jel.forEach((q,i)=>{const k=24+6*(i%5);q.vx+=(-k*q.x-2.4*q.vx-ax*(.02+.004*(i%4)))*dt;q.vy+=(-k*q.y-2.4*q.vy)*dt;q.x=clamp(q.x+q.vx*dt,-25,25);q.y=clamp(q.y+q.vy*dt,-20,20)});
+ for(const d of A.drops){d.t+=dt;d.vy+=900*dt;d.x+=d.vx*dt;d.y+=d.vy*dt}A.drops=A.drops.filter(d=>d.y<0&&d.t<2);
+ if(t>A.blinkAt+.13)A.blinkAt=t+2.5+Math.random()*2.5}
+function params(u,A,t){const fm=Math.min(1,A.f);return{f:A.f,t,sx:1/Math.sqrt(A.sy),sy:A.sy,lean:A.lean,by:120+lerp(18,10,fm)*Math.sin(t*1.7)-lerp(0,60,fm),ph:t,amp:1,wig:1,trail:A.trail,
+ ext:A.ext,aim:A.aim,gul:A.gul,gulA:A.gulA,blink:t>A.blinkAt&&t<A.blinkAt+.13?.12:1,jel:A.jel.map(q=>({x:q.x,y:q.y})),drops:A.drops.map(d=>({...d}))}}
+function render(o,u,A){A.tip=drawVamp(o);for(const d of o.drops){g.beginPath();g.ellipse(d.x,d.y,11,15,0,0,TAU);g.fillStyle=COL.drop;g.fill();strokeNow(LWR*.8)}}
+SPR.vamp=_sp.make({COL,K:.06,H:1300,init,step,params,render,setG,setLW,setTurn});

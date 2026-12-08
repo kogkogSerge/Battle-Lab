@@ -88,9 +88,8 @@ const K={
   d:['<b>Защита:</b> стеклянный панцирь, урона получает почти вдвое меньше.','<b>Особое:</b> встаёт между врагом и самым раненым своим и ловит выстрелы на себя.','<b>Смерть:</b> разбитая взрывается осколками.']},
  didi:{n:'Дидиниум',t:'Пушка',hp:100,atk:13,rate:3.8,spd:14,rng:250,r:22,lo:'legs3',c:{a:'#FE8258',b:'#F26A34',c:'#FEE7B6'},
   d:['<b>Атака:</b> навесом бьёт тяжёлым ядром по самой плотной группе врагов — задевает всех рядом с местом падения.','<b>Защита:</b> вблизи беспомощен, держится за спинами своих. От выстрела откатывается назад.','<b>Поведение:</b> самый медленный, тяжело шагает на треноге, перезаряжается долго.']},
- // 12-й, ждёт рисунка: в выборе и у врагов пока не появляется (hidden)
- dino:{n:'Динофлагеллята',t:'Вампир',hp:95,atk:15,rate:3,spd:58,rng:4,r:16,lo:'fly',fly:1,hidden:1,c:{a:'#5B70EA',b:'#2E3A8C',c:'#8FF3FF'},
-  d:['<b>Атака:</b> подлетает к самому сытому врагу, втыкает трубочку и 2 с высасывает его; высосанное лечит её, а лишнее — самого раненого своего.','<b>Защита:</b> между уколами держится поодаль. Сильный удар срывает её с жертвы.','<b>Поведение:</b> летает над дном: жилы слизевика её не держат.']},
+ vamp:{n:'Кольподелла',t:'Вампир',hp:112,atk:18,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
+  d:['<b>Атака:</b> подлетает к самому сытому врагу и колет трубочкой: глоток — и она толстеет. После трёх глотков становится шариком.','<b>Особое:</b> раздутая летит к самому раненому своему и сливает ему всё высосанное — лечит. Сама сдувается обратно.','<b>Поведение:</b> парит над дном, жилы слизевика её не держат; толстая летает медленнее.']},
  // мелочь, которая появляется в бою
  mini:{n:'Фажонок',t:'',hp:18,atk:3,rate:1,spd:50,rng:5,r:9,lo:'legs6',mini:1,c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},d:['Вылупился из заражённого.']},
  kid:{n:'Дочь вольвокса',t:'',hp:38,atk:5,rate:1,spd:46,rng:5,r:11,lo:'roll',mini:1,c:{a:'#D2F62E',b:'#4CCB5B',c:'#A7E138'},d:['Выкатилась из матки.']},
@@ -199,19 +198,19 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;let tg=nearest(
   let best=tg,bs=-1;for(const v of F){let n=0;for(const w of F)if(d2(v,w)<60)n++;const sc=n-d2(u,v)/1000;if(sc>bs){bs=sc;best=v}}
   if(d2(u,best)>D.rng){moveTo(u,best.x,best.y,dt);return}
   u.f=best.x>u.x?1:-1;if(u.acd<=0){u.acd=D.rate;u.aim=u.aimD=.75;u.aimV=best}return}
- if(u.k==='dino'){
-  // присосалась: держится сбоку от жертвы и тянет из неё силы
-  if(u.suck){const S2=u.suck,v=S2.v;S2.t+=dt;if(!alive(v)||S2.t>2||u.hp<S2.hp0-24){u.suck=null;u.flee=1;u.cd1=D.rate;return}
-   u.x=v.x-S2.side*(D.r+K[v.k].r)*.85;u.y=v.y-4;u.f=S2.side;let m=D.atk*1.7*dt;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.lastHit=0;
-   const over=Math.max(0,u.hp+m-u.mhp);u.hp=Math.min(u.mhp,u.hp+m);if(over>0){const al=S.units.filter(w=>alive(w)&&w.team===u.team&&w!==u&&w.hp<w.mhp);if(al.length){const w=al.sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];w.hp=Math.min(w.mhp,w.hp+over)}}
-   if(v.hp<=0)death(v);return}
-  // отлетает от жертвы
-  if(u.flee>0){const nr=nearest(u,F);moveTo(u,u.x-(nr.x-u.x),u.y-(nr.y-u.y),dt);return}
+ if(u.k==='vamp'){u.full=u.full||0;u.juice=u.juice||0;
+  // глоток: трубочка уже у жертвы — через 0,7 с глоток доходит до рта
+  if(u.suckT>0){u.suckT-=dt;const v=u.suckV;if(!u.gulped&&u.suckT<=.3){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.18;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);fx('hit',v.x,v.y-K[v.k].r*1.1)}u.full=Math.min(3,u.full+1)}return}
+  // отдаёт: сливает высосанное самому раненому своему (или себе, если раненых нет)
+  if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k}
+   if(u.giveT<=0){u.full=0;u.juice=0}return}
+  const sp=1-.18*u.full;
+  if(u.full>=3){const al=S.units.filter(w=>alive(w)&&w.team===u.team&&w!==u&&w.k!=='decoy'&&w.hp<w.mhp*.95);const w=al.length?al.sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0]:null;
+   if(!w||d2(u,w)<D.r+K[w.k].r+40){u.giveT=1.75;u.giveTo=w;if(w)u.f=w.x>u.x?1:-1;return}moveTo(u,w.x,w.y,dt,D.spd*sp);return}
   // цель — самый сытый враг
-  let fat=tg;for(const v of F)if(v.hp>fat.hp)fat=v;const dd=d2(u,fat);
-  if(u.cd1<=0){if(dd<D.r+K[fat.k].r+D.rng+6){u.suck={v:fat,t:0,hp0:u.hp,side:fat.x>u.x?1:-1};u.atkT=.3;fx('inject',fat.x,fat.y-20);return}moveTo(u,fat.x,fat.y,dt);return}
-  // перезарядка: кружит поодаль от ближайшего врага
-  const nr=nearest(u,F),dn=d2(u,nr);if(dn<110){moveTo(u,u.x-(nr.x-u.x),u.y-(nr.y-u.y),dt);return}if(dn>160){moveTo(u,nr.x,nr.y,dt);return}return}
+  let fat=tg;for(const v of F)if(v.hp>fat.hp)fat=v;
+  if(d2(u,fat)>D.r+K[fat.k].r+D.rng){moveTo(u,fat.x-Math.sign(fat.x-u.x)*(D.r+K[fat.k].r+20),fat.y,dt,D.spd*sp);return}
+  u.f=fat.x>u.x?1:-1;if(u.acd<=0){u.acd=D.rate;u.suckT=1;u.suckV=fat;u.gulped=0;u.atkT=.3}return}
  if(u.k==='param'&&u.back>0){u.back-=dt;moveTo(u,u.x-(tg.x-u.x),u.y-(tg.y-u.y)*.5,dt);return}
  if(D.spd===0&&u.k!=='stentor')return;
  // обычный бой
