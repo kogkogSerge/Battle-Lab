@@ -25,17 +25,19 @@ const _sp=(()=>{
  // ----- спрайт: состояние анимации живёт в бойце (u._spr), физика 60 к/с, поза 12 к/с ступеньками -----
  // SIZE — общий масштаб бойцов относительно чаши
  const api={FPS:12,SIZE:.85,VS,eye,foeHex,get foe(){return FOE},make};
- function make(c){const{COL,H,init,step,params,render,setG,setLW}=c,K=c.K*api.SIZE,COL0=Object.assign({},COL),COLF=foePal(COL0),id={};
+ function make(c){const{COL,H,init,step,params,render,setG,setLW,setTurn}=c,mirror=!!c.mirror,K=c.K*api.SIZE,COL0=Object.assign({},COL),COLF=foePal(COL0),id={};
   function paint(ctx,scale,lw,team,fn){setG(ctx);setLW(lw/scale);if(team){Object.assign(COL,COLF);FOE=1}
    ctx.save();ctx.scale(scale,scale);try{fn()}finally{ctx.restore();if(team){Object.assign(COL,COL0);FOE=0}}}
-  return{K,H,pal:team=>team?COLF:COL0,paint,
+  return{K,H,mirror,pal:team=>team?COLF:COL0,paint,
    // ctx — холст, u — боец, t — время анимации (с), lw — толщина обводки в текущих координатах
    draw(ctx,u,t,lw){let A=u._spr;
-    if(!A||A._id!==id){A=u._spr=init(u)||{};A._id=id;A._t=t;A._d=u.dist||0;A.v=0;A.acc=0;A._q=null;A._o=null}
+    if(!A||A._id!==id){A=u._spr=init(u)||{};A._id=id;A._t=t;A._d=u.dist||0;A.v=0;A.acc=0;A._q=null;A._o=null;A._tn=u.f||1;A._tv=0;A._to=A._tn}
     const dt=Math.min(.1,Math.max(0,t-A._t));A._t=t;
     if(dt>0){// скорость вперёд — только из настоящей ходьбы (u.dist), толкотня в свалке ноги не дёргает
-     const dd=(u.dist||0)-A._d;A._d=u.dist||0;const raw=dd/dt/(VS*K),pv=A.v;A.v+=(raw-A.v)*Math.min(1,dt*10);A.acc=(A.v-pv)/dt;
+     const dd=(u.dist||0)-A._d;A._d=u.dist||0;const raw=dd/dt/(VS*K)*(mirror?1:(u.f||1)),pv=A.v;
+     // лицо доворачивается к стороне взгляда на пружине
+     A._tv+=(-220*(A._tn-(u.f||1))-26*A._tv)*dt;A._tn=Math.max(-1,Math.min(1,A._tn+A._tv*dt));A.v+=(raw-A.v)*Math.min(1,dt*10);A.acc=(A.v-pv)/dt;
      const n=Math.ceil(dt*60-1e-6),h=dt/n;for(let i=0;i<n;i++)step(u,A,h,t-dt+(i+1)*h)}
-    const q=Math.floor(t*api.FPS);if(q!==A._q||!A._o){A._q=q;A._o=params(u,A,t)}
-    paint(ctx,K,lw,u.team,()=>render(A._o,u,A))}}}
+    const q=Math.floor(t*api.FPS);if(q!==A._q||!A._o){A._q=q;A._o=params(u,A,t);A._to=A._tn}
+    if(setTurn)setTurn(mirror?1:A._to);paint(ctx,K,lw,u.team,()=>render(A._o,u,A))}}}
  return api})();

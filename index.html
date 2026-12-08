@@ -251,7 +251,9 @@ cv.addEventListener('pointerup',e=>{const s=LAY.R/DR,x=(e.clientX-LAY.x)/s,y=(e.
 function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*1.22;const px=LAY.x+u.x*s,py=LAY.y+u.y*s;
  // тень и кольцо команды
  g.save();g.translate(px,py);g.fillStyle=u.team?'rgba(224,38,60,.18)':'rgba(47,107,255,.18)';g.beginPath();g.ellipse(0,2*vs,D.r*1.15*vs,D.r*.38*vs,0,0,TAU);g.fill();g.strokeStyle=u.team?'#E0263C':'#2F6BFF';g.lineWidth=1.4;g.beginPath();g.ellipse(0,2*vs,D.r*1.15*vs,D.r*.38*vs,0,0,TAU);g.stroke();g.restore();
- g.save();g.translate(px,py-(u.z||0)*s);let sc=vs;if(u.born>0)sc*=1-u.born*1.5;if(u.atkT>0&&u.k!=='stentor'){const k=op(u);g.translate(u.f*k*4*s,0)}if(u.hurtT>0)g.translate(Math.floor(u.hurtT*40)%2?2:-2,0);g.scale(sc*u.f,sc);
+ g.save();g.translate(px,py-(u.z||0)*s);let sc=vs;if(u.born>0)sc*=1-u.born*1.5;if(u.atkT>0&&u.k!=='stentor'){const k=op(u);g.translate(u.f*k*4*s,0)}if(u.hurtT>0)g.translate(Math.floor(u.hurtT*40)%2?2:-2,0);
+ // разворот: Туфелька и Трипаносома отражаются целиком, у остальных тело остаётся, а лицо поворачивается в три четверти
+ g.scale(sc*(SPR[u.k]&&SPR[u.k].mirror?u.f:1),sc);
  try{if(SPR[u.k])SPR[u.k].draw(g,u,t,LWS/sc);else{g.fillStyle=u.c.a;g.strokeStyle=INK;g.lineWidth=LWS/sc;g.beginPath();g.arc(0,-D.r*1.6,D.r,0,TAU);g.fill();g.stroke()}}catch(e){console.error(u.k,e)}
  if(u.inf>0){g.globalAlpha=.6;g.fillStyle=tint(K.phage.c.b,u.infT);g.beginPath();g.arc(0,-D.r*2.6,3.5,0,TAU);g.fill();g.globalAlpha=1}
  g.restore();

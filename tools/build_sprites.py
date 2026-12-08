@@ -17,11 +17,33 @@ PATCH = {
                     "_sp.eye(g,X,Y,r,r*o.blink,LWR,o.lean)")],
     'trypanosome': [("g.beginPath();g.ellipse(x,y,r,r*o.eye,0,0,TAU);g.fillStyle=INK;g.fill()",
                      "_sp.eye(g,x,y,r,r*o.eye,LWR,0)")],
-    'volvox': [("const W=c.width;\n", "")],
+    # дальше: лицо поворачивается в три четверти (TURN от -1 до 1), тело не отражается
+    'amoeba': [("const front=Math.max(0,dx/600);X+=o.st*front*front*420+o.st*dx*.15;",
+                "const front=Math.max(0,dx*FS()/600);X+=FS()*o.st*front*front*420+o.st*dx*.15;"),
+               ("g.translate(sl+o.st*90,0);", "g.translate(sl+o.st*90*FS(),0);"),
+               ("const fx=o.st*260,", "const fx=o.st*260*FS()+271*(TURN-1),")],
+    'phage': [("dot(EYES[0][0],EYES[0][1],34);dot(EYES[1][0],EYES[1][1],34);",
+               "{const HC=P(600,0)[0],FC=(EYES[0][0]+EYES[1][0])/2,ex=x=>HC+(FC-HC)*TURN+(x-FC)*(1-.14*Math.abs(TURN));dot(ex(EYES[0][0]),EYES[0][1],34);dot(ex(EYES[1][0]),EYES[1][1],34)}"),
+              ("{const b=NEEDLE.b,t=NEEDLE.tip,", "g.save();{const HC=P(600,0)[0];g.translate(HC,0);g.scale(TURN,1);g.translate(-HC,0)}{const b=NEEDLE.b,t=NEEDLE.tip,"),
+              ("g.fillStyle=COL.needle;g.fill();strokeNow();\n}", "g.fillStyle=COL.needle;g.fill();strokeNow();\n}g.restore();")],
+    'volvox': [("const W=c.width;\n", ""),
+               ("dot(-87,-211,29,31);dot(123,-211,29,31);", "dot(fxs(-87,18,70),-211,29,31);dot(fxs(123,18,70),-211,29,31);"),
+               ("g.moveTo(-20,-186);g.lineTo(50,-186);", "g.moveTo(fxs(-20,18,70),-186);g.lineTo(fxs(50,18,70),-186);")],
+    'stentor': [("dot(e[0]-72,e[1],33);dot(e[0]+72,e[1],33)", "dot(fxs(e[0]-72,e[0],30),e[1],33);dot(fxs(e[0]+72,e[0],30),e[1],33)")],
+    'radiolaria': [("cr(FACE.map(([x,y])=>[x*k,y*k]),true);g.fillStyle=COL.face;g.fill();dot(-86.5,-17,37.5);dot(89.5,-17,37.5)",
+                    "cr(FACE.map(([x,y])=>[fxs(x*k,0,60),y*k]),true);g.fillStyle=COL.face;g.fill();dot(fxs(-86.5,0,60),-17,37.5);dot(fxs(89.5,0,60),-17,37.5)")],
+    'slime': [("{const[ex,ey]=cp([x,y]);dot(ex,ey,r)}", "{const[ex,ey]=cp([fxs(x,182,60),y]);dot(ex,ey,r)}"),
+              ("const ma=cp([MOUTH_X-33,MOUTH_Y+4]),mb=cp([MOUTH_X+33,MOUTH_Y+4]),mm=cp([MOUTH_X,MOUTH_Y-8]);",
+               "const ma=cp([fxs(MOUTH_X-33,182,60),MOUTH_Y+4]),mb=cp([fxs(MOUTH_X+33,182,60),MOUTH_Y+4]),mm=cp([fxs(MOUTH_X,182,60),MOUTH_Y-8]);")],
+    'euglena': [("mix(COL.chl,'#8FD43A',o.glow)", "mix(COL.chl,_sp.foe?_sp.foeHex('#8FD43A'):'#8FD43A',o.glow)"),
+                ("for(const[x,y,r]of EYES)dot(x,y,r)", "for(const[x,y,r]of EYES)dot(fxs(x,14,35),y,r)"),
+                ("{const r=SPOT[2]*o.spot;", "{const SX=fxs(SPOT[0],14,35),r=SPOT[2]*o.spot;")],
     'didinium': [("g.beginPath();g.ellipse(x,y,EYER,EYER*o.blink,0,0,TAU);g.fillStyle=INK;g.fill()",
-                  "_sp.eye(g,x,y,EYER,EYER*o.blink,LWR,0)")],
-    'euglena': [("mix(COL.chl,'#8FD43A',o.glow)", "mix(COL.chl,_sp.foe?_sp.foeHex('#8FD43A'):'#8FD43A',o.glow)")],
+                  "_sp.eye(g,fxs(x,0,55),y,EYER,EYER*o.blink,LWR,0)")],
 }
+# в красном глазке эвглены все SPOT[0] после правки — сдвинутый SX
+SPOT_FIX=('euglena',"{const SX=fxs(SPOT[0],14,35),r=SPOT[2]*o.spot;")
+
 
 
 def chunk(name):
@@ -33,11 +55,16 @@ def chunk(name):
     for a, b in PATCH.get(name, []):
         assert js.count(a) == 1, (name, a)
         js = js.replace(a, b)
+    if name == SPOT_FIX[0]:
+        i = js.index(SPOT_FIX[1]); j = js.index('}}', i)
+        js = js[:i] + js[i:j].replace('SPOT[0]', 'SX').replace('fxs(SX,14,35)', 'fxs(SPOT[0],14,35)') + js[j:]
     # глаза рисуются dot() без цвета — у чужих они жёлтые со щелью
     assert js.count('function dot(') == 1, name
     js = js.replace('function dot(', 'function _dot0(')
     js += ("\nfunction dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}"
-           "\nfunction setG(x){g=x}\nfunction setLW(x){LWR=x}\n")
+           "\nfunction setG(x){g=x}\nfunction setLW(x){LWR=x}"
+           "\n// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)"
+           "\nlet TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}\n")
     return js
 
 

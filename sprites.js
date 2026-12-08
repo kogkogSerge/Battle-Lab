@@ -28,19 +28,21 @@ const _sp=(()=>{
  // ----- спрайт: состояние анимации живёт в бойце (u._spr), физика 60 к/с, поза 12 к/с ступеньками -----
  // SIZE — общий масштаб бойцов относительно чаши
  const api={FPS:12,SIZE:.85,VS,eye,foeHex,get foe(){return FOE},make};
- function make(c){const{COL,H,init,step,params,render,setG,setLW}=c,K=c.K*api.SIZE,COL0=Object.assign({},COL),COLF=foePal(COL0),id={};
+ function make(c){const{COL,H,init,step,params,render,setG,setLW,setTurn}=c,mirror=!!c.mirror,K=c.K*api.SIZE,COL0=Object.assign({},COL),COLF=foePal(COL0),id={};
   function paint(ctx,scale,lw,team,fn){setG(ctx);setLW(lw/scale);if(team){Object.assign(COL,COLF);FOE=1}
    ctx.save();ctx.scale(scale,scale);try{fn()}finally{ctx.restore();if(team){Object.assign(COL,COL0);FOE=0}}}
-  return{K,H,pal:team=>team?COLF:COL0,paint,
+  return{K,H,mirror,pal:team=>team?COLF:COL0,paint,
    // ctx — холст, u — боец, t — время анимации (с), lw — толщина обводки в текущих координатах
    draw(ctx,u,t,lw){let A=u._spr;
-    if(!A||A._id!==id){A=u._spr=init(u)||{};A._id=id;A._t=t;A._d=u.dist||0;A.v=0;A.acc=0;A._q=null;A._o=null}
+    if(!A||A._id!==id){A=u._spr=init(u)||{};A._id=id;A._t=t;A._d=u.dist||0;A.v=0;A.acc=0;A._q=null;A._o=null;A._tn=u.f||1;A._tv=0;A._to=A._tn}
     const dt=Math.min(.1,Math.max(0,t-A._t));A._t=t;
     if(dt>0){// скорость вперёд — только из настоящей ходьбы (u.dist), толкотня в свалке ноги не дёргает
-     const dd=(u.dist||0)-A._d;A._d=u.dist||0;const raw=dd/dt/(VS*K),pv=A.v;A.v+=(raw-A.v)*Math.min(1,dt*10);A.acc=(A.v-pv)/dt;
+     const dd=(u.dist||0)-A._d;A._d=u.dist||0;const raw=dd/dt/(VS*K)*(mirror?1:(u.f||1)),pv=A.v;
+     // лицо доворачивается к стороне взгляда на пружине
+     A._tv+=(-220*(A._tn-(u.f||1))-26*A._tv)*dt;A._tn=Math.max(-1,Math.min(1,A._tn+A._tv*dt));A.v+=(raw-A.v)*Math.min(1,dt*10);A.acc=(A.v-pv)/dt;
      const n=Math.ceil(dt*60-1e-6),h=dt/n;for(let i=0;i<n;i++)step(u,A,h,t-dt+(i+1)*h)}
-    const q=Math.floor(t*api.FPS);if(q!==A._q||!A._o){A._q=q;A._o=params(u,A,t)}
-    paint(ctx,K,lw,u.team,()=>render(A._o,u,A))}}}
+    const q=Math.floor(t*api.FPS);if(q!==A._q||!A._o){A._q=q;A._o=params(u,A,t);A._to=A._tn}
+    if(setTurn)setTurn(mirror?1:A._to);paint(ctx,K,lw,u.team,()=>render(A._o,u,A))}}}
  return api})();
 
 // ===== amoeba (concepts/amoeba-anim.html) =====
@@ -69,7 +71,7 @@ const MTOP=-295,MBOT=-161,MMID=-228;
 function bodyPts(o){const t=o.t||0;return BODY.map(([x,y])=>{const dx=x-CX,dy=y-CY,a=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
  let k=1+.034*Math.sin(3*a+t*1.1)+.024*Math.sin(4*a-t*1.6+1)+.014*Math.sin(7*a+t*2.3); // по краю бегут мягкие волны
  let X=CX+dx*k,Y=CY+dy*k;
- const front=Math.max(0,dx/600);X+=o.st*front*front*420+o.st*dx*.15;          // ложноножка вперёд
+ const front=Math.max(0,dx*FS()/600);X+=FS()*o.st*front*front*420+o.st*dx*.15;          // ложноножка вперёд
  Y=Y*o.sy;X=CX+(X-CX)*o.sx;
  if(o.bump>0){const d=Math.abs(X-o.bx);if(d<260){const f=.5+.5*Math.cos(d/260*Math.PI),l=r||1;X+=dx/l*f*o.bump*34;Y+=Math.min(0,dy)/l*f*o.bump*34}} // комок мягко раздувает бока
  return[X,Math.min(Y,8+Math.max(0,y))]})}
@@ -77,7 +79,7 @@ function drawAmoeba(o){const P=bodyPts(o),t=o.t||0,sl=o.sl||0;
  g.beginPath();cr(P,true);g.fillStyle=COL.body;g.fill();
  g.save();g.beginPath();cr(P,true);g.clip();
  // начинка: плещется против движения и тянется за ложноножкой
- g.save();g.translate(sl+o.st*90,0);g.translate(0,-0);g.scale(o.sx,o.sy);
+ g.save();g.translate(sl+o.st*90*FS(),0);g.translate(0,-0);g.scale(o.sx,o.sy);
  // каждая крошка начинки висит в теле, как в киселе: своё медленное плавание и своя задержка при толчках
  const J=o.jel||[],jo=i=>J[i]||{ox:0,oy:0,a:0};
  const shape=(pts,i,col)=>{const q=jo(i),cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length,w=1+.05*Math.sin(t*1.3+i*1.9),h=2-w;
@@ -91,7 +93,7 @@ function drawAmoeba(o){const P=bodyPts(o),t=o.t||0,sl=o.sl||0;
  g.restore();
  g.beginPath();cr(P,true);strokeNow();
  // лицо: глаза и пасть сидят на переднем крае и уезжают вместе с ложноножкой
- const fx=o.st*260,fy=(o.sy-1)*-300;
+ const fx=o.st*260*FS()+271*(TURN-1),fy=(o.sy-1)*-300;
  g.save();g.translate(fx,fy);
  dot(170,-318,32);dot(372,-318,32);
  const op=o.mouth,MCX=271,LL=120;
@@ -111,6 +113,8 @@ function blob(x,y,r,t){const P=[];for(let i=0;i<14;i++){const a=i/14*TAU,k=1+.12
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const NJ=SPOTS.length+2+RINGS.length;
@@ -121,7 +125,7 @@ function step(u,A,dt,t){let strT=0,syT=1+.015*Math.sin(t*2.2),mouthT=.08;
  // укус: молча замахнулась — и вдруг огромная пасть, захлоп
  if(u.atkT>0){const k=1-u.atkT/.3;if(k<.5){mouthT=2.1;syT=1.12;strT=-.06}else{mouthT=.12;strT=.26;syT=.92}}
  // проглотила: комок проходит по телу и остаётся внутри, пока переваривается
- if(u.dig){if(!A.dgOn){A.dgOn=1;A.dg=0}A.dg+=dt;const k=Math.min(1,A.dg/1.3);A.bump=Math.max(.5,Math.sin(Math.min(1,k*1.4)*Math.PI*.5));A.bx=lerp(240,-40,ease(k))}
+ if(u.dig){if(!A.dgOn){A.dgOn=1;A.dg=0}A.dg+=dt;const k=Math.min(1,A.dg/1.3);A.bump=Math.max(.5,Math.sin(Math.min(1,k*1.4)*Math.PI*.5));A.bx=lerp(240,-40,ease(k))*(u.f||1)}
  else{A.dgOn=0;A.bump=Math.max(0,A.bump-dt*3)}
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.syv-=3;A.slv+=(Math.random()<.5?-1:1)*600}}else A.hurt=0;
  A.sv+=(-80*(A.str-strT)-9*A.sv)*dt;A.str+=A.sv*dt;
@@ -133,9 +137,9 @@ function step(u,A,dt,t){let strT=0,syT=1+.015*Math.sin(t*2.2),mouthT=.08;
  A.mouth=mouthT>A.mouth?lerp(A.mouth,mouthT,Math.min(1,dt*30)):lerp(A.mouth,mouthT,Math.min(1,dt*34))}
 function params(u,A,t){return{t,st:A.str,sy:A.sy,sx:1/Math.sqrt(A.sy),sl:A.slosh*.3,mouth:A.mouth,bump:A.bump,bx:A.bx,jel:A.jel.map(q=>({ox:q.ox,oy:q.oy,a:q.a}))}}
 function render(o){drawAmoeba(o)}
-SPR.amoeba=_sp.make({COL,K:.058,H:880,init,step,params,render,setG,setLW});
+SPR.amoeba=_sp.make({COL,K:.058,H:880,init,step,params,render,setG,setLW,setTurn});
 // приманка: оторванный кусок амёбы, дрожит, как кисель
-SPR.decoy=_sp.make({COL,K:.1,H:180,init:()=>({}),step(){},params:(u,A,t)=>({t}),render:o=>blob(0,-70,105,o.t),setG,setLW});
+SPR.decoy=_sp.make({COL,K:.1,H:180,init:()=>({}),step(){},params:(u,A,t)=>({t}),render:o=>blob(0,-70,105,o.t),setG,setLW,setTurn});
 })();
 
 // ===== paramecium (concepts/paramecium-anim.html) =====
@@ -237,6 +241,8 @@ const REST={jel:0,drift:0,t:0,lean:0,sq:0,str:0,bx:0,by:0,wave:.2,waveT:0,drag:0
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const STRIDE=130,LIFT=50,VRUN=520,SF=.55,FREQ=VRUN*SF/STRIDE;
@@ -278,7 +284,7 @@ function render(o){
  // стрекательные нити — за телом, вылетают из-под края
  for(const th of o.threads){const f=th.t<.75?1:1-(th.t-.75)/.25,Ln=105,dx=Math.cos(th.a)*Ln,dy=Math.sin(th.a)*Ln;g.globalAlpha=f;g.beginPath();g.moveTo(th.x-dx,th.y-dy);g.lineTo(th.x,th.y);strokeNow(LWR*1.5);g.beginPath();g.arc(th.x,th.y,8,0,TAU);g.fillStyle=COL.light;g.fill();g.lineWidth=LWR;g.stroke();g.globalAlpha=1}
  drawPara(o)}
-SPR.param=_sp.make({COL,K:.058,H:800,init,step,params,render,setG,setLW});
+SPR.param=_sp.make({COL,K:.058,H:800,init,step,params,render,setG,setLW,setTurn,mirror:1});
 })();
 
 // ===== phage (concepts/phage-anim.html) =====
@@ -352,11 +358,11 @@ function drawBody(o){
  if(o.flash>0){g.globalAlpha=o.flash*.35;g.fillStyle='#fff';g.fillRect(-300,-1200,700,800);g.globalAlpha=1}
  g.restore();
  g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();strokeNow(LWR*1.2);
- dot(EYES[0][0],EYES[0][1],34);dot(EYES[1][0],EYES[1][1],34);
+ {const HC=P(600,0)[0],FC=(EYES[0][0]+EYES[1][0])/2,ex=x=>HC+(FC-HC)*TURN+(x-FC)*(1-.14*Math.abs(TURN));dot(ex(EYES[0][0]),EYES[0][1],34);dot(ex(EYES[1][0]),EYES[1][1],34)}
  // игла
- {const b=NEEDLE.b,t=NEEDLE.tip,h=NEEDLE.h,dx=Math.max(0,o.nd)*1.3,bx=Math.min(0,o.nd)*.4; // игла вытягивается из головы: основание на месте, кончик выстреливает
+ g.save();{const HC=P(600,0)[0];g.translate(HC,0);g.scale(TURN,1);g.translate(-HC,0)}{const b=NEEDLE.b,t=NEEDLE.tip,h=NEEDLE.h,dx=Math.max(0,o.nd)*1.3,bx=Math.min(0,o.nd)*.4; // игла вытягивается из головы: основание на месте, кончик выстреливает
  g.beginPath();g.moveTo(b[0]+bx,b[1]-h);g.lineTo(t[0]+dx,t[1]);g.lineTo(b[0]+bx,b[1]+h);g.ellipse(b[0]+bx,b[1],14,h,0,Math.PI/2,Math.PI*1.5);g.closePath();g.fillStyle=COL.needle;g.fill();strokeNow();
-}
+}g.restore();
  g.restore();
  // воротник с шипами — поверх низа головы
  for(const s of SPIKES){g.beginPath();g.moveTo(...s[0]);g.lineTo(...s[1]);g.lineTo(...s[2]);g.closePath();g.fillStyle=INK;g.fill()}
@@ -366,6 +372,8 @@ function drawBody(o){
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const GRP=GROUP;
@@ -373,7 +381,7 @@ function init(){return{ph:0,by:0,bv:0,lean:0,lv:0,nd:0,pump:-1,flash:0,stab:-1,a
 function step(u,A,dt,t){let byT=8*Math.sin(t*2.4),leanT=.02*Math.sin(t*1.3),ndT=0;
  const v=Math.abs(A.v),walking=v>30&&!u.leap;A.run+=((walking?1:0)-A.run)*Math.min(1,dt*8);
  // бег тройками: одна тройка в воздухе, другая стоит
- if(walking){A.ph+=dt*Math.min(6,Math.max(2.6,v/120));const grp=Math.floor(A.ph)%2,k=A.ph%1,S=Math.min(150,v*.2+60);
+ if(walking){A.ph+=dt*Math.min(6,Math.max(2.6,v/120));const grp=Math.floor(A.ph)%2,k=A.ph%1,S=Math.sign(A.v||1)*Math.min(150,v*.2+60);
   A.feet.forEach((f,i)=>{if(GRP[i]===grp){f.r=lerp(-S/2,S/2,ease(k));f.lift=Math.sin(k*Math.PI)*38}else{f.r=S/2-S*k;f.lift=0}});byT=-12+6*Math.sin(A.ph*Math.PI*2);leanT=.04}
  else A.feet.forEach(f=>{f.r=lerp(f.r,0,Math.min(1,dt*10));f.lift=Math.min(30,Math.abs(f.r)*.8)});
  // прыжок: ноги поджаты, потом посадка — и сразу укол
@@ -391,15 +399,15 @@ function step(u,A,dt,t){let byT=8*Math.sin(t*2.4),leanT=.02*Math.sin(t*1.3),ndT=
  A.bv+=(-140*(A.by-byT)-12*A.bv)*dt;A.by+=A.bv*dt;
  A.lv+=(-120*(A.lean-leanT)-10*A.lv)*dt;A.lean+=A.lv*dt;
  A.nd=lerp(A.nd,ndT,Math.min(1,dt*(ndT>A.nd?25:10)))}
-function params(u,A){return{lean:A.lean,nd:A.nd,pump:A.pump,flash:A.flash,by:-A.by,air:A.air,feet:A.feet.map(f=>({r:f.r,lift:f.lift}))}}
+function params(u,A){return{lean:A.lean*(u.f||1),nd:A.nd,pump:A.pump,flash:A.flash,by:-A.by,air:A.air,feet:A.feet.map(f=>({r:f.r,lift:f.lift}))}}
 function render(o){const by=o.by;
  o.feet.forEach((f,i)=>{const L0=LEGS[i];const hip=[L0[0][0],L0[0][1]+by];let foot=[L0[3][0]+f.r,-f.lift];
   if(o.air>0){const tuck=[L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],o.air),lerp(foot[1],tuck[1],o.air)]}
   leg(legPose(i,hip,foot),SH.legs[i])});
  g.save();g.translate(0,by);drawBody(o);g.restore()}
-SPR.phage=_sp.make({COL,K:.05,H:1110,init,step,params,render,setG,setLW});
+SPR.phage=_sp.make({COL,K:.05,H:1110,init,step,params,render,setG,setLW,setTurn});
 // фажонок — тот же фаг, только маленький
-SPR.mini=_sp.make({COL,K:.028,H:1110,init,step,params,render,setG,setLW});
+SPR.mini=_sp.make({COL,K:.028,H:1110,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== volvox (concepts/volvox-anim.html) =====
@@ -482,12 +490,14 @@ function drawVolvox(o){
  g.beginPath();cr(bp,true);strokeNow();
  g.save();g.translate(o.sl[0],o.sl[1]);g.rotate(o.sl[2]);for(const k of o.kids)if(k.s>.03){g.save();g.translate(k.x+(k.ox||0),k.y+(k.oy||0));g.rotate(k.a||0);kid(0,0,k.r*k.s,k.hl,o.th);g.restore()}g.restore();
  // лицо матери: глаза-овалы и рот полоской
- g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(-87,-211,29,31);dot(123,-211,29,31);
- g.beginPath();g.moveTo(-20,-186);g.lineTo(50,-186);{const l0=LWR;LWR=l0*1.8;strokeNow();LWR=l0}g.restore();
+ g.save();g.translate(o.sl[0]*.5,o.sl[1]*.5);dot(fxs(-87,18,70),-211,29,31);dot(fxs(123,18,70),-211,29,31);
+ g.beginPath();g.moveTo(fxs(-20,18,70),-186);g.lineTo(fxs(50,18,70),-186);{const l0=LWR;LWR=l0*1.8;strokeNow();LWR=l0}g.restore();
 }
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 function init(u){return{th:0,ph:0,s:0,sv:0,q:0,qv:0,b:0,bv:0,bT:0,bAng:.76,nk:u.kids===undefined?3:Math.max(1,u.kids+1),
@@ -513,10 +523,10 @@ function params(u,A,t){const sq=A.q+.012*Math.sin(t*2.4);
  return{t,th:A.th,ph:A.ph,amp:Math.abs(A.v)>40?.6:1,sl:[A.s,Math.abs(A.s)*.15,A.s*.0025],bulge:A.b,bulgeAng:A.bAng,sq,
   kids:A.kids.map(k=>({...k}))}}
 function render(o){g.save();g.scale(1+o.sq,1-o.sq);g.translate(0,-RC);drawVolvox(o);g.restore()}
-SPR.volvox=_sp.make({COL,K:.07,H:1030,init,step,params,render,setG,setLW});
+SPR.volvox=_sp.make({COL,K:.07,H:1030,init,step,params,render,setG,setLW,setTurn});
 // дочь вольвокса: голый шарик без ресничек, катится
 const KR0=KID0[0][2];
-SPR.kid=_sp.make({COL,K:.13,H:KR0*2,init:()=>({th:0}),step(u,A,dt){A.th+=A.v*dt/KR0},params:(u,A)=>({th:A.th}),render:o=>kid(0,-KR0,KR0,1,o.th),setG,setLW});
+SPR.kid=_sp.make({COL,K:.13,H:KR0*2,init:()=>({th:0}),step(u,A,dt){A.th+=A.v*dt/KR0},params:(u,A)=>({th:A.th}),render:o=>kid(0,-KR0,KR0,1,o.th),setG,setLW,setTurn});
 })();
 
 // ===== stentor (concepts/stentor-anim.html) =====
@@ -564,7 +574,7 @@ function drawStentor(o){
  g.beginPath();g.moveTo(L[0][0],L[0][1]);crTo(L);strokeNow();
  g.beginPath();g.moveTo(Rr[0][0],Rr[0][1]);crTo(Rr);strokeNow();
  // глаза — на стволе, держатся оси
- {const e=onSpine(S,7.15,.1);dot(e[0]-72,e[1],33);dot(e[0]+72,e[1],33)}
+ {const e=onSpine(S,7.15,.1);dot(fxs(e[0]-72,e[0],30),e[1],33);dot(fxs(e[0]+72,e[0],30),e[1],33)}
  // присоска
  drawFoot(o);
  // воронка
@@ -598,6 +608,8 @@ function drawFunnel(o){const RX=373,RY=155+(o.open-1)*60,IX=316,IY=Math.max(8,10
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 function init(){return{ph:0,bend:0,bv:0,tilt:0,tv:0,sy:1,syv:0,open:1,amp:1}}
@@ -611,12 +623,12 @@ function step(u,A,dt,t){let bendT=22*Math.sin(t*1.3),syT=1+.015*Math.sin(t*2.1),
  if(u.con>0){syT=.72;open=.35;amp=.5;phs=2;bendT=0}
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.syv-=3;A.bv+=(Math.random()<.5?-1:1)*900}}else A.hurt=0;
  A.open+=(open-A.open)*Math.min(1,dt*14);A.amp+=(amp-A.amp)*Math.min(1,dt*6);
- A.bv+=(-90*(A.bend-bendT)-9*A.bv)*dt;A.bend+=A.bv*dt;
+ bendT*=(u.f||1);A.bv+=(-90*(A.bend-bendT)-9*A.bv)*dt;A.bend+=A.bv*dt;
  const tiltT=clamp(-A.bv*.0005,-.2,.2);A.tv+=(-60*(A.tilt-tiltT)-6*A.tv)*dt;A.tilt+=A.tv*dt;
  A.syv+=(-150*(A.sy-syT)-12*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.66,1.12);A.ph+=dt*phs}
 function params(u,A,t){return{bend:A.bend,lean:0,sy:A.sy,sw:1/Math.sqrt(A.sy),fw:1+(1-A.sy)*1.2,fh:A.sy,tilt:A.tilt,open:A.open,amp:A.amp,ph:A.ph,t}}
 function render(o){drawStentor(o)}
-SPR.stentor=_sp.make({COL,K:.062,H:1150,init,step,params,render,setG,setLW});
+SPR.stentor=_sp.make({COL,K:.062,H:1150,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== radiolaria (concepts/radiolaria-anim.html) =====
@@ -664,11 +676,13 @@ function drawRad(o){const t=o.t||0;
  SPK.forEach(([a,len],i)=>spike(a*Math.PI/180+o.rot+.03*Math.sin(t*3+i),len,o.spk[i]));
  // лицо — всегда прямо
  {const k=1+.02*Math.sin(t*2.6);
-  g.beginPath();cr(FACE.map(([x,y])=>[x*k,y*k]),true);g.fillStyle=COL.face;g.fill();dot(-86.5,-17,37.5);dot(89.5,-17,37.5)}
+  g.beginPath();cr(FACE.map(([x,y])=>[fxs(x*k,0,60),y*k]),true);g.fillStyle=COL.face;g.fill();dot(fxs(-86.5,0,60),-17,37.5);dot(fxs(89.5,0,60),-17,37.5)}
 }
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const HOP=150; // длина одного прыжка-переката в единицах эскиза
@@ -686,7 +700,7 @@ function params(u,A,t){
  const p=A.d/HOP,k=p-Math.floor(p),hop=Math.sin(k*Math.PI)*120*A.run,rot=(Math.floor(p)+ease(k))*Math.PI/4;
  return{rot,spk:A.spk.slice(),t,air:hop,sy:A.sy*(1-.06*A.run*Math.sin(k*Math.PI*2)),puff:A.puff}}
 function render(o){const sx=(2-o.sy)*o.puff,sy=o.sy*o.puff;g.save();g.translate(0,-o.air);g.scale(sx,sy);g.translate(0,-CH);drawRad(o);g.restore()}
-SPR.radio=_sp.make({COL,K:.06,H:1120,init,step,params,render,setG,setLW});
+SPR.radio=_sp.make({COL,K:.06,H:1120,init,step,params,render,setG,setLW,setTurn});
 // игла залпа — та же игла, что на теле
 SPR.radio.needle=(ctx,lw,team)=>SPR.radio.paint(ctx,.036,lw,team,()=>{g.translate(-560*.55,0);spike(0,560,1)});
 })();
@@ -770,15 +784,17 @@ function drawShroom(o){const t=o.t||0,sw=o.sway||0;
  const inner=(P,col,i)=>{const c2=P.map(cp),cx=c2.reduce((s,p)=>s+p[0],0)/c2.length,cy=c2.reduce((s,p)=>s+p[1],0)/c2.length,k=1+.05*Math.sin(t*1.2+i*2);g.beginPath();cr(c2.map(([x,y])=>[cx+(x-cx)*k+5*Math.sin(t*.8+i),cy+(y-cy)*k]),true);g.fillStyle=col;g.fill()};
  BLOBS.forEach((b,i)=>inner(b,COL.blob,i));HIS.forEach((h,i)=>inner(h,COL.hi,i+3));
  g.restore();poly(CP);strokeNow();
- if(!o.noEyes){for(const[x,y,r]of EYES){const[ex,ey]=cp([x,y]);dot(ex,ey,r)}
+ if(!o.noEyes){for(const[x,y,r]of EYES){const[ex,ey]=cp([fxs(x,182,60),y]);dot(ex,ey,r)}
   // рот между глазами, почти на их уровне, уголками чуть вниз
-  const ma=cp([MOUTH_X-33,MOUTH_Y+4]),mb=cp([MOUTH_X+33,MOUTH_Y+4]),mm=cp([MOUTH_X,MOUTH_Y-8]);g.beginPath();g.moveTo(ma[0],ma[1]);g.quadraticCurveTo(mm[0],mm[1],mb[0],mb[1]);strokeNow(LWR*1.8)}}
+  const ma=cp([fxs(MOUTH_X-33,182,60),MOUTH_Y+4]),mb=cp([fxs(MOUTH_X+33,182,60),MOUTH_Y+4]),mm=cp([fxs(MOUTH_X,182,60),MOUTH_Y-8]);g.beginPath();g.moveTo(ma[0],ma[1]);g.quadraticCurveTo(mm[0],mm[1],mb[0],mb[1]);strokeNow(LWR*1.8)}}
 
 // норка в земле
 function hole(x,w){g.beginPath();g.ellipse(x,0,w,14,0,0,TAU);g.fillStyle=INK;g.fill()}
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const STRIDE=52,LIFT=34,FREQ=1.2;
@@ -796,7 +812,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);A.wk=clamp(A.wk+(v>8?1:-1)*dt/.35,
  A.swv+=(-50*(A.sway-swayT)-5*A.swv)*dt;A.sway+=A.swv*dt;A.sqv+=(-140*(A.sq-sqT)-9*A.sqv)*dt;A.sq+=A.sqv*dt}
 function params(u,A,t){const w=ease(A.wk),bob=w*4*(.5+.5*Math.sin(TAU*A.ph*2))-A.sq*6;return{t,sway:A.sway,sq:A.sq,legs:legsNow(A,t),bob}}
 function render(o){g.save();g.translate(0,-LH-o.bob);drawShroom({t:o.t,sway:o.sway,sq:o.sq,legs:o.legs,gy:LH+o.bob});g.restore()}
-SPR.slime=_sp.make({COL,K:.052,H:1250,init,step,params,render,setG,setLW});
+SPR.slime=_sp.make({COL,K:.052,H:1250,init,step,params,render,setG,setLW,setTurn});
 // грибок из-под земли под врагом: выстрелил — держится — уходит (k — 0..1 за время эффекта)
 SPR.slime.sprout=(ctx,k,t,lw,team)=>SPR.slime.paint(ctx,.02,lw,team,()=>{
  const up=k<.25?ease(k/.25)*1.12:k<.38?lerp(1.12,1,(k-.25)/.13):k<.75?1:1-ease((k-.75)/.25);
@@ -883,6 +899,8 @@ const REST={t:0,sx:1,sy:1,lean:0,wf:1,waveA:0,waveP:0,droop:0,memA:0,memW:3,memD
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const VC=210; // скорость ползания в единицах эскиза
@@ -905,7 +923,7 @@ function params(u,A,t){const w=ease(A.wk),bl=t>A.blinkAt&&t<A.blinkAt+.14?.12:1,
  return{t,sx:A.sx,sy:A.sy,lean:A.lean,wf:1+(1-A.sy)*.35,waveA:9*w+(dash?6:0),waveP:t*(3+6*w),droop:A.droop,memA:1-A.tired*.8,memW:3+5*w+(A.spinV>5?6:0),
   memDrag:A.memDrag,tailA:10+14*w,tailW:4+5*w,eye:Math.min(bl,1-A.tired*.6),spin:A.spin,drillX:dash?14:0}}
 function render(o){drawTryp(o)}
-SPR.tryp=_sp.make({COL,K:.058,H:930,init,step,params,render,setG,setLW});
+SPR.tryp=_sp.make({COL,K:.058,H:930,init,step,params,render,setG,setLW,setTurn,mirror:1});
 })();
 
 // ===== euglena (concepts/euglena-anim.html) =====
@@ -950,12 +968,14 @@ function drawEug(o){const t=o.t||0,BP=bodyPts(o);
  // контур тела закрыт: между хохолками галочка, жгутик уходит за голову
  g.beginPath();cr(BP,true);strokeNow();
  // красный глазок — оружие
- {const r=SPOT[2]*o.spot;dot(SPOT[0],SPOT[1],r,COL.spot);if(o.charge>0){dot(SPOT[0],SPOT[1],r*.55*o.charge,COL.spotHi);g.beginPath();g.arc(SPOT[0],SPOT[1],r+14*o.charge,0,TAU);g.lineWidth=6;g.strokeStyle=COL.spot;g.globalAlpha=.5*o.charge;g.stroke();g.globalAlpha=1}}
- for(const[x,y,r]of EYES)dot(x,y,r)}
+ {const SX=fxs(SPOT[0],14,35),r=SPOT[2]*o.spot;dot(SX,SPOT[1],r,COL.spot);if(o.charge>0){dot(SX,SPOT[1],r*.55*o.charge,COL.spotHi);g.beginPath();g.arc(SX,SPOT[1],r+14*o.charge,0,TAU);g.lineWidth=6;g.strokeStyle=COL.spot;g.globalAlpha=.5*o.charge;g.stroke();g.globalAlpha=1}}
+ for(const[x,y,r]of EYES)dot(fxs(x,14,35),y,r)}
 function mix(a,b,k){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=(s)=>Math.round(((A>>s)&255)*(1-k)+((B>>s)&255)*k);return'rgb('+f(16)+','+f(8)+','+f(0)+')'}
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const HOV=150; // висит над дном
@@ -963,7 +983,7 @@ function init(){return{rot:0,rv:0,ph:0,spot:1,charge:0,glow:0,shotT:-1}}
 function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4,spotT=1,charge=0;
  if(v>20){rotT=.16*Math.sign(A.v);phs=10}
  // выстрел: глазок вспыхивает, отдача назад
- if(u.atkT>0&&!A.atk){A.atk=1;A.shotT=0;A.rv-=2.2}if(!(u.atkT>0))A.atk=0;
+ if(u.atkT>0&&!A.atk){A.atk=1;A.shotT=0;A.rv-=2.2*(u.f||1)}if(!(u.atkT>0))A.atk=0;
  if(A.shotT>=0){A.shotT+=dt;const s=A.shotT;if(s<.08){charge=1;spotT=1.35}else{spotT=.55+.45*ease((s-.08)/.5)}if(s>.6)A.shotT=-1}
  // лечится на свету, если её давно не трогали
  const heal=u.lastHit>3&&u.hp<u.mhp;A.glow+=((heal?1:0)-A.glow)*Math.min(1,dt*3);if(heal)phs=2;
@@ -972,7 +992,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4
  A.rv+=(-40*(A.rot-rotT)-6*A.rv)*dt;A.rot+=A.rv*dt;A.ph+=dt*phs}
 function params(u,A,t){return{t,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV+20*Math.sin(t*1.7)}}
 function render(o){g.save();g.translate(0,-o.bob);g.translate(CX,CY);g.rotate(o.rot);g.translate(-CX,-CY);drawEug(o);g.restore()}
-SPR.eugl=_sp.make({COL,K:.064,H:1320,init,step,params,render,setG,setLW});
+SPR.eugl=_sp.make({COL,K:.064,H:1320,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== diatom (concepts/diatom-anim.html) =====
@@ -1020,6 +1040,8 @@ function leg(hx,hy,fx,fy,dir){const a=Math.atan2(fy-hy,fx-hx)-Math.PI/2;
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 const STRIDE=78,HALFW=72;
@@ -1032,7 +1054,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);A.run+=((v>12?1:0)-A.run)*Math.min
  if(u.blockT>0){dropT=62;if(A.shine<0)A.shine=0}
  if(A.shine>=0){A.shine+=dt/.5;if(A.shine>=1)A.shine=-1}
  // удар краем панциря
- if(u.atkT>0){const k=1-u.atkT/.3;rotT=k<.4?-.06:.1;dropT=k<.4?30:-10}
+ if(u.atkT>0){const k=1-u.atkT/.3;rotT=(k<.4?-.06:.1)*(u.f||1);dropT=k<.4?30:-10}
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.rv+=(Math.random()<.5?-1:1)*2.5;A.dv+=200}}else A.hurt=0;
  A.rv+=(-110*(A.rot-rotT)-10*A.rv)*dt;A.rot+=A.rv*dt;A.sway=lerp(A.sway,swayT,Math.min(1,dt*12));
  A.dv+=(-140*(A.drop-dropT)-12*A.dv)*dt;A.drop+=A.dv*dt}
@@ -1046,8 +1068,8 @@ function render(o){const bx=o.sway,by=o.drop,rot=o.rot;
  valve(-1,o.shine);valve(1,o.shine);
  // трещины по стеклу, когда силы на исходе
  if(o.crack<.6){g.beginPath();g.moveTo(-170,-760);g.lineTo(-110,-700);g.lineTo(-150,-610);g.lineTo(-95,-540);if(o.crack<.3){g.moveTo(160,-430);g.lineTo(105,-370);g.lineTo(150,-300);g.lineTo(100,-240)}strokeNow(LWR*1.3)}
- dot(-78,-635,39);dot(79,-635,39);g.restore()}
-SPR.diatom=_sp.make({COL,K:.062,H:1120,init,step,params,render,setG,setLW});
+ dot(fxs(-78,0,25),-635,39);dot(fxs(79,0,25),-635,39);g.restore()}
+SPR.diatom=_sp.make({COL,K:.062,H:1120,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== didinium (concepts/didinium-anim.html) =====
@@ -1141,7 +1163,7 @@ function drawDid(o){const PV=-113,ca=Math.cos(o.lean),sa=Math.sin(o.lean);
  fringe(TOPR,false,o.ph+1,o.amp,o.flare);fringe(TOPR,true,o.ph+1,o.amp,o.flare);
  g.beginPath();g.ellipse(0,COLLAR.y,COLLAR.a,COLLAR.b,0,0,TAU);g.fillStyle=COL.body;g.fill();strokeNow();
  const tip=proboscis(o.bend,o.ln,o.bul,o.bulA);
- for(const[x,y]of EYES){_sp.eye(g,x,y,EYER,EYER*o.blink,LWR,0)}
+ for(const[x,y]of EYES){_sp.eye(g,fxs(x,0,55),y,EYER,EYER*o.blink,LWR,0)}
  g.restore();
  // передняя ножка — поверх низа
  {const h=M(HIPS[1]);leg(h[0],h[1],o.feet[1][0],o.feet[1][1],SHW)}
@@ -1153,24 +1175,26 @@ function ball(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.ball;g.fil
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
 function setLW(x){LWR=x}
+// поворот лица в три четверти: TURN от -1 (смотрит влево) до 1 (вправо)
+let TURN=1;const FS=()=>TURN<0?-1:1,fxs=(x,c,sh)=>c+(x-c)*(1-.14*Math.abs(TURN))+TURN*sh;function setTurn(x){TURN=x}
 
 // --- в бою ---
 // тренога: ступни переставляются по очереди, пока бочонок едет вперёд; стоящая ступня не скользит
 const SW=90,SF=.67;
 function init(u){return{cyc:0,run:0,lean:0,lv:0,sy:1,syv:0,drop:0,dv:0,bend:0,bv:0,ln:1,lnv:0,cph:0,amp:1,flare:0,nucA:0,nav:0,
- shots:u.fired||0,blinkAt:2+Math.random()*3,jel:Array.from({length:NJ},()=>({ox:0,oy:0,vx:0,vy:0}))}}
+ dir:1,shots:u.fired||0,blinkAt:2+Math.random()*3,jel:Array.from({length:NJ},()=>({ox:0,oy:0,vx:0,vy:0}))}}
 function feetNow(A){return FEET.map(([x,y],i)=>{const p=((A.cyc+i/3)%1+1)%1;let r,l=0;
  if(p<SF)r=SW*(.5-p/SF);else{const q=(p-SF)/(1-SF);r=SW*(-.5+ease(q));l=Math.sin(Math.PI*q)*26}
- return[x+r*A.run,y-l*A.run]})}
-function step(u,A,dt,t){const v=Math.abs(A.v);A.run+=((v>6?1:0)-A.run)*Math.min(1,dt*5);A.cyc+=v*dt/(SW/SF);
+ return[x+r*A.run*A.dir,y-l*A.run]})}
+function step(u,A,dt,t){const v=Math.abs(A.v);if(v>6)A.dir=Math.sign(A.v);A.run+=((v>6?1:0)-A.run)*Math.min(1,dt*5);A.cyc+=v*dt/(SW/SF);
  let leanT=.012*Math.sin(t*1.2),syT=1+.012*Math.sin(t*2),dropT=0,bendT=.04*Math.sin(t*1.3),amp=1,phs=v>6?6:3;
  if(A.run>.05){const f=feetNow(A);leanT+=((f[0][1]-FEET[0][1])-(f[2][1]-FEET[2][1]))/26*-.012*A.run;dropT=4*A.run*Math.abs(Math.sin(A.cyc*TAU*3))}
  // наводка и заряд: ствол гнётся к цели, по нему снизу вверх идёт утолщение
- A.bul=-1;if(u.aim>0&&u.aimD){const k=1-u.aim/u.aimD;bendT=.32*ease(k/.45);leanT=-.03*ease(k/.45);syT=1-.04*ease(k/.45);
+ A.bul=-1;if(u.aim>0&&u.aimD){const k=1-u.aim/u.aimD,fd=u.f||1;bendT=fd*.32*ease(k/.45);leanT=-fd*.03*ease(k/.45);syT=1-.04*ease(k/.45);
   if(k>.45){const q=(k-.45)/.55;A.bul=.08+.72*ease(q);A.bulA=30*Math.sin(Math.PI*Math.min(1,q*1.05));amp=1.6;phs=9}}
  // выстрел: ствол сжимается и пружинит, бочонок откидывается, начинка плещется
- const n=u.fired||0;if(n>A.shots){A.shots=n;A.lnv-=7;A.lv-=2.2;A.syv-=3.5;A.bv-=6;A.flare=1;A.nav-=2;A.jel.forEach((q,i)=>{q.vx-=380+40*(i%4);q.vy+=120})}
- if(u.rec>0)bendT=.32*Math.min(1,u.rec/.35);
+ const n=u.fired||0;if(n>A.shots){A.shots=n;const fd=u.f||1;A.lnv-=7;A.lv-=2.2*fd;A.syv-=3.5;A.bv-=6*fd;A.flare=1;A.nav-=2*fd;A.jel.forEach((q,i)=>{q.vx-=(380+40*(i%4))*fd;q.vy+=120})}
+ if(u.rec>0)bendT=(u.f||1)*.32*Math.min(1,u.rec/.35);
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.lv+=(Math.random()<.5?-1:1)*1.2;A.syv-=2;A.jel.forEach(q=>{q.vx+=(Math.random()-.5)*400;q.vy-=160})}}else A.hurt=0;
  A.flare=Math.max(0,A.flare-dt*2.2);
  A.lv+=(-90*(A.lean-leanT)-9*A.lv)*dt;A.lean=clamp(A.lean+A.lv*dt,-.2,.2);
@@ -1187,7 +1211,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);A.run+=((v>6?1:0)-A.run)*Math.min(
 function params(u,A,t){return{t,bx:0,by:A.drop,lean:A.lean,sx:1/Math.sqrt(A.sy),sy:A.sy,feet:feetNow(A),bend:A.bend,ln:A.ln,bul:A.bul,bulA:A.bulA||0,
  ph:A.cph,amp:A.amp,flare:A.flare,jel:A.jel.map(q=>({ox:q.ox,oy:q.oy})),nucA:A.nucA,blink:t>A.blinkAt&&t<A.blinkAt+.13?.12:1}}
 function render(o){drawDid(o)}
-SPR.didi=_sp.make({COL,K:.05,H:1180,init,step,params,render,setG,setLW});
+SPR.didi=_sp.make({COL,K:.064,H:1180,init,step,params,render,setG,setLW,setTurn});
 // ядро — жёлтая гранула из его начинки
 SPR.didi.ball=(ctx,lw,team)=>SPR.didi.paint(ctx,.14,lw,team,()=>ball(0,0,44));
 })();
