@@ -21,7 +21,7 @@ PATCH = {
     'amoeba': [("const front=Math.max(0,dx/600);X+=o.st*front*front*420+o.st*dx*.15;",
                 "const front=Math.max(0,dx*FS()/600);X+=FS()*o.st*front*front*420+o.st*dx*.15;"),
                ("g.translate(sl+o.st*90,0);", "g.translate(sl+o.st*90*FS(),0);"),
-               ("const fx=o.st*260,", "const fx=o.st*260*FS()+271*(TURN-1),")],
+               ("const fx=o.st*260-211,", "const fx=o.st*260*FS()-211+60*(TURN-1),")],
     'phage': [("dot(EYES[0][0],EYES[0][1],34);dot(EYES[1][0],EYES[1][1],34);",
                "{const HC=P(600,0)[0],FC=(EYES[0][0]+EYES[1][0])/2,ex=x=>HC+(FC-HC)*TURN+(x-FC)*(1-.14*Math.abs(TURN));dot(ex(EYES[0][0]),EYES[0][1],34);dot(ex(EYES[1][0]),EYES[1][1],34)}"),
               ("{const b=NEEDLE.b,t=NEEDLE.tip,", "g.save();{const HC=P(600,0)[0];g.translate(HC,0);g.scale(TURN,1);g.translate(-HC,0)}{const b=NEEDLE.b,t=NEEDLE.tip,"),
