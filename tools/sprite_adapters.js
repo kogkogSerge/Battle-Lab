@@ -250,18 +250,26 @@ function step(u,A,dt,t){const v=Math.abs(A.v);A.run+=((v>12?1:0)-A.run)*Math.min
  if(u.atkT>0){const k=1-u.atkT/.3;rotT=(k<.4?-.06:.1)*(u.f||1);dropT=k<.4?30:-10}
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.rv+=(Math.random()<.5?-1:1)*2.5;A.dv+=200}}else A.hurt=0;
  A.rv+=(-110*(A.rot-rotT)-10*A.rv)*dt;A.rot+=A.rv*dt;A.sway=lerp(A.sway,swayT,Math.min(1,dt*12));
+ // иногда выглядывает из домика: стоит, никого не бьёт — створки раздвигаются, внутри мягкий шарик смотрит по сторонам, трещит створками и прячется
+ if(A.peek===undefined){A.peek=-1;A.peekIn=2+Math.random()*4;A.gap=0;A.look=0}
+ const calm=v<12&&!(u.atkT>0)&&!(u.blockT>0)&&!(u.hurtT>0);let lookT=0;
+ if(A.peek<0){if(calm){A.peekIn-=dt;if(A.peekIn<=0)A.peek=0}}
+ else{if(!calm&&A.peek<1.8)A.peek=1.8;A.peek+=dt;const q=A.peek;
+  if(q<.35)A.gap=ease(q/.35);else if(q<1.3){A.gap=1;lookT=q<.8?-1:1}else if(q<1.8)A.gap=.8+.2*Math.abs(Math.cos((q-1.3)*26));else A.gap=1-ease((q-1.8)/.28);
+  if(q>2.1){A.peek=-1;A.peekIn=3+Math.random()*5;A.gap=0}}
+ A.look+=(lookT-A.look)*Math.min(1,dt*9);
  A.dv+=(-140*(A.drop-dropT)-12*A.dv)*dt;A.drop+=A.dv*dt}
-function params(u,A){const feet=[0,1].map(i=>{const p=((A.ph+i*.5)%1+1)%1;let r,l=0;const S=STRIDE*A.run*Math.sign(A.v||1);
+function params(u,A,t){const feet=[0,1].map(i=>{const p=((A.ph+i*.5)%1+1)%1;let r,l=0;const S=STRIDE*A.run*Math.sign(A.v||1);
   if(p<.5)r=S*(.5-p/.5);else{const q=(p-.5)/.5;r=S*(-.5+ease(q));l=Math.sin(Math.PI*q)*40*A.run}return{x:(i?HALFW:-HALFW)+r,lift:l}});
- return{rot:A.rot,drop:A.drop,sway:A.sway,shine:A.shine,feet,crack:u.hp!==undefined&&u.mhp?u.hp/u.mhp:1,spread:u.blockT>0?1:0}}
+ return{rot:A.rot,drop:A.drop,sway:A.sway,shine:A.shine,feet,crack:u.hp!==undefined&&u.mhp?u.hp/u.mhp:1,spread:u.blockT>0?1:0,gap:A.gap||0,look:A.look||0,blink:t%3.7<.13?.12:1,t}}
 function render(o){const bx=o.sway,by=o.drop,rot=o.rot;
  const piv=[bx,by-66],hipW=([hx,hy])=>{const x=hx,y=hy+66,ca=Math.cos(rot),sa=Math.sin(rot);return[piv[0]+x*ca-y*sa,piv[1]+x*sa+y*ca]};
  o.feet.forEach((f,i)=>{const h=hipW(HIP[i]);leg(h[0],h[1],f.x+(i?1:-1)*o.spread*30,-f.lift,1)});
  g.save();g.translate(piv[0],piv[1]);g.rotate(rot);g.translate(0,66);
- valve(-1,o.shine);valve(1,o.shine);
+ drawHouse({gap:o.gap,shine:o.shine,look:clamp(o.look+TURN*.55,-1,1),blink:o.blink,t:o.t});
  // трещины по стеклу, когда силы на исходе
- if(o.crack<.6){g.beginPath();g.moveTo(-170,-760);g.lineTo(-110,-700);g.lineTo(-150,-610);g.lineTo(-95,-540);if(o.crack<.3){g.moveTo(160,-430);g.lineTo(105,-370);g.lineTo(150,-300);g.lineTo(100,-240)}strokeNow(LWR*1.3)}
- dot(fxs(-120,0,60),-635,39);dot(fxs(120,0,60),-635,39);g.restore()}
+ if(o.crack<.6&&o.gap<.05){g.beginPath();g.moveTo(-170,-760);g.lineTo(-110,-700);g.lineTo(-150,-610);g.lineTo(-95,-540);if(o.crack<.3){g.moveTo(160,-430);g.lineTo(105,-370);g.lineTo(150,-300);g.lineTo(100,-240)}strokeNow(LWR*1.3)}
+ g.restore()}
 SPR.diatom=_sp.make({COL,K:.062,H:1120,init,step,params,render,setG,setLW,setTurn});
 
 //@@ didinium

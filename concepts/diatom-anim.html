@@ -12,7 +12,7 @@ button{font:600 15px system-ui,sans-serif;border:2px solid #14112B;background:#f
 button.on{background:#14112B;color:#DDF2A0}
 </style></head><body><div class="wrap">
 <h1>Диатомея «Щит»</h1>
-<p>Ходит вразвалку: переставляет ножки по очереди, панцирь перекатывается с боку на бок; ступня, которая стоит на земле, не скользит. Блок: приседает, расставляет ноги и наклоняет щит вперёд, по створкам пробегает блик. Таран: отклоняется и прыгает вперёд краем панциря. Раскол: створки расходятся по шву и снова смыкаются.</p>
+<p>Стеклянный панцирь — твёрдый домик на ножках, глаз снаружи нет. Иногда створки раздвигаются: внутри мягкий колышущийся шарик с глазками и прямым ротиком — выглянул, посмотрел по сторонам, потрещал створками и закрылся, снова готов к бою. Ходит вразвалку, щит несёт ровно. Блок: приседает, щит до земли, по стеклу пробегает блик. Таран: прыгает вперёд краем панциря.</p>
 <canvas id="c" width="1200" height="680"></canvas>
 <div class="bar">
 <button data-a="auto" class="on">Авто</button>
@@ -21,14 +21,14 @@ button.on{background:#14112B;color:#DDF2A0}
 <button data-a="right">Идёт →</button>
 <button data-a="block">Блок</button>
 <button data-a="ram">Таран</button>
-<button data-a="split">Раскол</button>
+<button data-a="split">Выглядывает</button>
 <button data-a="hit">Удар</button>
 <button data-a="step" class="on">12 кадров/с</button>
 </div></div>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',BG='#DDF2A0';
-const COL={shell:'#C3F8F6',stripe:'#0EA898',dot:'#80D9D1',leg:'#FFF7E4',hi:'#F2FFFE'};
+const COL={shell:'#C3F8F6',stripe:'#0EA898',dot:'#80D9D1',leg:'#FFF7E4',hi:'#F2FFFE',cav:'#0E5E57',ball:'#FFB98A',ballHi:'#FFD2B0'};
 let LWR=3;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
@@ -45,9 +45,10 @@ const HIP=[[-143,-232],[145,-232]];          // где ножки уходят �
 const HIPY=-232,LEGW=38;
 
 // створка: side −1 левая, +1 правая; sh — блик (0..1 проход), open — насколько разошлись
-function valve(side,sh){const P=HALF.map(([x,y])=>[x*side,y]);
+function valve(side,sh,cav){const P=HALF.map(([x,y])=>[x*side,y]);
  const path=()=>{g.beginPath();g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1]);g.closePath()};
  const sm=()=>{g.beginPath();cr(P.slice(1,P.length-1),false);g.lineTo(P[P.length-1][0],P[P.length-1][1]);g.lineTo(P[0][0],P[0][1]);g.closePath()};
+ if(cav){sm();g.fillStyle=COL.cav;g.fill();return} // тёмная полость домика
  sm();g.fillStyle=COL.shell;g.fill();
  g.save();sm();g.clip();
  for(const[x,y,r]of DOTS)if(Math.sign(x)===side)dot(x,y,r,COL.dot);
@@ -66,6 +67,25 @@ function leg(hx,hy,fx,fy,dir){const a=Math.atan2(fy-hy,fx-hx)-Math.PI/2;
  g.save();g.translate(fx,fy);g.scale(dir,1);
  g.beginPath();g.moveTo(-LEGW/2,-44);g.lineTo(-LEGW/2,12);g.lineTo(40,12);g.quadraticCurveTo(68,12,66,-14);g.quadraticCurveTo(64,-38,40,-38);g.lineTo(LEGW/2,-38);g.lineTo(LEGW/2,-44);g.closePath();g.fillStyle=COL.leg;g.fill();
  g.beginPath();g.moveTo(-LEGW/2,-44);g.lineTo(-LEGW/2,12);g.lineTo(40,12);g.quadraticCurveTo(68,12,66,-14);g.quadraticCurveTo(64,-38,40,-38);g.lineTo(LEGW/2,-38);strokeNow();g.restore()}
+
+// панцирь — твёрдый домик на ножках; внутри живёт мягкий шарик: глазки и прямой ротик, видно, только когда створки раздвинуты
+const BALL={x:0,y:-600,r:158};
+function eyeB(x,y,r,k){g.beginPath();g.ellipse(x,y,r,r*k,0,0,TAU);g.fillStyle=INK;g.fill()}
+// o: gap — насколько раскрыт (0..1), shine — блик, look — куда смотрит жилец (-1..1), blink, t — время для мягкого колыхания
+function drawHouse(o){const gap=o.gap||0,gp=gap*72,ra=gap*.12,t=o.t||0;
+ if(gap>.005){
+  // щель между створками: тёмное нутро домика от шва левой до шва правой
+  const sw=(side,y)=>{const x=side*gp,c=Math.cos(side*ra),sn=Math.sin(side*ra);return[x*1-y*sn,x*0+y*c]};
+  const tl=sw(-1,-1090),tr=sw(1,-1090),bl=sw(-1,-70),br=sw(1,-70);g.beginPath();g.moveTo(...tl);g.lineTo(...tr);g.lineTo(...br);g.lineTo(...bl);g.closePath();g.fillStyle=COL.cav;g.fill();
+  // мягкий шарик: край всё время чуть колышется, при раскрытии привстаёт и вытягивается
+  const by=BALL.y-30*gap,st=1+.06*gap,P=[];for(let i=0;i<22;i++){const a=i/22*TAU,k=1+.035*Math.sin(3*a+t*2.1)+.025*Math.sin(5*a-t*3.2)+.015*Math.sin(2*a+t*1.3);P.push([BALL.x+Math.cos(a)*BALL.r*k/Math.sqrt(st),by+Math.sin(a)*BALL.r*k*st])}
+  g.beginPath();cr(P,true);g.fillStyle=COL.ball;g.fill();
+  g.save();g.beginPath();cr(P,true);g.clip();g.beginPath();g.ellipse(-58,by-78,46,30,-.5,0,TAU);g.fillStyle=COL.ballHi;g.fill();g.restore();
+  g.beginPath();cr(P,true);strokeNow();
+  const lx=(o.look||0)*38;eyeB(lx-50,by-26,25,o.blink??1);eyeB(lx+50,by-26,25,o.blink??1);
+  g.beginPath();g.moveTo(lx-28,by+34);g.lineTo(lx+28,by+34);strokeNow(LWR*1.8)}
+ g.save();g.translate(-gp,0);g.rotate(-ra);valve(-1,o.shine);g.restore();
+ g.save();g.translate(gp,0);g.rotate(ra);valve(1,o.shine);g.restore()}
 
 // ---------- состояние ----------
 const W=c.width,GROUND=640,SC=.5;
@@ -105,7 +125,11 @@ function update(dt){st.t+=dt;
   else if(r<.9){rotT=d*.1*(1-ease((r-.62)/.28));dropT=24*Math.sin((r-.62)/.28*Math.PI)}
   else st.ram=-1}
  // раскол: створки расходятся по шву и снова смыкаются
- if(st.split>=0){st.split+=dt;const s=st.split;st.gap=s<.5?ease(s/.5):s<1.3?1:1-ease((s-1.3)/.5);dropT=20*st.gap;if(s>1.9){st.split=-1;st.gap=0}}
+ let lookT=0;
+ if(st.split>=0){st.split+=dt;const s=st.split;
+  if(s<.35)st.gap=ease(s/.35);else if(s<1.3){st.gap=1;lookT=s<.8?-1:1}else if(s<1.8)st.gap=.8+.2*Math.abs(Math.cos((s-1.3)*26));else st.gap=1-ease((s-1.8)/.28);
+  dropT=12*st.gap;if(s>2.1){st.split=-1;st.gap=0}}
+ st.look=lerp(st.look||0,lookT,Math.min(1,dt*9));
  const fx=(st.feet[0].x+st.feet[1].x)/2;if(st.ram<0)st.x=lerp(st.x,fx,Math.min(1,dt*8)); // тело всегда между ступнями
  st.feet[0].spread=-spread*30;st.feet[1].spread=spread*30;
  st.rv+=(-110*(st.rot-rotT)-10*st.rv)*dt;st.rot+=st.rv*dt;st.sway=lerp(st.sway||0,swayT,Math.min(1,dt*12));
@@ -120,11 +144,7 @@ function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  const piv=[bx,by-66],hipW=([hx,hy])=>{const x=hx,y=hy+66,ca=Math.cos(rot),sa=Math.sin(rot);return[piv[0]+x*ca-y*sa,piv[1]+x*sa+y*ca]};
  st.feet.forEach((f,i)=>{const h=hipW(HIP[i]);const fxw=f.x/SC+(f.spread||0),fyw=-f.lift-st.air/SC;leg(h[0],h[1],fxw,fyw,dir)});
  g.save();g.translate(piv[0],piv[1]);g.rotate(rot);g.translate(0,66);
- const gp=st.gap*60;
- g.save();g.translate(-gp,0);g.rotate(-st.gap*.12);valve(-1,st.shine);g.restore();
- g.save();g.translate(gp,0);g.rotate(st.gap*.12);valve(1,st.shine);g.restore();
- // глаза держатся за левую и правую створку
- dot(-120-gp,-635,39);dot(120+gp,-635,39);
+ drawHouse({gap:st.gap,shine:st.shine,look:st.look,blink:st.t%3.7<.13?.12:1,t:st.t});
  g.restore();g.restore()}
 let last=performance.now(),acc=0,lastStep=-1;
 function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/60){update(1/60);acc-=1/60}
@@ -133,7 +153,7 @@ act(SCRIPT[0][0]);draw();requestAnimationFrame(loop);
 window.__sim=(sec)=>{const n=Math.round(sec*60);for(let i=0;i<n;i++)update(1/60)};window.__draw=draw;window.__stop=()=>{loop=()=>{}};
 window.__big=()=>{c.width=1254;c.height=1254;g.fillStyle='#fff';g.fillRect(0,0,1254,1254);g.beginPath();g.moveTo(0,1160);g.lineTo(1254,1160);g.lineWidth=3;g.strokeStyle=INK;g.stroke();
  g.beginPath();g.ellipse(625,1185,345,25,0,0,TAU);g.fillStyle=INK;g.fill();g.save();g.translate(625,1160);
- leg(HIP[0][0],HIP[0][1],-143,0,1);leg(HIP[1][0],HIP[1][1],145,0,1);valve(-1,-1);valve(1,-1);dot(-120,-635,39);dot(120,-635,39);g.restore();return c.toDataURL()};
+ leg(HIP[0][0],HIP[0][1],-143,0,1);leg(HIP[1][0],HIP[1][1],145,0,1);drawHouse({gap:0,shine:-1});g.restore();return c.toDataURL()};
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
  if(a==='step'){stepped=!stepped;b.classList.toggle('on',stepped);b.textContent=stepped?'12 кадров/с':'Плавно 60 кадров/с';return}
  if(a==='auto'){auto=!auto;b.classList.toggle('on',auto);if(auto){si=0;stT=0;act(SCRIPT[0][0])}return}

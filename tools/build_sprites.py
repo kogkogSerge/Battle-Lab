@@ -38,6 +38,8 @@ PATCH = {
     'euglena': [("mix(COL.chl,'#8FD43A',o.glow)", "mix(COL.chl,_sp.foe?_sp.foeHex('#8FD43A'):'#8FD43A',o.glow)"),
                 ("for(const[x,y,r]of EYES)dot(x,y,r)", "for(const[x,y,r]of EYES)dot(fxs(x,14,35),y,r)"),
                 ("{const r=SPOT[2]*o.spot;", "{const SX=fxs(SPOT[0],14,35),r=SPOT[2]*o.spot;")],
+    'diatom': [("function eyeB(x,y,r,k){g.beginPath();g.ellipse(x,y,r,r*k,0,0,TAU);g.fillStyle=INK;g.fill()}",
+                "function eyeB(x,y,r,k){_sp.eye(g,x,y,r,r*k,LWR,0)}")],
     'didinium': [("g.beginPath();g.ellipse(x,y,EYER,EYER*o.blink,0,0,TAU);g.fillStyle=INK;g.fill()",
                   "_sp.eye(g,fxs(x,0,55),y,EYER,EYER*o.blink,LWR,0)")],
 }
