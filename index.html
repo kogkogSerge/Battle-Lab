@@ -30,7 +30,8 @@ button:disabled{opacity:.45}
 .rc.off{opacity:.55}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:6px 10px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;justify-content:center}
 .bar button{height:44px;min-width:46px}
-#card{position:fixed;left:10px;right:10px;max-width:430px;margin:0 auto;background:#fff;border:1px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 5px 0 var(--sh);font-weight:400;font-size:14px;line-height:1.35;display:none}
+#card{position:fixed;left:10px;right:10px;max-width:430px;margin:0 auto;background:#fff;border:1px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 5px 0 var(--sh);font-weight:400;font-size:14px;line-height:1.35;display:none;pointer-events:none}
+#card .x{pointer-events:auto}
 #card h3{margin:0 0 2px;font-size:18px;font-weight:700}
 #card .role{color:var(--dim);margin-bottom:8px}
 #card p{margin:5px 0}
@@ -112,7 +113,7 @@ const op=u=>u.atkT>0?Math.sin(cl(1-u.atkT/.3,0,1)*Math.PI):0; // выпад вп
 function layout(){W=innerWidth;H=innerHeight;DPR=Math.min(2.5,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';
  const ro=document.getElementById('roster'),rh=ro.offsetHeight||150,rTop=H-70-rh-6,top=118,R0=Math.min(W/2-12,(rTop-top)/2-16);LAY={x:W/2,y:top+(rTop-top)/2,R:Math.max(110,R0)};
  const hud=document.getElementById('hud');hud.style.top=(LAY.y-LAY.R-58)+'px';
- ro.style.bottom='calc(env(safe-area-inset-bottom) + 70px)';document.getElementById('card').style.bottom='calc(env(safe-area-inset-bottom) + 66px)'}
+ ro.style.bottom='calc(env(safe-area-inset-bottom) + 70px)';document.getElementById('card').style.top='calc(env(safe-area-inset-top) + 58px)'}
 function rbox(h,c){const q=h-c,P=[];for(const[cx,cy,a0]of[[q,-q,-Math.PI/2],[q,q,0],[-q,q,Math.PI/2],[-q,-q,Math.PI]])for(let j=0;j<=10;j++){const a=a0+j/10*Math.PI/2;P.push([cx+Math.cos(a)*c,cy+Math.sin(a)*c])}return P}
 function poly(P,dy){g.beginPath();P.forEach((q,i)=>i?g.lineTo(q[0],q[1]+(dy||0)):g.moveTo(q[0],q[1]+(dy||0)));g.closePath()}
 function drawDish(){const s=LAY.R/DR;g.save();g.translate(LAY.x,LAY.y);g.scale(s,s);const lw=1.8/s,WH=DR*.085,HO=DR*1.02,HI=DR*.955,RO=HO*.3,RI=RO-(HO-HI);
