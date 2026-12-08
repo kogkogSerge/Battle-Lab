@@ -136,7 +136,7 @@ const alive=u=>u.alive&&!u.inside;
 const foesOf=u=>S.units.filter(v=>alive(v)&&v.team!==u.team);
 const d2=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.15);
 function nearest(u,L){let b=null,bd=1e9;for(const v of L){const d=d2(u,v);if(d<bd){bd=d;b=v}}return b}
-function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1;fx('imp',v.x-sg*RV(v.k)*.4,bodyY(v),{ak:a?a.k:'',team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});(S.splat=S.splat||[]).push({x:v.x+R(-8,8),y:v.y+R(-4,4),t:0,life:2.5,c:v.c.a,d:[0,1,2,3].map(()=>[R(-9,9),R(-4,4),R(2,5)])});if(S.splat.length>40)S.splat.shift();
+function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});(S.splat=S.splat||[]).push({x:v.x+R(-8,8),y:v.y+R(-4,4),t:0,life:2.5,c:v.c.a,d:[0,1,2,3].map(()=>[R(-9,9),R(-4,4),R(2,5)])});if(S.splat.length>40)S.splat.shift();
  if(melee&&a&&alive(a)){if(v.k==='radio')a.hp-=m*.3;if(v.k==='param'&&v.cd2<=0){v.cd2=3;if(a.lunge){a.ret={x:a.lunge.x0,y:a.lunge.y0};a.lunge=null}const dx=a.x-v.x,dy=a.y-v.y,l=Math.hypot(dx,dy)||1;a.x+=dx/l*45;a.y+=dy/l*45;a.stun=.5;a.hp-=6;fx('spray',v.x,v.y-18,{a:Math.atan2(dy,dx)})}}
  if(v.k==='stentor'&&v.cd2<=0&&m>6){v.con=2;v.cd2=5}
  if(v.k==='volvox'&&v.kids>0&&v.hp<v.mhp*(v.kids===2?.66:.33)){v.kids--;const k=mk('kid',v.team,v.x+v.f*24,v.y+R(-10,10));k.born=.4}
@@ -233,9 +233,17 @@ function setTimeout0(u,d,fn){(S.later=S.later||[]).push({t:S.t+d,fn})}
 // удар с замахом: сначала замах (своё движение у каждого), потом удар и эффект у цели
 function startAtk(u,wind,fn){u.windT=u.windD=wind;u.windFn=fn}
 // ближник: подходит почти вплотную (небольшой зазор, не касаясь) и бьёт на месте, подпрыгивая
-function meleeAI(u,tg,dt,onHit){const D=K[u.k],sd=RV(u.k)+RV(tg.k)+GAP;u.f=tg.x>u.x?1:-1;
- if(d2(u,tg)>sd+8){moveTo(u,tg.x-Math.sign(tg.x-u.x||u.f)*sd,tg.y,dt);u.f=tg.x>u.x?1:-1;return}
- if(u.acd<=0){u.acd=D.rate;startAtk(u,.2,()=>{if(alive(tg)){u.f=tg.x>u.x?1:-1;onHit(tg)}})}}
+// места вокруг цели: первый встаёт со своей стороны, второй — сзади (выше), третий — спереди (ниже),
+// четвёртый — с дальней стороны; остальные ждут в очереди за первым и бьют оттуда — эффект всё равно на цели
+function slotPos(u,tg,extra){if(u.slotTg!==tg||u.slot==null){const used=new Set(S.units.filter(w=>alive(w)&&w!==u&&w.team===u.team&&w.slotTg===tg).map(w=>w.slot));let i=0;while(used.has(i))i++;u.slot=i;u.slotTg=tg}
+ const sd=RV(u.k)+RV(tg.k)+GAP+(extra||0),side=u.team?1:-1,i=u.slot;
+ if(i===1)return[tg.x+side*sd*.2,tg.y-(dims(tg.k).h*.72+GAP+(extra||0))];
+ if(i===2)return[tg.x+side*sd*.2,tg.y+(dims(u.k).h*.72+GAP+(extra||0))];
+ if(i===3)return[tg.x-side*sd,tg.y];
+ return[tg.x+side*(sd+Math.max(0,i-3)*(RV(u.k)*2+4)),tg.y]}
+function meleeAI(u,tg,dt,onHit){const D=K[u.k],[gx,gy]=slotPos(u,tg),far=Math.hypot(gx-u.x,gy-u.y);
+ if(far>6){moveTo(u,gx,gy,dt);u.stuck=(u.stuck||0)+dt}else u.stuck=0;u.f=tg.x>u.x?1:-1;
+ if(u.acd<=0&&(far<=14||u.stuck>1.2)){u.acd=D.rate;startAtk(u,.2,()=>{if(alive(tg)){u.f=tg.x>u.x?1:-1;onHit(tg)}})}}
 // где у цели вспыхивает эффект удара — на её боку, обращённом к бьющему
 function impact(){} // эффект удара теперь рисует hit() — свой для каждого бойца
 function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
@@ -251,8 +259,8 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(u.dig||F.some(v=>v.pull&&v.pull.by===u)){u.f=tg.x>u.x?1:-1;return}
   meleeAI(u,tg,dt,v=>{if(u.cd1<=0&&!u.dig&&v.hp<=70&&K[v.k].r<=24&&v.k!=='decoy'&&!v.pull){v.pull={by:u,t:0,x0:v.x,y0:v.y};u.cd1=9}else{hit(u,v,D.atk,true);impact(u,v,'bite')}});return}
  if(u.k==='param'){// юркая: вьётся рядом с целью, потом выпад с двойным уколом и назад
-  const sd=RV(u.k)+RV(tg.k)+GAP+14;if(ready&&d2(u,tg)<=sd+26){u.acd=D.rate;lunge(u,tg,.34,v=>{hit(u,v,D.atk*.5,true);impact(u,v,'jab');setTimeout0(u,.1,()=>{if(alive(v)){hit(u,v,D.atk*.5,true);impact(u,v,'jab')}})});return}
-  hover(u,tg,dt,sd);return}
+  const[gx,gy]=slotPos(u,tg,14),far=Math.hypot(gx-u.x,gy-u.y);if(ready&&far<=26){u.acd=D.rate;lunge(u,tg,.34,v=>{hit(u,v,D.atk*.5,true);impact(u,v,'jab');setTimeout0(u,.1,()=>{if(alive(v)){hit(u,v,D.atk*.5,true);impact(u,v,'jab')}})});return}
+  if(far>4)moveTo(u,gx+Math.sin(S.t*3+u.id)*6,gy+Math.cos(S.t*2.3+u.id)*5,dt,far<25?D.spd*.5:D.spd);u.f=tg.x>u.x?1:-1;return}
  if(u.k==='volvox'){// шар: откатывается для разгона, несётся в цель, врезается и отскакивает прыжками на место
   if(u.ram){const M=u.ram,v=M.v;M.t+=dt;
    if(M.ph===0){u.wind=Math.min(1,M.t/.28);const b=14*dt/.28;u.x-=u.f*b;u.dist+=b;if(M.t>=.28){M.ph=1;M.t=0;u.wind=0}return}
@@ -293,7 +301,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
    if(!w||d2(u,w)<RV(u.k)+RV(w.k)+16){u.giveT=1.75;u.giveTo=w;if(w)u.f=w.x>u.x?1:-1;return}moveTo(u,w.x-Math.sign(w.x-u.x)*(RV(u.k)+RV(w.k)),w.y,dt,D.spd*sp*1.6);return}
   let fat=null;for(const v of F)if(inR(v)&&(!fat||v.hp>fat.hp))fat=v;
   // вылазка: подлетает на длину трубочки, пьёт и улетает обратно на своё место
-  if(u.go){const v=u.go;if(!alive(v)){u.go=null;u.ret=u.home;u.home=null;return}if(d2(u,v)>RV(u.k)+RV(v.k)+D.rng){moveTo(u,v.x-Math.sign(v.x-u.x)*(RV(u.k)+RV(v.k)+20),v.y,dt,D.spd*sp);return}
+  if(u.go){const v=u.go;if(!alive(v)){u.go=null;u.ret=u.home;u.home=null;return}{const[gx,gy]=slotPos(u,v,8);u.goT=(u.goT||0)+dt;if(Math.hypot(gx-u.x,gy-u.y)>8&&u.goT<2.5){moveTo(u,gx,gy,dt,D.spd*sp);return}u.goT=0}
    u.go=null;u.f=v.x>u.x?1:-1;u.suckT=1;u.suckV=v;u.gulped=0;u.atkT=.3;return}
   if(ready&&fat){u.acd=D.rate;u.go=fat;u.home={x:u.x,y:u.y};return}post(u,tg,dt);return}
  // прочие (спрятанные) — по-старому вплотную
