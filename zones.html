@@ -68,31 +68,31 @@ const tint=(c,team)=>team?_sp.foeHex(c):c;
 // ===== простейшие =====
 // hp, урон, раз в сколько секунд, скорость, дальность удара, радиус тела, способ ходьбы
 const K={
- amoeba:{n:'Амёба',t:'Пожиратель',hp:145,atk:11,rate:1.2,spd:26,rng:8,r:22,lo:'crawl',c:{a:'#22C2B2',b:'#C49CEB',c:'#A6F2DC'},
-  d:['<b>Атака:</b> подползает и бьёт; кого слабее себя — обволакивает и 4 секунды переваривает. Проглоченный выключен из боя.','<b>Защита:</b> раненая (меньше половины сил) отбрасывает кусок себя — приманку, по которой бьют враги.','<b>Поведение:</b> медленно ползёт рывками, выбирает самого слабого.']},
- param:{n:'Туфелька',t:'Налётчик',hp:100,atk:13,rate:.8,spd:78,rng:6,r:18,lo:'cilia',c:{a:'#36BCEB',b:'#73D4F4',c:'#9BE6FD'},
-  d:['<b>Атака:</b> самая быстрая: налетает, бьёт и отскакивает.','<b>Защита:</b> кто ударит её вплотную, получает залп стрекательных нитей и отлетает назад.','<b>Поведение:</b> бегает на ресничках, не стоит на месте.']},
- phage:{n:'Фаг',t:'Шприц',hp:95,atk:12,rate:1,spd:42,rng:6,r:16,lo:'legs6',c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},
-  d:['<b>Атака:</b> прыгает на врага издалека и делает укол — заражение жрёт силы 5 секунд.','<b>Особое:</b> если заражённый погибает, из него вылупляются два маленьких фага.','<b>Защита:</b> нет, хрупкий. Бегает на шести ногах.']},
- volvox:{n:'Вольвокс',t:'Матка',hp:140,atk:8,rate:1.6,spd:20,rng:6,r:27,lo:'roll',c:{a:'#D2F62E',b:'#4CCB5B',c:'#A7E138'},
-  d:['<b>Защита:</b> самый толстый, держит удар.','<b>Особое:</b> на потере каждой трети сил выпускает дочь — она катится в бой сама.','<b>Поведение:</b> медленно катится вперёд и давит.']},
+ amoeba:{n:'Амёба',t:'Добивала',hp:138,atk:11,rate:1.2,spd:26,rng:8,r:22,lo:'crawl',c:{a:'#22C2B2',b:'#C49CEB',c:'#A6F2DC'},
+  d:['<b>Роль — добивала.</b> Идёт на самого раненого врага. Кусает вплотную; у кого осталось меньше трети сил — заглатывает целиком и переваривает.','<b>Защита:</b> раненая (меньше половины сил) отбрасывает приманку, по которой бьют враги.']},
+ param:{n:'Туфелька',t:'Охотница на стрелков',hp:100,atk:12,rate:.8,spd:78,rng:6,r:18,lo:'cilia',c:{a:'#36BCEB',b:'#73D4F4',c:'#9BE6FD'},
+  d:['<b>Роль — охотница на стрелков.</b> Самая быстрая: обходит передних и летит к вражеским стрелкам, на лету всаживает колючки.','<b>Защита:</b> кто ударит её вплотную, отлетает назад оглушённый.']},
+ phage:{n:'Фаг',t:'Зараза',hp:98,atk:13,rate:1,spd:42,rng:6,r:16,lo:'legs6',c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},
+  d:['<b>Роль — зараза.</b> Прыгает на того, кто ещё не заражён, и колет: яд жрёт силы 5 секунд.','<b>Особое:</b> если заражённый погибает, из него вылупляются два маленьких фага на твоей стороне.']},
+ volvox:{n:'Вольвокс',t:'Таран и рой',hp:140,atk:8,rate:1.6,spd:20,rng:6,r:27,lo:'roll',c:{a:'#D2F62E',b:'#4CCB5B',c:'#A7E138'},
+  d:['<b>Роль — таран и рой.</b> Разгоняется и врезается: отбрасывает и сбивает врагу удар.','<b>Особое:</b> самая толстая; теряя силы, выпускает двух дочек, которые дерутся сами.']},
  stentor:{hidden:1,n:'Стентор',t:'Воронка',hp:155,atk:14,rate:1.5,spd:0,rng:30,r:18,lo:'root',c:{a:'#FA5A84',b:'#FBA6C2',c:'#FEEED2'},
   d:['<b>Атака:</b> стоит на месте и раз в 6 секунд закручивает вихрь — врагов рядом тянет прямо в раструб, а там сильный укус.','<b>Защита:</b> от удара сжимается в комок и 2 секунды получает меньше урона.','<b>Поведение:</b> не ходит. Ставь туда, куда враги придут сами.']},
- radio:{n:'Радиолярия',t:'Ёж',hp:118,atk:9,rate:1.2,spd:26,rng:8,r:22,lo:'roll',c:{a:'#E0B8F8',b:'#AD5CBF',c:'#FBF6E2'},
-  d:['<b>Защита:</b> кто бьёт её вплотную, ранится об иглы.','<b>Атака:</b> раз в 5 секунд выпускает веер игл во все стороны.','<b>Поведение:</b> катится на иглах.']},
- slime:{n:'Слизевик',t:'Сеть',hp:105,atk:9,rate:1.2,spd:16,rng:8,r:22,lo:'crawl',c:{a:'#FDD206',b:'#F8890A',c:'#FDF79A'},
-  d:['<b>Особое:</b> оставляет на дне жёлтые жилы: враги на них вязнут вдвое, свои лечатся.','<b>Атака:</b> слабая: у ног врага из-под земли выстреливает грибок.','<b>Поведение:</b> растекается медленно, жилы держатся 10 секунд.']},
- tryp:{n:'Трипаносома',t:'Бур',hp:100,atk:21,rate:2.1,spd:36,rng:6,r:18,lo:'slither',c:{a:'#FD7FC0',b:'#BF80FB',c:'#FDF2D5'},
-  d:['<b>Атака:</b> раз в 4 секунды пробивает строй насквозь по прямой и ранит каждого на пути.','<b>Поведение:</b> рывок — отдых, рывок — отдых. После рывка беззащитна.','<b>Ползёт</b> волной, как угорь.']},
- eugl:{n:'Эвглена',t:'Стрелок',hp:78,atk:10,rate:1.1,spd:32,rng:230,r:16,lo:'hover',c:{a:'#D6F45A',b:'#55A010',c:'#F41616'},
-  d:['<b>Атака:</b> стреляет лазером из красного глазка по самому дальнему врагу.','<b>Защита:</b> держит дистанцию; если 3 секунды её не трогают — греется на свету и лечится.','<b>Поведение:</b> висит над дном на жгутике.']},
+ radio:{n:'Радиолярия',t:'Ёж против ближних',hp:118,atk:9,rate:1.2,spd:26,rng:8,r:22,lo:'roll',c:{a:'#E0B8F8',b:'#AD5CBF',c:'#FBF6E2'},
+  d:['<b>Роль — ёж.</b> Выпускает кольцо игл во все стороны — бьёт всех, кто рядом.','<b>Защита:</b> кто ударит её вплотную, сам колется и получает треть своего удара.']},
+ slime:{n:'Слизевик',t:'Глушитель',hp:105,atk:9,rate:1.2,spd:16,rng:8,r:22,lo:'crawl',c:{a:'#FDD206',b:'#F8890A',c:'#FDF79A'},
+  d:['<b>Роль — глушитель.</b> Издалека выращивает гриб под самым опасным врагом: урон маленький, но споры оглушают — враг пропускает свой удар.','<b>Слабость:</b> медленный и сам почти не ранит.']},
+ tryp:{n:'Трипаносома',t:'Бур сквозь строй',hp:100,atk:21,rate:2.1,spd:36,rng:6,r:18,lo:'slither',c:{a:'#FD7FC0',b:'#BF80FB',c:'#FDF2D5'},
+  d:['<b>Роль — бур.</b> Пронзает насквозь всех, кто стоит на одной линии, и возвращается.','<b>Совет:</b> сильнее всего, когда враги выстроились в ряд.']},
+ eugl:{n:'Эвглена',t:'Снайпер',hp:78,atk:10,rate:1.1,spd:32,rng:230,r:16,lo:'hover',c:{a:'#D6F45A',b:'#55A010',c:'#F41616'},
+  d:['<b>Роль — снайпер.</b> Лазером из глазка бьёт самого дальнего врага — достаёт стрелков за спинами.','<b>Особое:</b> если её 3 секунды не трогают, лечится на свету. Хрупкая.']},
  // спрятана, пока не придумана атака: в выборе и у врагов не появляется
  diatom:{hidden:1,n:'Диатомея',t:'Стекло',hp:165,atk:6,rate:1.4,spd:30,rng:8,r:22,lo:'legs2',arm:.65,c:{a:'#C3F8F6',b:'#0EA898',c:'#FFF7E4'},
   d:['<b>Защита:</b> стеклянный панцирь, урона получает почти вдвое меньше.','<b>Особое:</b> встаёт между врагом и самым раненым своим и ловит выстрелы на себя.','<b>Смерть:</b> разбитая взрывается осколками.']},
- didi:{n:'Дидиниум',t:'Пушка',hp:105,atk:30,rate:3.8,spd:14,rng:250,r:22,lo:'legs3',c:{a:'#FE8258',b:'#F26A34',c:'#FEE7B6'},
-  d:['<b>Атака:</b> навесом бьёт тяжёлым ядром по самой плотной группе врагов — задевает всех рядом с местом падения.','<b>Защита:</b> вблизи беспомощен, держится за спинами своих. От выстрела откатывается назад.','<b>Поведение:</b> самый медленный, тяжело шагает на треноге, перезаряжается долго.']},
- vamp:{n:'Кольподелла',t:'Вампир',hp:118,atk:27,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
-  d:['<b>Атака:</b> подлетает к самому сытому врагу и колет трубочкой: глоток — и она толстеет. После трёх глотков становится шариком.','<b>Особое:</b> раздутая летит к самому раненому своему и сливает ему всё высосанное — лечит. Сама сдувается обратно.','<b>Поведение:</b> парит над дном, жилы слизевика её не держат; толстая летает медленнее.']},
+ didi:{n:'Дидиниум',t:'Пушка по куче',hp:105,atk:30,rate:3.8,spd:14,rng:250,r:22,lo:'legs3',c:{a:'#FE8258',b:'#F26A34',c:'#FEE7B6'},
+  d:['<b>Роль — пушка.</b> Редко, но мощно: ядро навесом в самую плотную кучу врагов, ранит всех рядом.','<b>Слабость:</b> медленный, по одиночкам бьёт впустую.']},
+ vamp:{n:'Кольподелла',t:'Вампир-лекарь',hp:118,atk:27,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
+  d:['<b>Роль — вампир-лекарь.</b> Пьёт самого здорового врага и лечится сама; после трёх глотков несёт сок самому раненому своему.','<b>Слабость:</b> раздувшись, летает медленно.']},
  // мелочь, которая появляется в бою
  mini:{n:'Фажонок',t:'',hp:18,atk:3,rate:1,spd:50,rng:5,r:9,lo:'legs6',mini:1,c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},d:['Вылупился из заражённого.']},
  kid:{n:'Дочь вольвокса',t:'',hp:38,atk:5,rate:1,spd:46,rng:5,r:11,lo:'roll',mini:1,c:{a:'#D2F62E',b:'#4CCB5B',c:'#A7E138'},d:['Выкатилась из матки.']},
@@ -196,7 +196,7 @@ function moveTo(u,x,y,dt,sp){
 // Общий темп BPM, сетка — восьмые (STEP). У каждого бойца свой рисунок ударов на два такта (16 шагов);
 // удар приходится точно на шаг сетки. Красные играют тот же рисунок со сдвигом на долю — выходит перекличка.
 const BPM=120,STEP=60/BPM/2;
-const PAT={param:[0,4,8,12],amoeba:[0,6,10],phage:[4,12],volvox:[2,10],radio:[3,11],slime:[2,6,10,14],tryp:[7,15],eugl:[1,5,9,13],didi:[10],vamp:[0,8],mini:[1,5,9,13]};
+const PAT={param:[0,4,8,12],amoeba:[0,6,10],phage:[4,12],volvox:[2,10],radio:[3,11],slime:[6,14],tryp:[7,15],eugl:[1,5,9,13],didi:[10],vamp:[0,8],mini:[1,5,9,13]};
 function onBeat(u){if(!S.newStep||S.t<OPEN)return false;const p=PAT[u.k]||PAT.mini;return p.includes((S.step+1+(u.team?2:0))%16)}
 const GAP=12,ez=t=>t*t*(3-2*t);
 // размеры рисунка бойца в единицах поля: полуширина и высота — меряем по самому рисунку один раз
@@ -267,7 +267,9 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
  if(D.mini){const reach=D.r+K[tg.k].r+D.rng;if(d2(u,tg)>reach){moveTo(u,tg.x-Math.sign(tg.x-u.x)*(D.r+K[tg.k].r)*.8,tg.y,dt);return}u.f=tg.x>u.x?1:-1;if(ready){u.acd=D.rate;u.atkT=.3;hit(u,tg,D.atk,true)}return}
  if(u.k==='amoeba'){// кусь вплотную; мелкого ослабевшего — заглатывает целиком
   if(u.dig||F.some(v=>v.pull&&v.pull.by===u)){u.f=tg.x>u.x?1:-1;return}
-  meleeAI(u,tg,dt,v=>{if(u.cd1<=0&&!u.dig&&v.hp<=70&&K[v.k].r<=24&&v.k!=='decoy'&&!v.pull){v.pull={by:u,t:0,x0:v.x,y0:v.y};u.cd1=9}else{hit(u,v,D.atk,true);impact(u,v,'bite')}});return}
+  {const w=F.filter(v=>v.k!=='decoy').sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];if(w&&(!u.prey||!alive(u.prey)))u.prey=w;if(u.prey&&alive(u.prey))tg=u.tg=u.prey}
+  meleeAI(u,tg,dt,v=>{if(u.cd1<=0&&!u.dig&&v.hp<=v.mhp*.33&&v.k!=='decoy'&&!v.pull){v.pull={by:u,t:0,x0:v.x,y0:v.y};u.cd1=9}else{hit(u,v,D.atk,true);impact(u,v,'bite')}});return}
+ if(u.k==='param'&&!u.pass){const sh=F.filter(v=>BACK(v.k)&&K[v.k].spd>0);if(sh.length){if(!sh.includes(u.hunt))u.hunt=nearest(u,sh);tg=u.tg=u.hunt}}
  if(u.k==='param'){// юркая: проносится мимо цели зигзагом и на лету всаживает две колючки-трихоцисты, не касаясь
   if(u.pass){const P=u.pass,v=P.v;P.t+=dt;const k=cl(P.t/P.dur,0,1),e=ez(k),px=u.x,py=u.y;u.x=P.x0+(P.x1-P.x0)*e+Math.sin(k*Math.PI)*P.bow;u.y=P.y0+(P.y1-P.y0)*e;u.dist+=Math.hypot(u.x-px,u.y-py);u.walking=1;
    if(alive(v)){u.f=v.x>u.x?1:-1;for(const q of[.25,.75])if(k>=q&&P.n<(q<.5?1:2)){P.n++;u.atkT=.3;shoot(u,v,'dart',D.atk*.5)}}if(k>=1)u.pass=null;return}
@@ -286,7 +288,8 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(ready&&inR(tg)){u.acd=D.rate;startAtk(u,STEP,()=>{for(let i=0;i<10;i++){const a=i/10*TAU+u.dist/22;S.proj.push({k:'needle',x:u.x,y:u.y-dims(u.k).h*.45,vx:Math.cos(a)*260,vy:Math.sin(a)*260*.7,dmg:D.atk,team:u.team,life:.85,by:u})}fx('burst',u.x,u.y-dims(u.k).h*.45,{team:u.team})});return}
   post(u,tg,dt);return}
  if(u.k==='slime'){// сеть ползёт к врагу, гриб вырастает у него под ногами
-  if(ready&&inR(tg)){u.acd=D.rate;const v=tg;startAtk(u,STEP,()=>{if(alive(v)){fx('sprout',v.x,v.y+5,{team:u.team,life:.9});hit(u,v,D.atk,false)}});return}post(u,tg,dt);return}
+  {const dz=F.filter(v=>inR(v)&&K[v.k].atk>0&&!(v.stun>0)).sort((a,b)=>K[b.k].atk-K[a.k].atk)[0];if(dz)tg=dz}
+  if(ready&&inR(tg)){const v=tg;startAtk(u,STEP,()=>{if(alive(v)){fx('sprout',v.x,v.y+5,{team:u.team,life:.9});hit(u,v,D.atk,false);v.stun=Math.max(v.stun||0,.9);v.windT=0;v.wind=0}});return}post(u,tg,dt);return}
  if(u.k==='eugl'){const far=F.reduce((a,v)=>d2(u,v)>d2(u,a)?v:a,F[0]),aim=inR(far)?far:tg;post(u,tg,dt);u.f=aim.x>u.x?1:-1;
   if(ready&&inR(aim)){u.acd=D.rate;u.atkT=.3;shoot(u,aim,'laser',D.atk)}return}
  if(u.k==='didi'){if(u.rec>0){u.x-=u.f*60*dt;return}
@@ -294,6 +297,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
     S.proj.push({k:'ball',lob:1,x:u.x,y:u.y,x0:u.x,y0:u.y,x1:cx,y1:cy,z0:46,z:46,t:0,dur:STEP*3,dmg:D.atk,team:u.team,life:9,by:u});u.fired=(u.fired||0)+1;u.rec=.35;u.f=cx>u.x?1:-1}return}
   let best=null,bs=-1;for(const v of F){if(!inR(v))continue;let n=0;for(const w of F)if(d2(v,w)<60)n++;const sc=n-d2(u,v)/1000;if(sc>bs){bs=sc;best=v}}
   if(ready&&best){u.f=best.x>u.x?1:-1;u.acd=D.rate;u.aim=u.aimD=STEP*3;u.aimV=best;return}post(u,tg,dt);return}
+ if(u.k==='phage'&&!u.leap){const cl0=F.filter(v=>!(v.inf>0)&&v.k!=='decoy');if(cl0.length&&tg.inf>0)tg=u.tg=nearest(u,cl0)}
  if(u.k==='phage'){// прыгун: высокий прыжок на цель, укол шприцем и прыжок обратно
   if(u.leap){const L=u.leap;L.t+=dt;const k=cl(L.t/L.dur,0,1);u.x=L.x0+(L.x1-L.x0)*k;u.y=L.y0+(L.y1-L.y0)*k;u.z=Math.sin(k*Math.PI)*(L.back?34:62);u.leapK=k;
    if(k>=1){u.leap=null;u.z=0;u.leapK=undefined;if(!L.back){u.atkT=.3;if(alive(L.v)){hit(u,L.v,D.atk,true);L.v.inf=5;L.v.infT=u.team;impact(u,L.v,'stab')}u.leap={t:-.22,dur:.5,x0:u.x,y0:u.y,x1:L.x0,y1:L.y0,back:1}}}return}
@@ -398,6 +402,7 @@ function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,p
  // полоска сил
  if(u.k!=='decoy'){const sp=SPR[u.k],hh=sp?sp.H*sp.K*vs:D.r*2.4*vs,bw=Math.max(24,D.r*1.5)*s,bh=3.5,by=py-(u.z||0)*s-hh-8,k=cl(u.hp/u.mhp,0,1);
   g.fillStyle=u.team?'rgba(224,38,60,.22)':'rgba(47,107,255,.22)';g.beginPath();g.roundRect(px-bw/2,by,bw,bh,bh/2);g.fill();
+  if(u.stun>0&&!u.born){g.fillStyle='#FFD23F';for(let i=0;i<3;i++){const a=S.at*7+i*TAU/3;g.beginPath();g.arc(px+Math.cos(a)*9*s,by-7+Math.sin(a)*3*s,2.2*s,0,TAU);g.fill()}}
   if(k>0){g.fillStyle=u.team?'#E0263C':'#2F6BFF';g.beginPath();g.roundRect(px-bw/2,by,Math.max(bh,bw*k),bh,bh/2);g.fill()}}}
 // грибок слизевика выстреливает из-под земли у ног врага
 function drawSprout(f,t){const s=LAY.R/DR,vs=s*VSC;g.save();g.translate(LAY.x+f.x*s,LAY.y+f.y*s);g.scale(vs,vs);try{SPR.slime.sprout(g,cl(f.t/f.life,0,1),t,LWS/vs,f.team)}catch(e){console.error('sprout',e)}g.restore()}
