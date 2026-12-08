@@ -1049,3 +1049,145 @@ function render(o){const bx=o.sway,by=o.drop,rot=o.rot;
  dot(-78,-635,39);dot(79,-635,39);g.restore()}
 SPR.diatom=_sp.make({COL,K:.062,H:1120,init,step,params,render,setG,setLW});
 })();
+
+// ===== didinium (concepts/didinium-anim.html) =====
+(()=>{
+let g=null;const TAU=Math.PI*2;
+const INK='#14112B',BG='#DDF2A0';
+// рисунок на теле приглушён: ядро и гранулы ближе к цвету тела
+const COL={body:'#FE8258',nuc:'#F26A34',spot:'#FEAE70',cream:'#FEE7B6',cil:'#37021A',ball:'#FEDA80'};
+let LWR=3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
+function crTo(p){const n=p.length,at=i=>p[Math.max(0,Math.min(n-1,i))];g.lineTo(p[0][0],p[0][1]);for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}}
+function strokeNow(w){g.lineWidth=w||LWR;g.strokeStyle=INK;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function _dot0(x,y,r,col){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col||INK;g.fill()}
+
+// всё обведено по эскизу; начало координат — земля под серединой
+const BODY=[[0,-936],[88,-930],[150,-915],[192,-890],[214.5,-858],[233,-828],[245,-808],[257,-788],[265,-768],[272.5,-748],[279,-728],[285,-708],[289.5,-688],[293.5,-668],[296.5,-648],[299.5,-628],[300.5,-608],[301.5,-588],[301.5,-568],[301,-548],[299,-528],[297,-508],[294.5,-488],[292,-468],[289,-448],[286,-428],[283,-408],[279.5,-388],[275.5,-368],[270.5,-348],[264.5,-328],[257.5,-308],[249,-288],[239.5,-268],[228.5,-248],[215,-228],[199.5,-208],[181,-188],[158.5,-168],[130,-148],[111,-138],[86.5,-128],[58,-120],[31,-115],[0,-113],[-31,-115],[-58,-120],[-86.5,-128],[-111,-138],[-130,-148],[-158.5,-168],[-181,-188],[-199.5,-208],[-215,-228],[-228.5,-248],[-239.5,-268],[-249,-288],[-257.5,-308],[-264.5,-328],[-270.5,-348],[-275.5,-368],[-279.5,-388],[-283,-408],[-286,-428],[-289,-448],[-292,-468],[-294.5,-488],[-297,-508],[-299,-528],[-301,-548],[-301.5,-568],[-301.5,-588],[-300.5,-608],[-299.5,-628],[-296.5,-648],[-293.5,-668],[-289.5,-688],[-285,-708],[-279,-728],[-272.5,-748],[-265,-768],[-257,-788],[-245,-808],[-233,-828],[-214.5,-858],[-192,-890],[-150,-915],[-88,-930]];
+const NUC=[[-40,-663],[-63,-659],[-84,-650],[-101,-634],[-109,-612],[-103,-589],[-87,-572],[-66,-562],[-43,-557],[-19,-554],[4,-551],[26,-544],[45,-529],[54,-508],[46,-486],[27,-472],[5,-467],[-20,-466],[-44,-468],[-68,-467],[-92,-463],[-114,-456],[-134,-445],[-152,-428],[-156,-405],[-163,-383],[-167,-360],[-166,-336],[-156,-315],[-141,-296],[-122,-281],[-101,-272],[-77,-270],[-55,-278],[-41,-296],[-39,-319],[-48,-340],[-66,-356],[-68,-378],[-55,-391],[-34,-396],[-10,-396],[15,-395],[40,-394],[65,-395],[88,-399],[110,-408],[128,-425],[144,-442],[156,-462],[164,-484],[166,-508],[163,-531],[156,-553],[144,-574],[130,-592],[112,-610],[93,-624],[74,-636],[53,-646],[31,-654],[9,-660],[-15,-663]];
+const YEL=[[228,-689,13.3],[-204,-675,14.9],[193,-645,25.9],[-236,-630,25.7],[-182,-614,14.9],[220,-597,14.9],[-126,-562,12.8],[-183,-504,25.9],[-82,-509,12.9],[32,-248,61.1]];
+const DOTS=[[-228,-732],[258,-643],[-223,-555],[210,-528],[-21,-509],[136,-285],[-188,-276],[172,-256],[130,-199],[-45,-170]],DOTR=11.4;
+const ELL=[-117.5,-216.5,18.9,34.8,125.2*Math.PI/180];
+const EYES=[[-114.5,-676],[114.5,-676]],EYER=30.5;
+// пояски ресничек: верхний — по краю воротничка, средний — по шву бочонка
+const COLLAR={y:-890,a:190,b:57},TOPR={y:-890,a:190,b:57,n:36,len:95,w:15,kb:2.6,back:.8,bstep:1},BAND={y:-495,a:295,b:86,n:62,len:88,w:15,kb:2.6,back:1,bstep:2};
+// хоботок: ширина по высоте над основанием (основание — овал на воротничке)
+const PB={y:-893,len:231,base:110,bb:20,rim:34,hole:[34,16]};
+const PW=[[0,110],[7,92],[25,78],[45,68],[65,62],[85,58],[107,56],[231,55.5]];
+// ножки-лафет: бёдра в теле, ступни на земле (передняя ближе к нам — ниже)
+const HIPS=[[-151,-230],[0,-118],[151,-230]],FEET=[[-206,-2],[0,17],[206,-2]],LEGW=72;
+// косая тень от бочонка на ножках: всё выше линии (слева ниже, справа выше) в тени; привязана к телу и стоит на месте, ножки проходят сквозь неё
+const LSH=[[-500,-400],[500,-400],[500,-190],[-500,-30]];
+const NJ=YEL.length+DOTS.length+1;
+
+function bodyPath(){g.beginPath();cr(BODY,true)}
+function pw(h){if(h<=0)return PW[0][1];for(let i=1;i<PW.length;i++)if(h<=PW[i][0]){const[a,wa]=PW[i-1],[b,wb]=PW[i],k=(h-a)/(b-a);return wa+(wb-wa)*k}return PW[PW.length-1][1]}
+
+// ресничка: от основания по направлению d, сужается к кончику; дугой загибается вниз — чем выше торчит, тем сильнее
+function cilium(x,y,dx,dy,len,w){const a0=Math.atan2(dy,dx),k=(dx>=0?1:-1)*1.25*(1-dy)/2,N=7,Lp=[],Rp=[];let px=x,py=y;
+ for(let i=0;i<=N;i++){const f=i/N,a=a0+k*f,hw=w/2*(1-f);if(i>0){px+=Math.cos(a0+k*(f-.5/N))*len/N;py+=Math.sin(a0+k*(f-.5/N))*len/N}
+  Lp.push([px-Math.sin(a)*hw,py+Math.cos(a)*hw]);Rp.push([px+Math.sin(a)*hw,py-Math.cos(a)*hw])}
+ g.beginPath();cr(Lp.concat(Rp.reverse().slice(1)),false);g.closePath();g.fill()}
+// поясок: front — передняя половина (свисает на тело) или задняя (торчит из-за тела); ph — волна биения
+function fringe(R,front,ph,amp,flare){g.fillStyle=COL.cil;
+ for(let i=0;i<R.n;i++){const th=(i+.5)/R.n*TAU,sn=Math.sin(th);if((sn>=0)!==front||(sn<0&&i%R.bstep))continue;
+  const x=R.a*Math.cos(th),y=R.y+R.b*sn,kb=sn>=0?1:R.kb;let dx=Math.cos(th)/R.a,dy=sn/(R.b*kb);const m=Math.hypot(dx,dy);dx/=m;dy/=m;
+  const da=amp*.17*Math.sin(ph-th*4)+flare*.25*Math.sign(Math.cos(th))*Math.abs(sn),ca=Math.cos(da),sa=Math.sin(da);
+  cilium(x,y,dx*ca-dy*sa,dx*sa+dy*ca,R.len*(sn<0?R.back:1)*(1+.22*Math.pow(Math.abs(Math.cos(th)),3))*(1+flare*.15),R.w)}}
+
+// хоботок-ствол: bend — изгиб к цели, ln — длина (сжатие при выстреле), bul — где сейчас заряд (0..1), bulA — его толщина
+function proboscis(bend,ln,bul,bulA){const N=26,L=PB.len*ln,fat=1/Math.sqrt(ln),R=[],Lf=[];let x=0,y=PB.y,a=0;
+ for(let i=0;i<=N;i++){const h=i/N*L,f=h/L;if(i>0){const dh=L/N;a=bend*ease((f-.12)/.88);x+=Math.sin(a)*dh;y-=Math.cos(a)*dh}
+  let w=pw(f*PB.len)*(f<.2?1:fat);if(bul>=0)w+=bulA*Math.exp(-Math.pow((f-bul)/.2,2))*Math.min(1,(1-f)/.25);
+  const nx=Math.cos(a),ny=Math.sin(a);R.push([x+nx*w,y+ny*w]);Lf.push([x-nx*w,y-ny*w])}
+ const tip={x,y,a,w:pw(PB.len)*fat};
+ // заливка: правый край — край отверстия — левый край — овал основания
+ const rim=()=>{g.ellipse(x,y,tip.w,PB.rim*fat,a,0,-Math.PI,true)};
+ const Lr=Lf.slice().reverse();
+ g.beginPath();g.moveTo(R[0][0],R[0][1]);crTo(R);rim();crTo(Lr);
+ g.ellipse(0,PB.y,PB.base,PB.bb,0,Math.PI,0,true);g.closePath();g.fillStyle=COL.cream;g.fill();
+ g.beginPath();g.moveTo(R[0][0],R[0][1]);crTo(R);rim();crTo(Lr);strokeNow();
+ g.beginPath();g.ellipse(x,y,tip.w,PB.rim*fat,a,0,TAU);strokeNow();
+ g.beginPath();g.ellipse(x,y-2,PB.hole[0]*fat,PB.hole[1]*fat,a,0,TAU);g.fillStyle=COL.cil;g.fill();
+ return tip}
+
+function leg(hx,hy,fx,fy,sh){g.lineCap='round';g.beginPath();g.moveTo(hx,hy);g.lineTo(fx,fy);g.lineWidth=LEGW;g.strokeStyle=INK;g.stroke();g.lineWidth=LEGW-2*LWR;g.strokeStyle=COL.cream;g.stroke();
+ if(sh){g.save();g.beginPath();sh.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();g.beginPath();g.moveTo(hx,hy);g.lineTo(fx,fy);g.lineWidth=LEGW;g.strokeStyle=INK;g.stroke();g.restore()}}
+
+// o: bx,by — сдвиг тела; lean — наклон вокруг низа; sx,sy — сплющивание; feet — ступни [x,y] (Л, П, Пр) в тех же координатах;
+// bend,ln,bul,bulA — ствол; ph,amp,flare — реснички; jel — смещения гранул; nuc — смещение ядра; blink — глаза
+function drawDid(o){const PV=-113,ca=Math.cos(o.lean),sa=Math.sin(o.lean);
+ const M=([x,y])=>{const X=x*o.sx,Y=(y-PV)*o.sy;return[o.bx+X*ca-Y*sa,o.by+PV+X*sa+Y*ca]};
+ const into=()=>{g.save();g.translate(o.bx,o.by+PV);g.rotate(o.lean);g.scale(o.sx,o.sy);g.translate(0,-PV)};
+ // задние реснички среднего пояска и боковые ножки — за телом
+ into();fringe(BAND,false,o.ph,o.amp,o.flare);g.restore();
+ const SHW=LSH.map(M);
+ for(const i of[0,2]){const h=M(HIPS[i]);leg(h[0],h[1],o.feet[i][0],o.feet[i][1],SHW)}
+ into();
+ bodyPath();g.fillStyle=COL.body;g.fill();
+ g.save();bodyPath();g.clip();
+ const J=o.jel||[],jo=i=>J[i]||{ox:0,oy:0};
+ const nj=jo(NJ-1);g.save();g.translate(nj.ox,nj.oy);g.translate(0,-470);g.rotate(o.nucA||0);g.translate(0,470);g.beginPath();cr(NUC,true);g.fillStyle=COL.nuc;g.fill();g.restore();
+ YEL.forEach(([x,y,r],i)=>{const q=jo(i);dot(x+q.ox,y+q.oy,r,COL.spot)});
+ DOTS.forEach(([x,y],i)=>{const q=jo(YEL.length+i);dot(x+q.ox,y+q.oy,DOTR,COL.nuc)});
+ {const q=jo(YEL.length-1);g.beginPath();g.ellipse(ELL[0]+q.ox*.8,ELL[1]+q.oy*.8,ELL[2],ELL[3],ELL[4],0,TAU);g.fillStyle=COL.nuc;g.fill()}
+ g.restore();
+ bodyPath();strokeNow();
+ // передние реснички среднего пояска свисают на низ бочонка (по бокам — за край), шов поверх
+ fringe(BAND,true,o.ph,o.amp,o.flare);
+ g.beginPath();g.ellipse(0,BAND.y,BAND.a,BAND.b,0,0,Math.PI);strokeNow();
+ // верхний поясок — из-под воротничка
+ fringe(TOPR,false,o.ph+1,o.amp,o.flare);fringe(TOPR,true,o.ph+1,o.amp,o.flare);
+ g.beginPath();g.ellipse(0,COLLAR.y,COLLAR.a,COLLAR.b,0,0,TAU);g.fillStyle=COL.body;g.fill();strokeNow();
+ const tip=proboscis(o.bend,o.ln,o.bul,o.bulA);
+ for(const[x,y]of EYES){_sp.eye(g,x,y,EYER,EYER*o.blink,LWR,0)}
+ g.restore();
+ // передняя ножка — поверх низа
+ {const h=M(HIPS[1]);leg(h[0],h[1],o.feet[1][0],o.feet[1][1],SHW)}
+ // где дуло в общих координатах — отсюда вылетает ядро
+ const T=M([tip.x,tip.y]);return{x:T[0],y:T[1],a:tip.a+o.lean}}
+
+// ядро: жёлтая гранула с обводкой
+function ball(x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=COL.ball;g.fill();strokeNow();g.beginPath();g.arc(x-r*.35,y-r*.35,r*.22,0,TAU);g.fillStyle='#FFF4D2';g.fill()}
+function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
+function setG(x){g=x}
+function setLW(x){LWR=x}
+
+// --- в бою ---
+// тренога: ступни переставляются по очереди, пока бочонок едет вперёд; стоящая ступня не скользит
+const SW=90,SF=.67;
+function init(u){return{cyc:0,run:0,lean:0,lv:0,sy:1,syv:0,drop:0,dv:0,bend:0,bv:0,ln:1,lnv:0,cph:0,amp:1,flare:0,nucA:0,nav:0,
+ shots:u.fired||0,blinkAt:2+Math.random()*3,jel:Array.from({length:NJ},()=>({ox:0,oy:0,vx:0,vy:0}))}}
+function feetNow(A){return FEET.map(([x,y],i)=>{const p=((A.cyc+i/3)%1+1)%1;let r,l=0;
+ if(p<SF)r=SW*(.5-p/SF);else{const q=(p-SF)/(1-SF);r=SW*(-.5+ease(q));l=Math.sin(Math.PI*q)*26}
+ return[x+r*A.run,y-l*A.run]})}
+function step(u,A,dt,t){const v=Math.abs(A.v);A.run+=((v>6?1:0)-A.run)*Math.min(1,dt*5);A.cyc+=v*dt/(SW/SF);
+ let leanT=.012*Math.sin(t*1.2),syT=1+.012*Math.sin(t*2),dropT=0,bendT=.04*Math.sin(t*1.3),amp=1,phs=v>6?6:3;
+ if(A.run>.05){const f=feetNow(A);leanT+=((f[0][1]-FEET[0][1])-(f[2][1]-FEET[2][1]))/26*-.012*A.run;dropT=4*A.run*Math.abs(Math.sin(A.cyc*TAU*3))}
+ // наводка и заряд: ствол гнётся к цели, по нему снизу вверх идёт утолщение
+ A.bul=-1;if(u.aim>0&&u.aimD){const k=1-u.aim/u.aimD;bendT=.32*ease(k/.45);leanT=-.03*ease(k/.45);syT=1-.04*ease(k/.45);
+  if(k>.45){const q=(k-.45)/.55;A.bul=.08+.72*ease(q);A.bulA=30*Math.sin(Math.PI*Math.min(1,q*1.05));amp=1.6;phs=9}}
+ // выстрел: ствол сжимается и пружинит, бочонок откидывается, начинка плещется
+ const n=u.fired||0;if(n>A.shots){A.shots=n;A.lnv-=7;A.lv-=2.2;A.syv-=3.5;A.bv-=6;A.flare=1;A.nav-=2;A.jel.forEach((q,i)=>{q.vx-=380+40*(i%4);q.vy+=120})}
+ if(u.rec>0)bendT=.32*Math.min(1,u.rec/.35);
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.lv+=(Math.random()<.5?-1:1)*1.2;A.syv-=2;A.jel.forEach(q=>{q.vx+=(Math.random()-.5)*400;q.vy-=160})}}else A.hurt=0;
+ A.flare=Math.max(0,A.flare-dt*2.2);
+ A.lv+=(-90*(A.lean-leanT)-9*A.lv)*dt;A.lean=clamp(A.lean+A.lv*dt,-.2,.2);
+ A.syv+=(-140*(A.sy-syT)-11*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.82,1.12);
+ A.dv+=(-150*(A.drop-dropT)-14*A.dv)*dt;A.drop+=A.dv*dt;
+ A.bv+=(-110*(A.bend-bendT)-9*A.bv)*dt;A.bend+=A.bv*dt;
+ A.lnv+=(-160*(A.ln-1)-10*A.lnv)*dt;A.ln=clamp(A.ln+A.lnv*dt,.72,1.12);
+ A.cph+=dt*phs;A.amp+=(amp-A.amp)*Math.min(1,dt*5);
+ const ax=clamp(A.acc,-40000,40000);
+ A.jel.forEach((q,i)=>{const k=26+7*(i%5),tx=Math.sin(t*(.6+.09*(i%5))+i*1.7)*7,ty=Math.cos(t*(.5+.07*(i%4))+i*2.3)*6+(1-A.sy)*90*(.5+.1*(i%5));
+  q.vx+=(-k*(q.ox-tx)-2.6*q.vx-ax*(.02+.004*(i%4)))*dt;q.vy+=(-k*(q.oy-ty)-2.6*q.vy)*dt;q.ox=clamp(q.ox+q.vx*dt,-38,38);q.oy=clamp(q.oy+q.vy*dt,-30,30)});
+ A.nav+=(-30*A.nucA-2.2*A.nav-ax*.00008)*dt;A.nucA=clamp(A.nucA+A.nav*dt,-.12,.12);
+ if(t>A.blinkAt+.13)A.blinkAt=t+2.5+Math.random()*2.5}
+function params(u,A,t){return{t,bx:0,by:A.drop,lean:A.lean,sx:1/Math.sqrt(A.sy),sy:A.sy,feet:feetNow(A),bend:A.bend,ln:A.ln,bul:A.bul,bulA:A.bulA||0,
+ ph:A.cph,amp:A.amp,flare:A.flare,jel:A.jel.map(q=>({ox:q.ox,oy:q.oy})),nucA:A.nucA,blink:t>A.blinkAt&&t<A.blinkAt+.13?.12:1}}
+function render(o){drawDid(o)}
+SPR.didi=_sp.make({COL,K:.05,H:1180,init,step,params,render,setG,setLW});
+// ядро — жёлтая гранула из его начинки
+SPR.didi.ball=(ctx,lw,team)=>SPR.didi.paint(ctx,.14,lw,team,()=>ball(0,0,44));
+})();

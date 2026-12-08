@@ -9,7 +9,7 @@
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-NAMES = ['amoeba', 'paramecium', 'phage', 'volvox', 'stentor', 'radiolaria', 'slime', 'trypanosome', 'euglena', 'diatom']
+NAMES = ['amoeba', 'paramecium', 'phage', 'volvox', 'stentor', 'radiolaria', 'slime', 'trypanosome', 'euglena', 'diatom', 'didinium']
 CANVAS = "const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;"
 # точечные правки рисунка: глаза у чужих другие, холста страницы в игре нет
 PATCH = {
@@ -18,6 +18,8 @@ PATCH = {
     'trypanosome': [("g.beginPath();g.ellipse(x,y,r,r*o.eye,0,0,TAU);g.fillStyle=INK;g.fill()",
                      "_sp.eye(g,x,y,r,r*o.eye,LWR,0)")],
     'volvox': [("const W=c.width;\n", "")],
+    'didinium': [("g.beginPath();g.ellipse(x,y,EYER,EYER*o.blink,0,0,TAU);g.fillStyle=INK;g.fill()",
+                  "_sp.eye(g,x,y,EYER,EYER*o.blink,LWR,0)")],
     'euglena': [("mix(COL.chl,'#8FD43A',o.glow)", "mix(COL.chl,_sp.foe?_sp.foeHex('#8FD43A'):'#8FD43A',o.glow)")],
 }
 

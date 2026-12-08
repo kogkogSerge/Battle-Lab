@@ -263,3 +263,40 @@ function render(o){const bx=o.sway,by=o.drop,rot=o.rot;
  if(o.crack<.6){g.beginPath();g.moveTo(-170,-760);g.lineTo(-110,-700);g.lineTo(-150,-610);g.lineTo(-95,-540);if(o.crack<.3){g.moveTo(160,-430);g.lineTo(105,-370);g.lineTo(150,-300);g.lineTo(100,-240)}strokeNow(LWR*1.3)}
  dot(-78,-635,39);dot(79,-635,39);g.restore()}
 SPR.diatom=_sp.make({COL,K:.062,H:1120,init,step,params,render,setG,setLW});
+
+//@@ didinium
+// тренога: ступни переставляются по очереди, пока бочонок едет вперёд; стоящая ступня не скользит
+const SW=90,SF=.67;
+function init(u){return{cyc:0,run:0,lean:0,lv:0,sy:1,syv:0,drop:0,dv:0,bend:0,bv:0,ln:1,lnv:0,cph:0,amp:1,flare:0,nucA:0,nav:0,
+ shots:u.fired||0,blinkAt:2+Math.random()*3,jel:Array.from({length:NJ},()=>({ox:0,oy:0,vx:0,vy:0}))}}
+function feetNow(A){return FEET.map(([x,y],i)=>{const p=((A.cyc+i/3)%1+1)%1;let r,l=0;
+ if(p<SF)r=SW*(.5-p/SF);else{const q=(p-SF)/(1-SF);r=SW*(-.5+ease(q));l=Math.sin(Math.PI*q)*26}
+ return[x+r*A.run,y-l*A.run]})}
+function step(u,A,dt,t){const v=Math.abs(A.v);A.run+=((v>6?1:0)-A.run)*Math.min(1,dt*5);A.cyc+=v*dt/(SW/SF);
+ let leanT=.012*Math.sin(t*1.2),syT=1+.012*Math.sin(t*2),dropT=0,bendT=.04*Math.sin(t*1.3),amp=1,phs=v>6?6:3;
+ if(A.run>.05){const f=feetNow(A);leanT+=((f[0][1]-FEET[0][1])-(f[2][1]-FEET[2][1]))/26*-.012*A.run;dropT=4*A.run*Math.abs(Math.sin(A.cyc*TAU*3))}
+ // наводка и заряд: ствол гнётся к цели, по нему снизу вверх идёт утолщение
+ A.bul=-1;if(u.aim>0&&u.aimD){const k=1-u.aim/u.aimD;bendT=.32*ease(k/.45);leanT=-.03*ease(k/.45);syT=1-.04*ease(k/.45);
+  if(k>.45){const q=(k-.45)/.55;A.bul=.08+.72*ease(q);A.bulA=30*Math.sin(Math.PI*Math.min(1,q*1.05));amp=1.6;phs=9}}
+ // выстрел: ствол сжимается и пружинит, бочонок откидывается, начинка плещется
+ const n=u.fired||0;if(n>A.shots){A.shots=n;A.lnv-=7;A.lv-=2.2;A.syv-=3.5;A.bv-=6;A.flare=1;A.nav-=2;A.jel.forEach((q,i)=>{q.vx-=380+40*(i%4);q.vy+=120})}
+ if(u.rec>0)bendT=.32*Math.min(1,u.rec/.35);
+ if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.lv+=(Math.random()<.5?-1:1)*1.2;A.syv-=2;A.jel.forEach(q=>{q.vx+=(Math.random()-.5)*400;q.vy-=160})}}else A.hurt=0;
+ A.flare=Math.max(0,A.flare-dt*2.2);
+ A.lv+=(-90*(A.lean-leanT)-9*A.lv)*dt;A.lean=clamp(A.lean+A.lv*dt,-.2,.2);
+ A.syv+=(-140*(A.sy-syT)-11*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.82,1.12);
+ A.dv+=(-150*(A.drop-dropT)-14*A.dv)*dt;A.drop+=A.dv*dt;
+ A.bv+=(-110*(A.bend-bendT)-9*A.bv)*dt;A.bend+=A.bv*dt;
+ A.lnv+=(-160*(A.ln-1)-10*A.lnv)*dt;A.ln=clamp(A.ln+A.lnv*dt,.72,1.12);
+ A.cph+=dt*phs;A.amp+=(amp-A.amp)*Math.min(1,dt*5);
+ const ax=clamp(A.acc,-40000,40000);
+ A.jel.forEach((q,i)=>{const k=26+7*(i%5),tx=Math.sin(t*(.6+.09*(i%5))+i*1.7)*7,ty=Math.cos(t*(.5+.07*(i%4))+i*2.3)*6+(1-A.sy)*90*(.5+.1*(i%5));
+  q.vx+=(-k*(q.ox-tx)-2.6*q.vx-ax*(.02+.004*(i%4)))*dt;q.vy+=(-k*(q.oy-ty)-2.6*q.vy)*dt;q.ox=clamp(q.ox+q.vx*dt,-38,38);q.oy=clamp(q.oy+q.vy*dt,-30,30)});
+ A.nav+=(-30*A.nucA-2.2*A.nav-ax*.00008)*dt;A.nucA=clamp(A.nucA+A.nav*dt,-.12,.12);
+ if(t>A.blinkAt+.13)A.blinkAt=t+2.5+Math.random()*2.5}
+function params(u,A,t){return{t,bx:0,by:A.drop,lean:A.lean,sx:1/Math.sqrt(A.sy),sy:A.sy,feet:feetNow(A),bend:A.bend,ln:A.ln,bul:A.bul,bulA:A.bulA||0,
+ ph:A.cph,amp:A.amp,flare:A.flare,jel:A.jel.map(q=>({ox:q.ox,oy:q.oy})),nucA:A.nucA,blink:t>A.blinkAt&&t<A.blinkAt+.13?.12:1}}
+function render(o){drawDid(o)}
+SPR.didi=_sp.make({COL,K:.05,H:1180,init,step,params,render,setG,setLW});
+// ядро — жёлтая гранула из его начинки
+SPR.didi.ball=(ctx,lw,team)=>SPR.didi.paint(ctx,.14,lw,team,()=>ball(0,0,44));
