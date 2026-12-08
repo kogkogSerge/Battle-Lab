@@ -280,18 +280,40 @@ document.getElementById('bSp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?3:1;docu
 cv.addEventListener('pointerup',e=>{if(S.st==='end'){prep();return}const s=LAY.R/DR,x=(e.clientX-LAY.x)/s,y=(e.clientY-LAY.y)/s;let b=null,bd=1e9;for(const u of S.units){if(!alive(u))continue;const d=Math.hypot(u.x-x,(u.y-K[u.k].r*1.2)-y);if(d<K[u.k].r*1.8&&d<bd){bd=d;b=u}}if(b)showCard(b.k);else closeCard()});
 
 // ===== кадр =====
-// гипертрофированные, как в мультфильме, движения тела вокруг ног бойца
-function toon(u){let sx=1,sy=1,dx=0,lean=0;const root=K[u.k].spd===0;
- if(u.wind>0){const w=u.wind;sx+=.24*w;sy-=.22*w;dx-=root?0:7*w;lean-=.28*w} // замах: присел и откинулся назад
- if(u.atkT>0){const k=1-u.atkT/.3,e=Math.exp(-4.5*k)*Math.cos(k*10);sx-=.22*e;sy+=.3*e;dx+=root?0:16*e;lean+=.42*e} // удар: вытянулся вперёд и обратно с перелётом
- if(u.hurtT>0){const k=1-u.hurtT/.3,e=Math.exp(-4*k)*Math.cos(k*13);sx+=.32*e;sy-=.32*e;lean-=.18*e;dx-=root?0:5*e;dx+=Math.floor(u.hurtT*40)%2?1.5:-1.5} // попали: сплющило
- return{sx,sy,dx,lean}}
+// гипертрофированные, как в мультфильме, движения тела вокруг ног — у каждого бойца своё
+// w — замах (0..1), k — ход удара (0..1), e — затухающий отскок после удара
+function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.atkT>0,k=at?1-u.atkT/.3:0,e=at?Math.exp(-4.5*k)*Math.cos(k*10):0,hop=at?Math.sin(k*Math.PI):0;
+ switch(u.k){
+  case'amoeba': // кусь: расплылась вширь, потом вскочила вверх с открытой пастью
+   sx+=.3*w;sy-=.28*w;dy-=14*hop;sy+=.38*e;sx-=.22*e;break;
+  case'param': // выпад: сжалась назад, вытянулась стрелой вперёд
+   sx-=.12*w;sy+=.1*w;lean-=.25*w;lean+=.45*e;sx+=.3*e;sy-=.18*e;break;
+  case'phage': // прыгун: глубоко присел перед прыжком, в полёте вытянут, при уколе сплющило
+   sy-=.3*w;sx+=.18*w;if(u.leap){const q=Math.sin((u.leapK||0)*Math.PI);sy+=.22*q;sx-=.12*q}sy-=.34*e;sx+=.24*e;break;
+  case'volvox': // шар: перед разгоном сжимается пружиной, при таране плющится о цель
+   sx-=.2*w;sy+=.16*w;lean-=.3*w;sx-=.32*e;sy+=.28*e;if(u.ram&&u.ram.ph===1){sx+=.14;sy-=.1}break;
+  case'vamp': // клевок трубочкой: откинулась и вытянулась вперёд, раздувшись
+   lean-=.2*w;lean+=.32*e;sx+=.15*Math.abs(e);sy+=.12*Math.abs(e);break;
+  case'eugl': // отдача после выстрела: откинуло назад
+   lean+=.12*w;lean-=.34*e;dx-=8*Math.max(0,e);break;
+  case'didi':{// наводка — присел, выстрел — откат с приседом
+   const a=u.aim>0&&u.aimD?1-u.aim/u.aimD:0,r=u.rec>0?u.rec/.35:0;sy-=.16*a;sx+=.1*a;sy-=.22*r;sx+=.18*r;lean-=.25*r;break}
+  case'radio': // сжался в комок и разом распахнул иглы
+   sx-=.22*w;sy-=.22*w;sx+=.36*e;sy+=.36*e;break;
+  case'slime': // присел, потом вытянулся вверх — гриб у врага вырастает в тот же миг
+   sy-=.25*w;sx+=.15*w;sy+=.32*e;sx-=.15*e;break;
+  case'tryp': // в рывке вытягивается в струну
+   if(u.dash){sx+=.32;sy-=.16}break;
+  default: dy-=8*hop}
+ if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.32*h;sy-=.32*h;lean-=.18*h;dx-=5*h;dx+=Math.floor(u.hurtT*40)%2?1.5:-1.5} // попали: сплющило
+ if(K[u.k].spd===0)dx=0;
+ return{sx,sy,dx,dy,lean}}
 function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,py=LAY.y+u.y*s;
  // тень и кольцо команды
  g.save();g.translate(px,py);g.fillStyle=u.team?'rgba(224,38,60,.18)':'rgba(47,107,255,.18)';g.beginPath();g.ellipse(0,2*vs,D.r*1.15*vs,D.r*.38*vs,0,0,TAU);g.fill();g.restore(); // тень под бойцом — без контура
  g.save();g.translate(px,py-(u.z||0)*s);let sc=vs;if(u.born>0)sc*=1-u.born*1.5;
  // мультяшная игра телом: замах, растяжка в удар, отскок, сплющивание от попадания
- const T=toon(u);g.translate(u.f*T.dx*s,0);g.transform(1,0,-u.f*T.lean,1,0,0);
+ const T=toon(u);g.translate(u.f*T.dx*s,T.dy*s);g.transform(1,0,-u.f*T.lean,1,0,0);
  // разворот: Туфелька и Трипаносома отражаются целиком, у остальных тело остаётся, а лицо поворачивается в три четверти
  g.scale(sc*T.sx*(SPR[u.k]&&SPR[u.k].mirror?u.f:1),sc*T.sy);
  try{if(SPR[u.k])SPR[u.k].draw(g,u,t,LWS/sc);else{g.fillStyle=u.c.a;g.strokeStyle=INK;g.lineWidth=LWS/sc;g.beginPath();g.arc(0,-D.r*1.6,D.r,0,TAU);g.fill();g.stroke()}}catch(e){console.error(u.k,e)}
