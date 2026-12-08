@@ -157,7 +157,8 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
   u.slow=1;for(const v of S.veins){if(Math.hypot(u.x-v.x,(u.y-v.y)*1.4)<v.r){if(v.team===u.team)u.hp=Math.min(u.mhp,u.hp+2.5*dt);else if(!K[u.k].fly)u.slow=.45}}
   if(u.k==='eugl'&&u.lastHit>3)u.hp=Math.min(u.mhp,u.hp+3*dt);
   if(u.hp<=0){death(u);continue}
-  u.walking=0;if(!u.lunge&&!u.ram&&!(u.windT>0))u.wind=0;if(u.stun>0||u.born>0)continue;AI(u,dt)}
+  u.walking=0;if(!u.lunge&&!u.ram&&!(u.windT>0))u.wind=0;if(u.stun>0||u.born>0)continue;u.want=0;AI(u,dt);u.stand=!u.want&&!u.walking&&S.t>OPEN;
+  if(u.want)u.wantT=(u.wantT||0)+dt;u.chkT=(u.chkT||0)+dt;if(u.chkT>=.4){if(u.wantT>.3&&u.cx!=null&&Math.hypot(u.x-u.cx,u.y-u.cy)<5&&!u.lunge&&!u.leap&&!u.dash&&!u.ram&&!u.pass)u.holdG=[u.gx,u.gy];u.cx=u.x;u.cy=u.y;u.chkT=0;u.wantT=0}}
  // пойманный ложноножкой летит в рот амёбе
  for(const v of U)if(v.alive&&v.pull){const P=v.pull,a=P.by;P.t+=dt;if(!alive(a)){v.pull=null;continue}const k=ez(cl(P.t/.35,0,1));v.x=P.x0+(a.x+a.f*RV(a.k)*.3-P.x0)*k;v.y=P.y0+(a.y-P.y0)*k;v.z=Math.sin(k*Math.PI)*20;if(k>=1){v.pull=null;v.z=0;if(!a.dig){a.dig=v;a.digT=4;v.inside=a;fx('gulp',a.x,a.y-20)}}}
  // проглоченный переваривается
@@ -179,7 +180,10 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
  // конец боя
  const a0=S.units.some(u=>alive(u)&&u.team===0&&u.k!=='decoy'),a1=S.units.some(u=>alive(u)&&u.team===1&&u.k!=='decoy');if(!a0||!a1)endFight(a0&&!a1)}
 
-function moveTo(u,x,y,dt,sp){const dx=x-u.x,dy=y-u.y,l=Math.hypot(dx,dy);if(l<1)return;const D=K[u.k];let v=(sp||D.spd)*1.5*u.slow;
+function moveTo(u,x,y,dt,sp){
+ // упёрся и не может пройти — встаёт и стоит спокойно, пока его цель заметно не сдвинется
+ if(u.holdG){if(Math.hypot(x-u.holdG[0],y-u.holdG[1])<28)return;u.holdG=null}
+ u.want=1;u.gx=x;u.gy=y;const dx=x-u.x,dy=y-u.y,l=Math.hypot(dx,dy);if(l<1)return;const D=K[u.k];let v=(sp||D.spd)*1.5*u.slow;
  // ходьба по закону анимации: ползуны двигаются только когда тянутся
  if(D.lo==='crawl'){u.ph+=dt*1.6;u.gate=Math.max(0,Math.sin(u.ph*TAU));v*=u.gate*2.2}
  const st=Math.min(l,v*dt);u.x+=dx/l*st;u.y+=dy/l*st;u.dist+=st;u.walking=1;if(Math.abs(dx)>2)u.f=dx>0?1:-1}
@@ -249,13 +253,13 @@ function slotPos(u,tg,extra){if(u.slotTg!==tg||u.slot==null){const used=new Set(
  return[tg.x+side*(sd+Math.max(0,i-3)*(RV(u.k)*2+4)),tg.y]}
 function meleeAI(u,tg,dt,onHit){const D=K[u.k],[gx,gy]=slotPos(u,tg),far=Math.hypot(gx-u.x,gy-u.y);
  if(far>6){moveTo(u,gx,gy,dt);u.stuck=(u.stuck||0)+dt}else u.stuck=0;u.f=tg.x>u.x?1:-1;
- if(onBeat(u)&&(far<=14||u.stuck>1.2)){startAtk(u,STEP,()=>{if(alive(tg)){u.f=tg.x>u.x?1:-1;onHit(tg)}})}}
+ if(onBeat(u)&&(far<=14||u.holdG||u.stuck>1.2)){startAtk(u,STEP,()=>{if(alive(tg)){u.f=tg.x>u.x?1:-1;onHit(tg)}})}}
 // где у цели вспыхивает эффект удара — на её боку, обращённом к бьющему
 function impact(){} // эффект удара теперь рисует hit() — свой для каждого бойца
 function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
  if(u.windT>0){u.windT-=dt;u.wind=1-u.windT/u.windD;if(u.windT<=0){u.wind=0;u.atkT=.3;const f=u.windFn;u.windFn=null;f&&f()}return}
  if(u.lunge){doLunge(u,dt);return}
- if(u.ret){const r=u.ret;moveTo(u,r.x,r.y,dt,Math.max(D.spd,40)*2.4);if(Math.hypot(u.x-r.x,u.y-r.y)<5)u.ret=null;return}
+ if(u.ret){const r=u.ret;moveTo(u,r.x,r.y,dt,Math.max(D.spd,40)*2.4);if(Math.hypot(u.x-r.x,u.y-r.y)<5||u.holdG){u.ret=null;u.holdG=null}return}
  let tg=nearest(u,F);if(u.tg&&alive(u.tg)&&u.tg.team!==u.team&&d2(u,u.tg)<d2(u,tg)*1.6+40)tg=u.tg;u.tg=tg;
  const RR=REACH[u.k]||60,inR=v=>d2(u,v)<=RR,ready=onBeat(u);
  if(D.atk<=0&&D.spd<=0)return; // приманка
@@ -268,7 +272,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(u.pass){const P=u.pass,v=P.v;P.t+=dt;const k=cl(P.t/P.dur,0,1),e=ez(k),px=u.x,py=u.y;u.x=P.x0+(P.x1-P.x0)*e+Math.sin(k*Math.PI)*P.bow;u.y=P.y0+(P.y1-P.y0)*e;u.dist+=Math.hypot(u.x-px,u.y-py);u.walking=1;
    if(alive(v)){u.f=v.x>u.x?1:-1;for(const q of[.25,.75])if(k>=q&&P.n<(q<.5?1:2)){P.n++;u.atkT=.3;shoot(u,v,'dart',D.atk*.5)}}if(k>=1)u.pass=null;return}
   const[gx,gy]=slotPos(u,tg,22),far=Math.hypot(gx-u.x,gy-u.y);
-  if(ready&&far<=30){u.zig=-(u.zig||1);const side=u.team?1:-1;u.pass={t:0,dur:STEP*2,v:tg,n:0,x0:u.x,y0:u.y,x1:gx,y1:tg.y+u.zig*(dims(tg.k).h*.45+18),bow:side*16};return}
+  if(ready&&(far<=30||u.holdG)){u.zig=-(u.zig||1);const side=u.team?1:-1;u.pass={t:0,dur:STEP*2,v:tg,n:0,x0:u.x,y0:u.y,x1:gx,y1:tg.y+u.zig*(dims(tg.k).h*.45+18),bow:side*16};return}
   if(far>4)moveTo(u,gx,gy,dt,far<25?D.spd*.5:D.spd);u.f=tg.x>u.x?1:-1;return}
  if(u.k==='volvox'){// шар: откатывается для разгона, несётся в цель, врезается и отскакивает прыжками на место
   if(u.ram){const M=u.ram,v=M.v;M.t+=dt;
@@ -309,7 +313,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
    if(!w||d2(u,w)<RV(u.k)+RV(w.k)+16){u.giveT=1.75;u.giveTo=w;if(w)u.f=w.x>u.x?1:-1;return}moveTo(u,w.x-Math.sign(w.x-u.x)*(RV(u.k)+RV(w.k)),w.y,dt,D.spd*sp*1.6);return}
   let fat=null;for(const v of F)if(inR(v)&&(!fat||v.hp>fat.hp))fat=v;
   // вылазка: подлетает на длину трубочки, пьёт и улетает обратно на своё место
-  if(u.go){const v=u.go;if(!alive(v)){u.go=null;u.ret=u.home;u.home=null;return}{const[gx,gy]=slotPos(u,v,8);u.goT=(u.goT||0)+dt;if(Math.hypot(gx-u.x,gy-u.y)>8&&u.goT<2.5){moveTo(u,gx,gy,dt,D.spd*sp);return}u.goT=0}
+  if(u.go){const v=u.go;if(!alive(v)){u.go=null;u.ret=u.home;u.home=null;return}{const[gx,gy]=slotPos(u,v,8);u.goT=(u.goT||0)+dt;if(Math.hypot(gx-u.x,gy-u.y)>8&&u.goT<2.5&&!u.holdG){moveTo(u,gx,gy,dt,D.spd*sp);return}u.goT=0}
    u.go=null;u.f=v.x>u.x?1:-1;u.suckT=1;u.suckV=v;u.gulped=0;u.atkT=.3;return}
   if(ready&&fat){u.acd=D.rate;u.go=fat;u.home={x:u.x,y:u.y};return}post(u,tg,dt);return}
  // прочие (спрятанные) — по-старому вплотную
@@ -377,6 +381,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
   default: dy-=8*hop}
  if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.32*h;sy-=.32*h;lean-=.18*h;dx-=5*h;dx+=Math.floor(u.hurtT*40)%2?1.5:-1.5} // попали: сплющило
  if(typeof BPM!=='undefined'&&S.st==='fight'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
+ if(u.stand){lean+=.08;sy-=.04;sx+=.03} // дошёл и встал: боевая стойка — чуть присел и подался к врагу
  if(K[u.k].spd===0)dx=0;
  return{sx,sy,dx,dy,lean}}
 function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,py=LAY.y+u.y*s;
