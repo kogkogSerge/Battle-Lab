@@ -70,11 +70,11 @@ const tint=(c,team)=>team?_sp.foeHex(c):c;
 const K={
  amoeba:{n:'Амёба',t:'Пожиратель',hp:125,atk:9,rate:1.2,spd:26,rng:8,r:22,lo:'crawl',c:{a:'#22C2B2',b:'#C49CEB',c:'#A6F2DC'},
   d:['<b>Атака:</b> подползает и бьёт; кого слабее себя — обволакивает и 4 секунды переваривает. Проглоченный выключен из боя.','<b>Защита:</b> раненая (меньше половины сил) отбрасывает кусок себя — приманку, по которой бьют враги.','<b>Поведение:</b> медленно ползёт рывками, выбирает самого слабого.']},
- param:{n:'Туфелька',t:'Налётчик',hp:100,atk:11,rate:.75,spd:78,rng:6,r:18,lo:'cilia',c:{a:'#36BCEB',b:'#73D4F4',c:'#9BE6FD'},
+ param:{n:'Туфелька',t:'Налётчик',hp:118,atk:13,rate:.62,spd:78,rng:6,r:18,lo:'cilia',c:{a:'#36BCEB',b:'#73D4F4',c:'#9BE6FD'},
   d:['<b>Атака:</b> самая быстрая: налетает, бьёт и отскакивает.','<b>Защита:</b> кто ударит её вплотную, получает залп стрекательных нитей и отлетает назад.','<b>Поведение:</b> бегает на ресничках, не стоит на месте.']},
  phage:{n:'Фаг',t:'Шприц',hp:88,atk:9,rate:1,spd:42,rng:6,r:16,lo:'legs6',c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},
   d:['<b>Атака:</b> прыгает на врага издалека и делает укол — заражение жрёт силы 5 секунд.','<b>Особое:</b> если заражённый погибает, из него вылупляются два маленьких фага.','<b>Защита:</b> нет, хрупкий. Бегает на шести ногах.']},
- volvox:{n:'Вольвокс',t:'Матка',hp:166,atk:7,rate:1.3,spd:20,rng:6,r:27,lo:'roll',c:{a:'#D2F62E',b:'#4CCB5B',c:'#A7E138'},
+ volvox:{n:'Вольвокс',t:'Матка',hp:176,atk:7,rate:1.3,spd:20,rng:6,r:27,lo:'roll',c:{a:'#D2F62E',b:'#4CCB5B',c:'#A7E138'},
   d:['<b>Защита:</b> самый толстый, держит удар.','<b>Особое:</b> на потере каждой трети сил выпускает дочь — она катится в бой сама.','<b>Поведение:</b> медленно катится вперёд и давит.']},
  stentor:{hidden:1,n:'Стентор',t:'Воронка',hp:145,atk:13,rate:1.5,spd:0,rng:30,r:18,lo:'root',c:{a:'#FA5A84',b:'#FBA6C2',c:'#FEEED2'},
   d:['<b>Атака:</b> стоит на месте и раз в 6 секунд закручивает вихрь — врагов рядом тянет прямо в раструб, а там сильный укус.','<b>Защита:</b> от удара сжимается в комок и 2 секунды получает меньше урона.','<b>Поведение:</b> не ходит. Ставь туда, куда враги придут сами.']},
@@ -82,16 +82,16 @@ const K={
   d:['<b>Защита:</b> кто бьёт её вплотную, ранится об иглы.','<b>Атака:</b> раз в 5 секунд выпускает веер игл во все стороны.','<b>Поведение:</b> катится на иглах.']},
  slime:{n:'Слизевик',t:'Сеть',hp:112,atk:8,rate:1.2,spd:16,rng:8,r:22,lo:'crawl',c:{a:'#FDD206',b:'#F8890A',c:'#FDF79A'},
   d:['<b>Особое:</b> оставляет на дне жёлтые жилы: враги на них вязнут вдвое, свои лечатся.','<b>Атака:</b> слабая: у ног врага из-под земли выстреливает грибок.','<b>Поведение:</b> растекается медленно, жилы держатся 10 секунд.']},
- tryp:{n:'Трипаносома',t:'Бур',hp:95,atk:6,rate:1,spd:36,rng:6,r:18,lo:'slither',c:{a:'#FD7FC0',b:'#BF80FB',c:'#FDF2D5'},
+ tryp:{n:'Трипаносома',t:'Бур',hp:88,atk:6,rate:1,spd:36,rng:6,r:18,lo:'slither',c:{a:'#FD7FC0',b:'#BF80FB',c:'#FDF2D5'},
   d:['<b>Атака:</b> раз в 4 секунды пробивает строй насквозь по прямой и ранит каждого на пути.','<b>Поведение:</b> рывок — отдых, рывок — отдых. После рывка беззащитна.','<b>Ползёт</b> волной, как угорь.']},
- eugl:{n:'Эвглена',t:'Стрелок',hp:82,atk:13,rate:1.1,spd:32,rng:230,r:16,lo:'hover',c:{a:'#D6F45A',b:'#55A010',c:'#F41616'},
+ eugl:{n:'Эвглена',t:'Стрелок',hp:76,atk:11,rate:1.4,spd:32,rng:230,r:16,lo:'hover',c:{a:'#D6F45A',b:'#55A010',c:'#F41616'},
   d:['<b>Атака:</b> стреляет лазером из красного глазка по самому дальнему врагу.','<b>Защита:</b> держит дистанцию; если 3 секунды её не трогают — греется на свету и лечится.','<b>Поведение:</b> висит над дном на жгутике.']},
  // спрятана, пока не придумана атака: в выборе и у врагов не появляется
  diatom:{hidden:1,n:'Диатомея',t:'Стекло',hp:165,atk:6,rate:1.4,spd:30,rng:8,r:22,lo:'legs2',arm:.65,c:{a:'#C3F8F6',b:'#0EA898',c:'#FFF7E4'},
   d:['<b>Защита:</b> стеклянный панцирь, урона получает почти вдвое меньше.','<b>Особое:</b> встаёт между врагом и самым раненым своим и ловит выстрелы на себя.','<b>Смерть:</b> разбитая взрывается осколками.']},
- didi:{n:'Дидиниум',t:'Пушка',hp:100,atk:14,rate:3.8,spd:14,rng:250,r:22,lo:'legs3',c:{a:'#FE8258',b:'#F26A34',c:'#FEE7B6'},
+ didi:{n:'Дидиниум',t:'Пушка',hp:100,atk:12,rate:3.8,spd:14,rng:250,r:22,lo:'legs3',c:{a:'#FE8258',b:'#F26A34',c:'#FEE7B6'},
   d:['<b>Атака:</b> навесом бьёт тяжёлым ядром по самой плотной группе врагов — задевает всех рядом с местом падения.','<b>Защита:</b> вблизи беспомощен, держится за спинами своих. От выстрела откатывается назад.','<b>Поведение:</b> самый медленный, тяжело шагает на треноге, перезаряжается долго.']},
- vamp:{n:'Кольподелла',t:'Вампир',hp:112,atk:18,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
+ vamp:{n:'Кольподелла',t:'Вампир',hp:118,atk:19,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
   d:['<b>Атака:</b> подлетает к самому сытому врагу и колет трубочкой: глоток — и она толстеет. После трёх глотков становится шариком.','<b>Особое:</b> раздутая летит к самому раненому своему и сливает ему всё высосанное — лечит. Сама сдувается обратно.','<b>Поведение:</b> парит над дном, жилы слизевика её не держат; толстая летает медленнее.']},
  // мелочь, которая появляется в бою
  mini:{n:'Фажонок',t:'',hp:18,atk:3,rate:1,spd:50,rng:5,r:9,lo:'legs6',mini:1,c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},d:['Вылупился из заражённого.']},
@@ -150,6 +150,24 @@ function death(u){u.alive=0;fx('pop',u.x,u.y-K[u.k].r,{c:u.c.a});
  if(u.k==='diatom')for(let i=0;i<8;i++){const a=i/8*TAU;S.proj.push({k:'shard',x:u.x,y:u.y-30,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:8,team:u.team,life:.4})}
  if(u.dig){const v=u.dig;v.inside=null;v.x=u.x;v.y=u.y;u.dig=null}}
 
+// размеры рисунка бойца в единицах поля: полуширина и высота — меряем по самому рисунку один раз
+const DIM={};
+function dims(k){if(DIM[k])return DIM[k];const sp=SPR[k];let hw=K[k].r*1.6,h=K[k].r*3.5;
+ if(sp)try{const B=document.createElement('canvas');B.width=B.height=400;const b=B.getContext('2d',{willReadFrequently:true}),s0=300/(sp.H*sp.K);b.translate(200,370);b.scale(s0,s0);
+  sp.draw(b,{k,team:0,f:1,x:0,y:0,dist:0,hp:1,mhp:1,kids:2,atkT:0,hurtT:0,cd1:0,cd2:0,lastHit:0},0,2/s0);
+  const d=b.getImageData(0,0,400,400).data;let x0=400,y0=400,x1=-1;for(let y=0;y<400;y++)for(let x=0;x<400;x++)if(d[(y*400+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y}
+  if(x1>0){hw=(x1-x0)/2/s0*VSC*.85;h=(370-y0)/s0*VSC}}catch(e){}
+ return DIM[k]={hw,h}}
+const RV=k=>dims(k).hw;
+// расстановка без наложений: свои не касаются, враги сходятся бок о бок, а кто дальше (выше на экране) —
+// встаёт так, чтобы передний закрывал ему только низ
+function spread(A,dt){for(let it=0;it<3;it++)for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];
+  const en=a.team!==b.team;
+  const fr=a.y>=b.y?a:b,bk=fr===a?b:a,dx=b.x-a.x,dy=fr.y-bk.y,W=en?(RV(a.k)+RV(b.k))*.8:RV(a.k)+RV(b.k)+2,Hq=dims(fr.k).h-.3*dims(bk.k).h;
+  const px=W-Math.abs(dx),py=Hq-dy;if(px<=0||py<=0)continue;
+  const ma=K[a.k].spd===0?0:1,mb=K[b.k].spd===0?0:1,ms=ma+mb;if(!ms)continue;
+  if(px<py*1.4){const sx=dx>=0?1:-1,q=Math.min(px,260*dt+.5);a.x-=sx*q*ma/ms;b.x+=sx*q*mb/ms} // в стороны
+  else{const q=Math.min(py,260*dt+.5),mf=fr===a?ma:mb,mk=fr===a?mb:ma;fr.y+=q*mf/ms;bk.y-=q*mk/ms}}} // задний выше, передний ниже
 function tick(dt){S.t+=dt;const U=S.units;
  for(const u of U){if(!u.alive)continue;for(const f of['acd','cd1','cd2','atkT','hurtT','stun','con','vort','born','rest','blockT','rec','flee'])if(u[f]>0)u[f]-=dt;u.lastHit+=dt;if(u.inside)continue;
   if(u.inf>0){u.inf-=dt;u.hp-=4*dt}
@@ -161,8 +179,8 @@ function tick(dt){S.t+=dt;const U=S.units;
  // проглоченный переваривается
  for(const u of U)if(u.alive&&u.dig){const v=u.dig;v.x=u.x;v.y=u.y;v.hp-=8*dt;u.digT-=dt;if(v.hp<=0){v.inside=null;death(v);u.hp=Math.min(u.mhp,u.hp+20);u.dig=null}else if(u.digT<=0){v.inside=null;v.x=u.x+u.f*30;v.stun=.6;u.dig=null;fx('spit',u.x+u.f*20,u.y-16)}}
  // расталкивание
- const A=U.filter(u=>alive(u)&&!u.leap&&!u.dash);for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j],dx=b.x-a.x,dy=(b.y-a.y),l=Math.hypot(dx,dy*1.15)||.01,m=(K[a.k].r+K[b.k].r)*(a.team===b.team?1.45:.95);if(l<m){const p=(m-l)/2,ux=dx/l,uy=dy*1.15/l;const ra=K[a.k].spd===0?0:1,rb=K[b.k].spd===0?0:1,s=ra+rb||1;a.x-=ux*p*2*ra/s;a.y-=uy*p*2*ra/s/1.15;b.x+=ux*p*2*rb/s;b.y+=uy*p*2*rb/s/1.15}}
- for(const u of U){u.x=cl(u.x,-DR*.82,DR*.82);u.y=cl(u.y,-DR*.25,DR*.8)}
+ spread(U.filter(u=>alive(u)&&!u.leap&&!u.dash),dt);
+ for(const u of U){u.x=cl(u.x,-DR*.82,DR*.82);u.y=cl(u.y,-DR*.4,DR*.8)}
  // снаряды
  for(const p of S.proj){if(p.lob){p.t+=dt;const k=cl(p.t/p.dur,0,1);p.x=p.x0+(p.x1-p.x0)*k;p.y=p.y0+(p.y1-p.y0)*k;p.z=Math.sin(k*Math.PI)*70+(1-k)*p.z0;
    if(k>=1){p.life=0;fx('boom',p.x,p.y,{life:.5,team:p.team});for(const v of U)if(alive(v)&&v.team!==p.team&&Math.hypot(v.x-p.x,(v.y-p.y)*1.3)<44+K[v.k].r*.5)hit(p.by,v,p.dmg,false)}continue}
@@ -189,7 +207,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;let tg=nearest(
  if(u.k==='eugl'){let far=null,fd=-1;for(const v of F){const d=d2(u,v);if(d>fd){fd=d;far=v}}const nr=nearest(u,F);if(d2(u,nr)<80){moveTo(u,u.x-(nr.x-u.x),u.y-(nr.y-u.y),dt);return}tg=far;if(d2(u,tg)>D.rng){moveTo(u,tg.x,tg.y,dt);return}u.f=tg.x>u.x?1:-1;if(u.acd<=0){u.acd=D.rate;u.atkT=.3;shoot(u,tg,'laser',D.atk)}return}
  if(u.k==='phage'){if(u.leap){const L=u.leap;L.t+=dt;const k=cl(L.t/L.dur,0,1);u.x=L.x0+(L.x1-L.x0)*k;u.y=L.y0+(L.y1-L.y0)*k;u.z=Math.sin(k*Math.PI)*42;u.leapK=k;if(k>=1){u.leap=null;u.z=0;u.leapK=undefined;if(alive(L.v)){hit(u,L.v,12,true);L.v.inf=5;L.v.infT=u.team;fx('inject',L.v.x,L.v.y-20)}}return}
   const dd=d2(u,tg);if(u.cd1<=0&&dd>50&&dd<190){u.leap={t:0,dur:.55,x0:u.x,y0:u.y,x1:tg.x-Math.sign(tg.x-u.x)*14,y1:tg.y,v:tg};u.cd1=4;u.f=tg.x>u.x?1:-1;return}}
- if(u.k==='tryp'){if(u.dash){const Dh=u.dash,st=Math.min(Dh.left,430*dt);u.x+=Dh.dx*st;u.y+=Dh.dy*st;Dh.left-=st;u.dist+=st;for(const v of F)if(!Dh.hit.has(v.id)&&d2(u,v)<D.r+K[v.k].r){Dh.hit.add(v.id);hit(u,v,22,false);v.x+=-Dh.dy*16;v.y+=Dh.dx*16}if(Dh.left<=0||Math.abs(u.x)>DR*.8||Math.abs(u.y)>DR*.7){u.dash=null;u.rest=1.2}return}
+ if(u.k==='tryp'){if(u.dash){const Dh=u.dash,st=Math.min(Dh.left,430*dt);u.x+=Dh.dx*st;u.y+=Dh.dy*st;Dh.left-=st;u.dist+=st;for(const v of F)if(!Dh.hit.has(v.id)&&d2(u,v)<D.r+K[v.k].r){Dh.hit.add(v.id);hit(u,v,17,false);v.x+=-Dh.dy*16;v.y+=Dh.dx*16}if(Dh.left<=0||Math.abs(u.x)>DR*.8||Math.abs(u.y)>DR*.7){u.dash=null;u.rest=1.2}return}
   if(u.rest>0)return;const dd=d2(u,tg);if(u.cd1<=0&&dd<260){const dx=tg.x-u.x,dy=tg.y-u.y,l=Math.hypot(dx,dy)||1;u.dash={dx:dx/l,dy:dy/l,left:Math.min(250,l+70),hit:new Set()};u.cd1=3.5;u.f=dx>0?1:-1;fx('dash',u.x,u.y-12);return}}
  if(u.k==='stentor'){u.f=tg.x>u.x?1:-1;if(d2(u,tg)>200){u.f=tg.x>u.x?1:-1;const dx=tg.x-u.x,dy=tg.y-u.y,l=Math.hypot(dx,dy);u.x+=dx/l*9*dt;u.y+=dy/l*9*dt;return} /* если никто не идёт — медленно переползает на присоске */if(u.cd1<=0&&F.some(v=>d2(u,v)<170)){u.vort=1.3;u.cd1=6}if(u.vort>0)for(const v of F){const d=d2(u,v);if(d<175&&d>D.r+K[v.k].r){const k=110*dt/d;v.x+=(u.x-v.x)*k;v.y+=(u.y-v.y)*k}}}
  if(u.k==='radio'&&u.cd1<=0&&F.some(v=>d2(u,v)<150)){u.cd1=5;for(let i=0;i<8;i++){const a=i/8*TAU+u.dist/22;S.proj.push({k:'needle',x:u.x,y:u.y-28,vx:Math.cos(a)*280,vy:Math.sin(a)*280*.7,dmg:8,team:u.team,life:.55,by:u})}fx('burst',u.x,u.y-28)}
@@ -225,13 +243,13 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;let tg=nearest(
  const reach=D.r+K[tg.k].r+D.rng;if(d2(u,tg)>reach){if(D.spd>0)moveTo(u,tg.x-Math.sign(tg.x-u.x)*(D.r+K[tg.k].r)*.8,tg.y,dt*(u.dig?.5:1));return}
  u.f=tg.x>u.x?1:-1;
  // замах 0,16 с — потом удар
- if(u.windT>0){u.windT-=dt;u.wind=1-u.windT/.16;if(u.windT<=0){u.wind=0;u.acd=D.rate;u.atkT=.3;hit(u,tg,D.atk,true);if(u.k==='param')u.back=.9;if(u.k==='slime')fx('sprout',tg.x-u.f*4,tg.y+5,{team:u.team,life:.9})}return}
+ if(u.windT>0){u.windT-=dt;u.wind=1-u.windT/.16;if(u.windT<=0){u.wind=0;u.acd=D.rate;u.atkT=.3;hit(u,tg,D.atk,true);if(u.k==='param')u.back=.45;if(u.k==='slime')fx('sprout',tg.x-u.f*4,tg.y+5,{team:u.team,life:.9})}return}
  if(u.acd<=0&&D.atk>0){u.windT=.16;u.wind=0}}
 
 // ===== подготовка и бой =====
 const OPEN=1.2;
 const BACK=k=>K[k].rng>=100||K[k].spd===0; // стрелки и неподвижные — во втором ряду
-function placeTeam(keys,team){const n=keys.length;keys.forEach((k,i)=>{const x=(team?1:-1)*((BACK(k)?135:70)+(i%2)*26),y=n>1?5+i*150/(n-1):80;const u=mk(k,team,x,y);u.f=team?-1:1})}
+function placeTeam(keys,team){const n=keys.length;keys.forEach((k,i)=>{const x=(team?1:-1)*((BACK(k)?125:65)+(i%2)*24),y=n>1?-35+i*175/(n-1):60;const u=mk(k,team,x,y);u.f=team?-1:1})}
 function prep(){S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;document.getElementById('over').hidden=true;
  if(!S.pick.length)S.pick=['amoeba','param','stentor','eugl'];S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
 function fight(){if(S.st!=='prep'||!S.pick.length)return;S.st='fight';S.t=0;for(const u of S.units){u.acd=Math.max(u.acd||0,OPEN);u.cd1=Math.max(u.cd1||0,OPEN)} // первые секунды только сходятся
