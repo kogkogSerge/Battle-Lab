@@ -123,7 +123,7 @@ function step(u,A,dt,t){let strT=0,syT=1+.015*Math.sin(t*2.2),mouthT=.08;
  // ползёт рывками: вытянулась — подтянулась (в бою двигается, только пока тянется)
  const gate=u.walking?(u.gate||0):0;strT=.22*gate;syT-=.05*gate;
  // укус: молча замахнулась — и вдруг огромная пасть, захлоп
- if(u.atkT>0){const k=1-u.atkT/.3;if(k<.5){mouthT=2.1;syT=1.12;strT=-.06}else{mouthT=.12;strT=.26;syT=.92}}
+ if(u.atkT>0){const k=1-u.atkT/.3;if(k<.5){mouthT=.12;syT=1.12;strT=-.06}else{mouthT=.12;strT=.26;syT=.92}}
  // проглотила: комок проходит по телу и остаётся внутри, пока переваривается
  if(u.dig){if(!A.dgOn){A.dgOn=1;A.dg=0}A.dg+=dt;const k=Math.min(1,A.dg/1.3);A.bump=Math.max(.5,Math.sin(Math.min(1,k*1.4)*Math.PI*.5));A.bx=lerp(240,-40,ease(k))*(u.f||1)}
  else{A.dgOn=0;A.bump=Math.max(0,A.bump-dt*3)}
