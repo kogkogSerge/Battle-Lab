@@ -145,7 +145,7 @@ function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(16,6+Math.round(m/4
  if(B.length>260)B.splice(0,B.length-260)}
 // взрыв частиц: разлетаются во все стороны, падают на дно и остаются каплями
 function burst(x,y,z,cols,n){const B=S.blood=S.blood||[];for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,130);B.push({x,y,z:z+R(0,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:R(40,170),c:cols[i%cols.length],r:R(1.6,3.6),t:0})}fx('flash',x,y-z,{life:.22})}
-function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
+function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
  if(melee&&a&&alive(a)){
   if(v.k==='radio'){const r=m*.3;a.hp-=r;a.hurtT=.3;fx('imp',a.x+Math.sign(v.x-a.x)*RV(a.k)*.4,bodyY(a),{ak:'radio',team:v.team,f:1,life:.5,sd:1});fx('num',a.x,a.y-dims(a.k).h-6,{n:Math.round(r),life:.8});bleed(a,v,r)} // укололся об ежа
   if(v.k==='param'&&v.cd2<=0){v.cd2=3;const dx=a.x-v.x,dy=a.y-v.y,l=Math.hypot(dx,dy)||1;push(a,dx/l*42,dy/l*42);a.stun=Math.max(a.stun||0,.6);a.hp-=6;a.hurtT=.3;fx('spray',v.x,bodyY(v),{a:Math.atan2(dy,dx),team:v.team,life:.45});fx('num',a.x,a.y-dims(a.k).h-6,{n:6,life:.8})}}
@@ -528,8 +528,8 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
      for(const[r,d]of[[.6,0],[-.6,.3]]){const k=cl((q-d)/.3,0,1);if(k<=0)continue;g.save();g.rotate(r*f.f);g.fillStyle=C;lens(15*sc*k,3.2*sc);g.fillStyle='#fff';lens(12*sc*k,1.4*sc);g.restore()}break}
     case'phage':{// мелкие пузырьки яда поднимаются от укола
      g.fillStyle=C;for(let i=0;i<5;i++){const a=f.sd+i*1.25,d=(3+q*9)*sc;dotf(Math.cos(a)*d*.8,Math.sin(a)*d*.5-q*12*sc,(1.9-1.2*q)*sc)}break}
-    case'volvox':{// кольцо по дну — только когда приземлился сам Вольвокс; от мячика кругов нет
-     if(!f.land)break;g.translate((f.gx-f.x)*s,(f.gy-f.y)*s);g.strokeStyle=C;g.lineWidth=(4-3.5*q)*sc;g.beginPath();g.ellipse(0,0,(10+q*26)*sc,(4+q*10)*sc,0,0,TAU);g.stroke();break}
+    case'volvox':{// белое кольцо по дну — под Вольвоксом, когда он приземлился, и под теми, кого он встряхнул; от мячика кругов нет
+     if(!f.land&&!f.ml)break;g.translate((f.gx-f.x)*s,(f.gy-f.y)*s);g.strokeStyle='#fff';g.lineWidth=(f.land?3:2.2)*(1-q)*sc+.4;g.beginPath();g.ellipse(0,0,(10+q*26)*sc,(4+q*10)*sc,0,0,TAU);g.stroke();break}
     case'radio':{// игла попала: брызги цвета жертвы разлетаются и падают
      g.fillStyle=C;for(const r of[0,Math.PI/2]){g.save();g.rotate(r+.4);lens((5+pop*8)*sc,1.8*sc);g.restore()}g.fillStyle='#fff';dotf(0,0,2.5*sc*(1-pop));break}
     case'slime':{// облако спор над грибом
