@@ -145,10 +145,10 @@ function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(16,6+Math.round(m/4
  if(B.length>260)B.splice(0,B.length-260)}
 // взрыв частиц: разлетаются во все стороны, падают на дно и остаются каплями
 function burst(x,y,z,cols,n){const B=S.blood=S.blood||[];for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,130);B.push({x,y,z:z+R(0,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:R(40,170),c:cols[i%cols.length],r:R(1.6,3.6),t:0})}fx('flash',x,y-z,{life:.22})}
-function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
+function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hitT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
  if(melee&&a&&alive(a)){
-  if(v.k==='radio'){const r=m*.3;a.hp-=r;a.hurtT=.3;fx('imp',a.x+Math.sign(v.x-a.x)*RV(a.k)*.4,bodyY(a),{ak:'radio',team:v.team,f:1,life:.5,sd:1});fx('num',a.x,a.y-dims(a.k).h-6,{n:Math.round(r),life:.8});bleed(a,v,r)} // укололся об ежа
-  if(v.k==='param'&&v.cd2<=0){v.cd2=3;const dx=a.x-v.x,dy=a.y-v.y,l=Math.hypot(dx,dy)||1;push(a,dx/l*42,dy/l*42);a.stun=Math.max(a.stun||0,.6);a.hp-=6;a.hurtT=.3;fx('spray',v.x,bodyY(v),{a:Math.atan2(dy,dx),team:v.team,life:.45});fx('num',a.x,a.y-dims(a.k).h-6,{n:6,life:.8})}}
+  if(v.k==='radio'){const r=m*.3;a.hp-=r;a.hitT=.3;fx('imp',a.x+Math.sign(v.x-a.x)*RV(a.k)*.4,bodyY(a),{ak:'radio',team:v.team,f:1,life:.5,sd:1});fx('num',a.x,a.y-dims(a.k).h-6,{n:Math.round(r),life:.8});bleed(a,v,r)} // укололся об ежа
+  if(v.k==='param'&&v.cd2<=0){v.cd2=3;const dx=a.x-v.x,dy=a.y-v.y,l=Math.hypot(dx,dy)||1;push(a,dx/l*42,dy/l*42);a.stun=Math.max(a.stun||0,.6);a.hp-=6;a.hitT=.3;fx('spray',v.x,bodyY(v),{a:Math.atan2(dy,dx),team:v.team,life:.45});fx('num',a.x,a.y-dims(a.k).h-6,{n:6,life:.8})}}
  if(v.k==='stentor'&&v.cd2<=0&&m>6){v.con=2;v.cd2=5}
  if(v.k==='amoeba'&&!v.decoyed&&v.hp<v.mhp*.5){v.decoyed=1;const k=mk('decoy',v.team,v.x-v.f*26,v.y+R(-8,8));k.born=.4}}
 function fx(k,x,y,o){S.fx.push(Object.assign({k,x,y,t:0},o||{}))}
@@ -161,7 +161,7 @@ function death(u){u.alive=0;fx('pop',u.x,u.y-K[u.k].r,{c:u.c.a});
  if(u.dig){const v=u.dig;v.inside=null;v.x=u.x;v.y=u.y;u.dig=null}}
 
 function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S.step=st}const U=S.units;
- for(const u of U){if(!u.alive)continue;for(const f of['acd','cd1','cd2','gulpT','hop','white','atkT','hurtT','stun','con','vort','born','rest','blockT','rec','flee','tired'])if(u[f]>0)u[f]-=dt;u.lastHit+=dt;if(u.inside)continue;
+ for(const u of U){if(!u.alive)continue;for(const f of['acd','cd1','cd2','hitT','gulpT','hop','white','atkT','hurtT','stun','con','vort','born','rest','blockT','rec','flee','tired'])if(u[f]>0)u[f]-=dt;u.lastHit+=dt;if(u.inside)continue;
   if(u.inf>0){u.inf-=dt;u.hp-=4*dt}
   // жилы слизевика: чужих тормозят, своих лечат
   u.slow=1;for(const v of S.veins){if(Math.hypot(u.x-v.x,(u.y-v.y)*1.4)<v.r){if(v.team===u.team)u.hp=Math.min(u.mhp,u.hp+2.5*dt);else if(!K[u.k].fly)u.slow=.45}}
@@ -367,7 +367,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
    if(u.giveV){// укол своему: весь сок разом уходит раненому, сама сдувается совсем
     if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;const w=u.giveV;if(alive(w)){const h=Math.min(w.mhp-w.hp,u.juice*1.1);w.hp+=h;fx('num',w.x,w.y-dims(w.k).h-6,{n:Math.round(h),heal:1,life:.9});for(let i=0;i<8;i++)fx('plus',w.x+R(-6,6),bodyY(w)+R(-6,6),{tx:w.x+R(-22,22),ty:bodyY(w)-R(10,40),life:R(.5,.8)})}u.full=0;u.juice=0}
     if(u.suckT<=0){u.giveV=null;tire(u);u.rest=STEP}return}
-   if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-6,6),ty:bodyY(u)-36,life:.6});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
+   if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hitT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-6,6),ty:bodyY(u)-36,life:.6});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
    if(u.suckT<=0){tire(u);u.rest=STEP}return}
   if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k;u.plT=(u.plT||0)-dt;if(u.plT<=0){u.plT=.1;const self=w===u;fx('plus',u.x+R(-5,5),bodyY(u)+R(-6,6),{tx:self?u.x+R(-12,12):w.x+R(-10,10),ty:self?bodyY(u)-34:bodyY(w)+R(-10,10),life:.5})}}if(u.giveT<=0){u.full=0;u.juice=0;u.home2=null}return}
   const sp=1-.27*u.full; // раздулась — тяжёлая и медленная
@@ -455,7 +455,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
   case'amoeba':{// желе: всё время чуть колышется; проглотила — раздулась, стала крупнее и круглее, колышется сильнее
    const b=u.bloat||0,j=Math.sin(S.at*7+u.id),g2=u.gulpT>0?Math.sin((1-u.gulpT/.45)*Math.PI):0;
    sx+=.03*j+.3*g2+b*(.34+.07*j);sy+=-.03*j+.2*g2+b*(.62-.07*j);
-   if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-3*q)*Math.sin(q*16);sx+=.12*h;sy-=.12*h}}
+   }
    // мягкая волна: расплылась, поднялась гребнем и наплыла вперёд
    sx+=.28*w;sy-=.24*w;lean-=.12*w;sy+=.26*e;sx-=.1*e;lean+=.4*e;dx+=10*Math.max(0,e);break;
   case'vamp': // плавно парит стоймя, не дёргается; пока пьёт — быстро раздувается и опадает
@@ -471,16 +471,19 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
   case'tryp': // в рывке вытягивается в струну
    if(u.dash){sx+=.32;sy-=.16}break;
   default: dy-=8*hop}
- if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.2*h;sy-=.2*h;lean-=.12*h;dx-=4*h} // попали: сплющило
+ {const hT=u.hitT>0?u.hitT:u.hurtT;if(hT>0){const q=1-hT/.3,h=Math.sin(q*Math.PI)*(1-q*.5);sx+=.2*h;sy-=.2*h;lean-=.12*h;dx-=4*h}} // попали: сплющило
  if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'&&u.k!=='vamp'){const pu=Math.sin(S.t/(STEP*2)*Math.PI+(u.team?Math.PI/2:0));sy+=.022*pu;sx-=.018*pu} // общий пульс: плавно дышат в такт, без рывков
  if(u.tired>0&&u.tiredD&&!(u.atkT>0)){const p=u.tired/u.tiredD,q=p>.8?(1-p)/.2:p/.8;sy-=.05*q;sx+=.04*q;sy+=.02*q*Math.sin(S.at*5+u.id)} // передышка: осел и часто дышит
  if(u.stK>0){lean+=.08*u.stK;sy-=.04*u.stK;sx+=.03*u.stK} // дошёл и встал: боевая стойка — чуть присел и подался к врагу
  if(K[u.k].spd===0)dx=0;
  return{sx,sy,dx,dy,lean}}
-function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,py=LAY.y+u.y*s;
+// тени рисуются отдельным слоем под всеми бойцами, чтобы ни одна не легла поверх соседа
+function drawShadow(u){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,py=LAY.y+u.y*s;
  // тень: не вылезает за дно чаши
  g.save();{const HO=DR*1.02,HI=DR*.955,RI=HO*.3-(HO-HI);g.save();g.translate(LAY.x,LAY.y);g.scale(s,s);poly(rbox(HI,RI));g.restore();g.clip()}g.translate(px,py);{const hgt=Math.max(0,(u.z||0)+(u.hop>0?Math.sin(u.hop/.22*Math.PI)*7:0)-toon(u).dy+(u.k==='eugl'?12:u.k==='vamp'?9:0)),k=.82/(1+hgt/45); // чем выше боец над дном, тем меньше тень
-  g.fillStyle='#B4D2F3';g.beginPath();g.ellipse(0,2*vs,D.r*1.1*vs*k,D.r*.36*vs*k,0,0,TAU);g.fill()}g.restore(); // тень под бойцом — без контура
+  g.fillStyle='#B4D2F3';g.beginPath();g.ellipse(0,2*vs,D.r*1.1*vs*k,D.r*.36*vs*k,0,0,TAU);g.fill()}g.restore();}
+function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,py=LAY.y+u.y*s;
+ // тень под бойцом — без контура
  g.save();g.translate(px,py-((u.z||0)+(u.hop>0?Math.sin(u.hop/.22*Math.PI)*7:0))*s);let sc=vs;if(u.born>0)sc*=1-u.born*1.5;if(u.pull)sc*=1-.65*ez(cl(u.pull.t/.45,0,1)); // втягиваемый сжимается на лету
  // мультяшная игра телом: замах, растяжка в удар, отскок, сплющивание от попадания
  const T=toon(u);g.translate(u.f*T.dx*s,T.dy*s);g.transform(1,0,-u.f*T.lean,1,0,0);
@@ -577,7 +580,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S.st==='f
  // кто бьёт — рисуется поверх того, кого бьёт (пока идёт удар и они рядом)
  const dk=u=>{if(!u.mhp)return u.y;const act=u.windT>0||u.atkT>0||u.suckT>0||u.leap||u.lunge||u.pass||u.dash,v=act&&((u.suckT>0&&u.suckV)||(u.leap&&u.leap.v)||(u.pass&&u.pass.v)||u.tg);
   return v&&v.alive&&!v.inside&&Math.abs(v.x-u.x)<RV(u.k)+RV(v.k)+30&&Math.abs(v.y-u.y)<dims(v.k).h+20?Math.max(u.y,v.y+.5):u.y};
- const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).map(o=>[dk(o),o]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();drawTeamBar();
+ const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).map(o=>[dk(o),o]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);for(const o of L)if(o.mhp)drawShadow(o);for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();drawTeamBar();
  if(S.st==='fight'&&Math.floor(now/250)!==S._hu){S._hu=Math.floor(now/250);ui()}
  requestAnimationFrame(frame)}
 addEventListener('resize',layout);buildRoster();layout();prep();requestAnimationFrame(frame);
