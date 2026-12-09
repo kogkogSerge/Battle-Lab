@@ -67,7 +67,7 @@ button.on1{background:#14112B;color:#fff}
 <script>
 // самообновление: телефон и ярлык на главном экране держат старую страницу в кэше до 10 минут и дольше.
 // При открытии и при возврате в приложение сверяемся с version.txt мимо кэша; если вышла новая версия — перезагружаемся на неё.
-const BUILD='1796850451';
+const BUILD='1796851092';
 (function(){let busy=0;function chk(){if(busy||location.protocol==='file:')return;busy=1;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();busy=0;
   if(v&&v!==BUILD&&/^[0-9]+$/.test(v)){const k='bl_upd_'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{busy=0})}
@@ -303,6 +303,14 @@ const SER={param:3,eugl:2,amoeba:2};
 const RECOV={param:2,vamp:2,eugl:2.2,phage:2.4,tryp:2.5,volvox:2.6,radio:2.6,slime:2.8,didi:3,amoeba:2.4,mini:1.2};
 const PREP=1; // дошёл до места — секунду готовится, только потом бьёт
 // капли: летят, падают, лежат; идут и после конца боя, чтобы брызги последнего не зависли в воздухе
+// глубина: кто ниже по экрану — тот впереди. Атакующий встаёт поверх своей цели, если стоит за ней.
+// Чтобы не мигало: поднятие держится 0,8 с после конца атаки, а если двое бьют друг друга — порядок обычный, по положению.
+function rzWant(u){const act=u.windT>0||u.atkT>0||u.suckT>0||u.leap||u.lunge||u.pass||u.dash,v=act&&((u.suckT>0&&u.suckV)||(u.leap&&u.leap.v)||(u.pass&&u.pass.v)||u.tg);
+ return v&&v.alive&&!v.inside&&Math.abs(v.x-u.x)<RV(u.k)+RV(v.k)+30&&v.y-u.y<dims(v.k).h*.35?v:null} // если атакующий далеко позади — не вытаскиваем его поверх головы цели
+function DK(u){if(!u.mhp)return u.y;const T=S.t||0,w=rzWant(u);if(w){u.rz=w;u.rzU=T+.8}
+ const v=u.rzU>T?u.rz:null;if(!v||!v.alive||v.inside)return u.y;
+ if(v.rz===u&&v.rzU>T)return u.y; // бьют друг друга — без поднятия, никто ни за кого не прыгает
+ return Math.max(u.y,v.y+.5)}
 function bloodTick(dt){if(S.blood){for(const b of S.blood){if(b.z>0){b.vz-=430*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.z<=0){b.z=0;b.t=0}}else b.t+=dt}S.blood=S.blood.filter(b=>b.z>0||b.t<(b.life||3.5))}}
 function push(v,dx,dy){v.kx=(v.kx||0)+dx*7;v.ky=(v.ky||0)+dy*7} // плавный отброс на (dx,dy)
 function tire(u){u.lastAtk=S.t;const n=SER[u.k]||1;u.serN=(u.serN||0)+1;if(u.serN<n){u.tired=.2;u.tiredD=0;return}u.serN=0;u.tired=u.tiredD=RECOV[u.k]||RECOV.mini}
@@ -675,9 +683,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.SN
  drawDish();for(const u of S.units)if(u.alive&&!u.inside)drawShadow(u); /* тени — самым нижним слоем: под каплями крови и под бойцами */ g.save();g.translate(LAY.x,LAY.y);g.scale(LAY.R/DR,LAY.R/DR);drawVeins();drawSplats();if(S.waves)for(const w of S.waves){const q=cl(w.t/w.life,0,1),r=w.r0+(w.maxR-w.r0)*ez(q);if(w.big){g.globalAlpha=.35*(1-q);g.fillStyle='#fff';g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.fill();g.globalAlpha=1;const q2=cl((w.t-.1)/w.life,0,1),r2=w.r0+(w.maxR-w.r0)*ez(q2)*.8;if(q2>0){g.strokeStyle='#fff';g.lineWidth=4*(1-q2)+.5;g.beginPath();g.ellipse(w.x,w.y,r2,r2/1.5,0,0,TAU);g.stroke()}}g.strokeStyle='#fff';g.lineWidth=(w.big?10:5)*(1-q)+.6;g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.stroke()}g.restore();
  // бойцы и грибки — по глубине: кто ниже на экране, тот впереди
  // кто бьёт — рисуется поверх того, кого бьёт (пока идёт удар и они рядом)
- const dk=u=>{if(!u.mhp)return u.y;const act=u.windT>0||u.atkT>0||u.suckT>0||u.leap||u.lunge||u.pass||u.dash,v=act&&((u.suckT>0&&u.suckV)||(u.leap&&u.leap.v)||(u.pass&&u.pass.v)||u.tg);
-  return v&&v.alive&&!v.inside&&Math.abs(v.x-u.x)<RV(u.k)+RV(v.k)+30&&Math.abs(v.y-u.y)<dims(v.k).h+20?Math.max(u.y,v.y+.5):u.y};
- const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).map(o=>[dk(o),o]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();drawTeamBar();
+ const dk=u=>DK(u);
+ const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).map(o=>[dk(o),o]).sort((a,b)=>Math.abs(a[0]-b[0])<8&&a[1].dkI!=null&&b[1].dkI!=null?a[1].dkI-b[1].dkI:a[0]-b[0]).map(q=>q[1]);L.forEach((o,i)=>o.dkI=i); /* почти на одной линии — держим прежний порядок, чтобы не мигали */for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();drawTeamBar();
  if(S.st==='fight'&&Math.floor(now/250)!==S._hu){S._hu=Math.floor(now/250);ui()}
  requestAnimationFrame(frame)}
 addEventListener('resize',layout);buildRoster();layout();prep();requestAnimationFrame(frame);
