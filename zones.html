@@ -53,7 +53,7 @@ button:disabled{opacity:.45}
 <div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button></div>
 <div id="card"><button class="x" id="cX">×</button><div id="cIn"></div></div>
 <div id="over" hidden><span class="pill" id="overT"></span></div>
-<script src="sprites.js?v=1796784450"></script>
+<script src="sprites.js?v=1796784879"></script>
 <script>
 'use strict';
 _sp.FPS=60; // в бою рисунки двигаются плавно, а не 12 кадров в секунду
@@ -145,7 +145,7 @@ function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(16,6+Math.round(m/4
  if(B.length>260)B.splice(0,B.length-260)}
 // взрыв частиц: разлетаются во все стороны, падают на дно и остаются каплями
 function burst(x,y,z,cols,n){const B=S.blood=S.blood||[];for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,130);B.push({x,y,z:z+R(0,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:R(40,170),c:cols[i%cols.length],r:R(1.6,3.6),t:0})}fx('flash',x,y-z,{life:.22})}
-function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hitT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
+function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
  if(melee&&a&&alive(a)){
   if(v.k==='radio'){const r=m*.3;a.hp-=r;a.hitT=.3;fx('imp',a.x+Math.sign(v.x-a.x)*RV(a.k)*.4,bodyY(a),{ak:'radio',team:v.team,f:1,life:.5,sd:1});fx('num',a.x,a.y-dims(a.k).h-6,{n:Math.round(r),life:.8});bleed(a,v,r)} // укололся об ежа
   if(v.k==='param'&&v.cd2<=0){v.cd2=3;const dx=a.x-v.x,dy=a.y-v.y,l=Math.hypot(dx,dy)||1;push(a,dx/l*42,dy/l*42);a.stun=Math.max(a.stun||0,.6);a.hp-=6;a.hitT=.3;fx('spray',v.x,bodyY(v),{a:Math.atan2(dy,dx),team:v.team,life:.45});fx('num',a.x,a.y-dims(a.k).h-6,{n:6,life:.8})}}
@@ -168,7 +168,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
   if(u.k==='eugl'&&u.lastHit>3&&u.hp<u.mhp){u.hp=Math.min(u.mhp,u.hp+3*dt);u.plT=(u.plT||0)-dt;if(u.plT<=0){u.plT=.6;fx('plus',u.x+R(-8,8),bodyY(u),{tx:u.x+R(-8,8),ty:bodyY(u)-30,life:.7})}}
   if(u.hp<=0){death(u);continue}
   u.lx=u.x;u.ly=u.y;u.stI=0;u.walking=0;u.bloat=(u.bloat||0)+((u.dig?1:0)-(u.bloat||0))*Math.min(1,dt*6);u.stK=(u.stK||0)+((u.stand?1:0)-(u.stK||0))*Math.min(1,dt*7);
-  if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;u.dist+=u.kx*dt*(u.f||1);const d=Math.exp(-7*dt);u.kx*=d;u.ky*=d;if(Math.abs(u.kx)+Math.abs(u.ky)<2)u.kx=u.ky=0}
+  if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;u.dist+=Math.hypot(u.kx,u.ky)*dt*(u.kx*(u.f||1)>=0?1:-1);const d=Math.exp(-7*dt);u.kx*=d;u.ky*=d;if(Math.abs(u.kx)+Math.abs(u.ky)<2)u.kx=u.ky=0}
   if(u.stun>0&&u.windT>0){u.windT=0;u.windFn=null} // оглушили на замахе — удар сорван
   if(!u.lunge&&!(u.windT>0))u.wind=0;if(u.born>0||u.pull)continue;
   if(u.stun>0&&!(u.leap||u.jump||u.dash||u.pass||u.lunge||u.ret||u.suckT>0||u.giveT>0)){u.stand=0;continue} // начатый прыжок или рывок доводит до конца
@@ -256,7 +256,7 @@ function spread(A,dt){for(const u of A){u.px_=0;u.py_=0}
   if(px<py*1.4){const sx=dx>=0?1:-1;a.px_-=sx*px*ma/ms;b.px_+=sx*px*mb/ms} // в стороны
   else{const mf=fr===a?ma:mb,mk=fr===a?mb:ma;fr.py_+=py*mf/ms;bk.py_-=py*mk/ms}} // задний выше, передний ниже
  // расходятся мягко, как на пружине: никаких рывков, не быстрее 150 в секунду
- for(const u of A){const l=Math.hypot(u.px_,u.py_);if(l<.01)continue;const k=Math.min(l*16*dt,150*dt,l)/l;u.x+=u.px_*k;u.y+=u.py_*k}}
+ for(const u of A){const l=Math.hypot(u.px_,u.py_);if(l<.01)continue;const k=Math.min(l*16*dt,150*dt,l)/l,mx=u.px_*k,my=u.py_*k;u.x+=mx;u.y+=my;u.dist+=Math.hypot(mx,my)*(mx*(u.f||1)>=0?1:-1)}} // расталкивают — переступает ногами, а не едет
 // пошёл / встал с запасом, чтобы не дёргаться на границе: трогается, когда далеко (start), встаёт, когда дошёл (stop)
 function wantGo(u,far,start,stop){if(u.mv){if(far<=stop)u.mv=0}else if(far>start)u.mv=1;return u.mv}
 const busy=u=>!!(u.lunge||u.leap||u.dash||u.suckT>0||u.ret||u.go);
@@ -368,7 +368,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
    if(u.giveV){// укол своему: весь сок разом уходит раненому, сама сдувается совсем
     if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;const w=u.giveV;if(alive(w)){const h=Math.min(w.mhp-w.hp,u.juice*1.1);w.hp+=h;fx('num',w.x,w.y-dims(w.k).h-6,{n:Math.round(h),heal:1,life:.9});for(let i=0;i<8;i++)fx('plus',w.x+R(-6,6),bodyY(w)+R(-6,6),{tx:w.x+R(-22,22),ty:bodyY(w)-R(10,40),life:R(.5,.8)})}u.full=0;u.juice=0}
     if(u.suckT<=0){u.giveV=null;tire(u);u.rest=STEP}return}
-   if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hitT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-6,6),ty:bodyY(u)-36,life:.6});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
+   if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-6,6),ty:bodyY(u)-36,life:.6});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
    if(u.suckT<=0){tire(u);u.rest=STEP}return}
   if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k;u.plT=(u.plT||0)-dt;if(u.plT<=0){u.plT=.1;const self=w===u;fx('plus',u.x+R(-5,5),bodyY(u)+R(-6,6),{tx:self?u.x+R(-12,12):w.x+R(-10,10),ty:self?bodyY(u)-34:bodyY(w)+R(-10,10),life:.5})}}if(u.giveT<=0){u.full=0;u.juice=0;u.home2=null}return}
   const sp=1-.27*u.full; // раздулась — тяжёлая и медленная
