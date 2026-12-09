@@ -300,7 +300,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(ready&&inR(tg)){const v=tg;startAtk(u,STEP,()=>{const n=6,x0=u.x+u.f*RV(u.k)*.8,y0=u.y,tx=v.x,ty=v.y,l=Math.hypot(tx-x0,ty-y0)||1,nx=-(ty-y0)/l,ny=(tx-x0)/l;
    for(let i=1;i<=n;i++){const k=i/n,j=i<n?R(-9,9):0;setTimeout0(u,(i-1)*STEP/5,()=>{if(i<n)fx('sprout',x0+(tx-x0)*k+nx*j,y0+(ty-y0)*k+ny*j+3,{team:u.team,life:.8,sz:.55+.35*k});else if(alive(v)){fx('sprout',v.x,v.y+5,{team:u.team,life:1,sz:1.15});hit(u,v,D.atk,false);v.stun=Math.max(v.stun||0,.9);v.windT=0;v.wind=0}})}});return}post(u,tg,dt);return}
  if(u.k==='eugl'){const far=F.reduce((a,v)=>d2(u,v)>d2(u,a)?v:a,F[0]),aim=inR(far)?far:tg;post(u,tg,dt);u.f=aim.x>u.x?1:-1;
-  if(ready&&inR(aim)){u.acd=D.rate;u.atkT=.3;shoot(u,aim,'laser',D.atk)}return}
+  if(ready&&inR(aim)){u.atkT=.3;const[ox,oy]=muzzle(u);fx('beam',ox,oy,{tx:aim.x,ty:bodyY(aim),team:u.team,life:.5});hit(u,aim,D.atk,false)}return}
  if(u.k==='didi'){if(u.rec>0){u.x-=u.f*60*dt;return}
   if(u.aim>0){u.aim-=dt;if(u.aim<=0){const v=alive(u.aimV)?u.aimV:tg,G=F.filter(w=>d2(v,w)<60),cx=G.reduce((a,w)=>a+w.x,0)/G.length,cy=G.reduce((a,w)=>a+w.y,0)/G.length;
     S.proj.push({k:'ball',lob:1,x:u.x,y:u.y,x0:u.x,y0:u.y,x1:cx,y1:cy,z0:46,z:46,t:0,dur:STEP*3,dmg:D.atk,team:u.team,life:9,by:u});u.fired=(u.fired||0)+1;u.rec=.35;u.f=cx>u.x?1:-1}return}
@@ -432,6 +432,8 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
   const px=LAY.x+u.x*s,py=LAY.y+(u.y-dims(u.k).h*.35)*s,a=Math.atan2(u.dash.dy,u.dash.dx),C=tint(K.tryp.c.a,u.team);g.save();g.translate(px,py);g.rotate(a);for(let i=-1;i<=1;i++){g.globalAlpha=.55;g.fillStyle=i?C:'#fff';g.save();g.translate(-(34+8*Math.abs(i))*sc,i*7*sc);lens(20*sc,2.2*sc);g.restore()}g.restore()}
  for(const f of S.fx){const px=LAY.x+f.x*s,py=LAY.y+f.y*s,q=cl(f.t/(f.life||.6),0,1),fade=q<.6?1:1-(q-.6)/.4;
   if(f.k==='num'){g.save();g.globalAlpha=1-q*q;g.font=`800 ${Math.round(13*sc)}px system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('-'+f.n,px,py-q*22*s-(q<.15?(.15-q)*40*s:0));g.restore();continue}
+  if(f.k==='beam'){// лазер эвглены: мгновенная прямая линия от глазка до врага, гаснет за полсекунды
+   const P=SPR.eugl.pal(f.team),x1=LAY.x+f.tx*s,y1=LAY.y+f.ty*s,w=(1-q)*(1-q);g.save();g.lineCap='round';for(const[c,lw,al]of[[P.spot,9*s*w,.3],[P.spot,4*s*w,1],['#fff',1.6*s*w,1]]){g.globalAlpha=al*(1-q);g.strokeStyle=c;g.lineWidth=Math.max(.3,lw);g.beginPath();g.moveTo(px,py);g.lineTo(x1,y1);g.stroke()}g.restore();continue}
   if(f.k==='imp'){const C=K[f.ak]?tint(K[f.ak].c.a,f.team):'#fff',pop=Math.min(1,q/.25);g.save();g.translate(px,py);g.globalAlpha=fade;
    switch(f.ak){
     case'amoeba':{// обволакивает: две мягкие волны слизи смыкаются на цели и стекают каплями
