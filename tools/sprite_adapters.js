@@ -122,7 +122,8 @@ function step(u,A,dt,t){const vx=clamp(A.v,-700,700),acc=clamp(A.acc,-9000,9000)
  const want=u.kids===undefined?3:Math.max(1,u.kids+1);
  // дочь выкатилась наружу: место в оболочке пустеет, оболочка вздрагивает в её сторону
  if(want<A.nk){const k=A.kids[want];A.bAng=Math.atan2(k.y0,k.x0);A.b=90;A.bv=-900;A.qv+=4;A.nk=want}else if(want>A.nk)A.nk=want; // новая дочка подросла на месте выпущенной
- A.kids.forEach((k,i)=>{k.s=i<A.nk?1:0;
+ A.kids.forEach((k,i)=>{{const T=i<A.nk?1:0;if(!T){k.s=0;k.sv=0}else{k.sv=(k.sv||0)+(-200*(k.s-1)-9*(k.sv||0))*dt;k.s=Math.max(0,k.s+k.sv*dt)}} // новая дочка не возникает разом, а надувается с перелётом и пружинит до своего размера
+ 
   const tx=clamp(-acc*.1*(1+.35*i)-vx*.06,-45,45)+Math.sin(t*(.9+.41*i)+i*2.1)*14+Math.sin(t*(2.3+.5*i)+i)*4,
   ty=Math.sin(t*(1.2+.33*i)+i*1.3)*12+Math.cos(t*(2.7-.4*i)+i*2)*3+Math.min(25,Math.abs(acc)*.012);
   k.vx+=(-(22+7*i)*(k.ox-tx)-3.2*k.vx)*dt;k.vy+=(-(26+6*i)*(k.oy-ty)-3.2*k.vy)*dt;k.ox+=k.vx*dt;k.oy+=k.vy*dt;
@@ -130,7 +131,7 @@ function step(u,A,dt,t){const vx=clamp(A.v,-700,700),acc=clamp(A.acc,-9000,9000)
   const d=Math.hypot(k.ox,k.oy);if(d>48){k.ox*=48/d;k.oy*=48/d}});
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.qv+=5.5;const sg=Math.random()<.5?-1:1;A.sv+=sg*520;A.kids.forEach((k,i)=>{k.vx+=sg*(260+90*i);k.vy-=180+60*i})}}else A.hurt=0;
  A.bv+=(-120*(A.b-A.bT)-10*A.bv)*dt;A.b+=A.bv*dt;
- A.ph+=dt*(2.6+Math.abs(vx)/70)} // волна по ресничкам — неспешная
+ A.ph+=dt*(3+Math.abs(vx)/70)} // волна по ресничкам — неспешная
 function params(u,A,t){const sq=A.q+.012*Math.sin(t*2.4);
  return{t,th:A.th,ph:A.ph,amp:Math.abs(A.v)>40?.6:1,sl:[A.s,Math.abs(A.s)*.15,A.s*.0025],bulge:A.b,bulgeAng:A.bAng,sq,
   kids:A.kids.map(k=>({...k}))}}
