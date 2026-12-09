@@ -82,8 +82,12 @@ function step(u,A,dt,t){let byT=8*Math.sin(t*2.4),leanT=.02*Math.sin(t*1.3),ndT=
   A.feet.forEach((f,i)=>{if(GRP[i]===grp){f.r=lerp(-S/2,S/2,ease(k));f.lift=Math.sin(k*Math.PI)*38}else{f.r=S/2-S*k;f.lift=0}});byT=-12+6*Math.sin(A.ph*Math.PI*2);leanT=.04}
  else A.feet.forEach(f=>{f.r=lerp(f.r,0,Math.min(1,dt*10));f.lift=Math.min(30,Math.abs(f.r)*.8)});
  // прыжок: ноги поджаты, потом посадка — и сразу укол
- const leap=u.leapK!==undefined;A.air+=((leap?1:0)-A.air)*Math.min(1,dt*(leap?14:20));if(leap)byT=10;
- if(A.wasLeap&&!leap){A.stab=.25;A.bv-=300}A.wasLeap=leap;
+ // прыжок: присел на замахе → толчок ногами, тело уходит вверх → в полёте ноги свисают вниз → приземлился на ноги и просел по инерции
+ const leap=u.leapK!==undefined;A.air+=((leap?1:0)-A.air)*Math.min(1,dt*(leap?16:30));
+ if(u.windT>0&&!leap)byT=-120;             // приседает перед прыжком или рывком
+ if(leap)byT=u.leapK<.8?110:30;            // ноги выпрямлены, перед самой землёй чуть подбираются
+ if(leap&&!A.wasLeap)A.bv+=1500;           // толчок
+ if(A.wasLeap&&!leap){if(!u.leapBack)A.stab=.25;A.bv-=2600}A.wasLeap=leap; // посадка: тело по инерции проседает на согнутых ногах и пружинит обратно
  if(u.jab){if(!A.jab){A.jab=1;A.stab=.25}}else A.jab=0; // рывок: игла выставлена с первого шага разбега
  if(u.atkT>0&&!A.atk){A.atk=1;if(A.stab<0)A.stab=0}if(!(u.atkT>0))A.atk=0;
  // укол: голова наклоняется, игла выстреливает, хвост качает впрыск
@@ -97,10 +101,10 @@ function step(u,A,dt,t){let byT=8*Math.sin(t*2.4),leanT=.02*Math.sin(t*1.3),ndT=
  A.bv+=(-140*(A.by-byT)-12*A.bv)*dt;A.by+=A.bv*dt;
  A.lv+=(-120*(A.lean-leanT)-10*A.lv)*dt;A.lean+=A.lv*dt;
  A.nd=lerp(A.nd,ndT,Math.min(1,dt*(ndT>A.nd?25:10)))}
-function params(u,A){return{lean:A.lean*(u.f||1),nd:A.nd,pump:A.pump,flash:A.flash,by:-A.by,air:A.air,feet:A.feet.map(f=>({r:f.r,lift:f.lift}))}}
+function params(u,A){return{lean:A.lean*(u.f||1),nd:A.nd,pump:A.pump,flash:A.flash,by:-A.by,air:A.air,zU:u.zU||0,feet:A.feet.map(f=>({r:f.r,lift:f.lift}))}}
 function render(o){const by=o.by;
  [1,0,2,4,3,5].forEach(i=>{const f=o.feet[i],L0=LEGS[i];const hip=[L0[0][0],L0[0][1]+by];let foot=[L0[3][0]+f.r,-f.lift]; // левая нога с высоким коленом рисуется первой — она на заднем плане, за крайней
-  if(o.air>0){const tuck=[L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],o.air),lerp(foot[1],tuck[1],o.air)]}
+  if(o.air>0){const hang=[L0[3][0]*.62,Math.min(150,o.zU)];foot=[lerp(foot[0],hang[0],o.air),o.zU>0?hang[1]:lerp(foot[1],0,1)]} // ступни не уходят под землю: на толчке ещё стоят, на посадке касаются первыми // в полёте ступни свисают ниже и ближе к телу — ноги вытянуты, а не поджаты
   leg(legPose(i,hip,foot),SH.legs[i])});
  g.save();g.translate(0,by);drawBody(o);g.restore()}
 SPR.phage=_sp.make({COL,K:.046,H:1110,init,step,params,render,setG,setLW,setTurn});

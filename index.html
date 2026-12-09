@@ -67,14 +67,14 @@ button.on1{background:#14112B;color:#fff}
 <script>
 // самообновление: телефон и ярлык на главном экране держат старую страницу в кэше до 10 минут и дольше.
 // При открытии и при возврате в приложение сверяемся с version.txt мимо кэша; если вышла новая версия — перезагружаемся на неё.
-const BUILD='1796852924';
+const BUILD='1796853534';
 (function(){let busy=0;function chk(){if(busy||location.protocol==='file:')return;busy=1;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();busy=0;
   if(v&&v!==BUILD&&/^[0-9]+$/.test(v)){const k='bl_upd_'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{busy=0})}
  chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})})();
 </script>
 <script src="sound.js?v=1796830947"></script>
-<script src="sprites.js?v=1796852849"></script>
+<script src="sprites.js?v=1796853489"></script>
 <script>
 'use strict';
 _sp.FPS=60; // в бою рисунки двигаются плавно, а не 12 кадров в секунду
@@ -224,7 +224,7 @@ function death(u){u.alive=0;snd('death',{x:u.x,k:u.k,mini:K[u.k].mini?1:0});
   for(let i=0;i<n;i++){const q=PO[i%np],ox=R(-w,w)*.8,oz=R(.1,.95)*h+(u.z||0),vz=R(40,230),T=(vz+Math.sqrt(vz*vz+860*oz))/430,ra=R(0,TAU),rr=R(0,1)*q.s*(mini?4.6:10.4)*(i/n+.4),tx=q.x+Math.cos(ra)*rr,ty=q.y+Math.sin(ra)*rr*.5;
    B.push({x:u.x+ox,y:u.y+R(-4,4),z:oz,vx:(tx-u.x-ox)/T,vy:(ty-u.y)/T,vz,c:q.c,r:R(1.4,mini?2.6:4.2),t:0,pool:q.s*(mini?.7:1),life:6})}
   if(B.length>420)B.splice(0,B.length-420);fx('flash',u.x,u.y-h*.5-(u.z||0),{life:.26,big:K[u.k].mini?1:2.2})}
- if(u.inf>0&&u.infT!==u.team){snd('hatch',{x:u.x});for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+R(-14,14),u.y+R(-10,10));m.born=.4+i*.13;m.pop=1}}
+ if(u.inf>0&&u.infT!==u.team){snd('hatch',{x:u.x});for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+(i?1:-1)*RV('mini')*.75,u.y+(i?4:-4));m.born=.4+i*.13;m.pop=1} /* сразу на своих местах по сторонам — их не расталкивает, и выпрыгивают ровно вверх */}
  if(u.k==='diatom')for(let i=0;i<8;i++){const a=i/8*TAU;S.proj.push({k:'shard',x:u.x,y:u.y-30,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:8,team:u.team,life:.4})}
  if(u.dig){const v=u.dig;v.inside=null;v.x=u.x;v.y=u.y;u.dig=null}}
 
@@ -248,7 +248,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
  // проглоченный переваривается
  for(const u of U)if(u.alive&&u.dig){const v=u.dig;v.x=u.x;v.y=u.y;v.hp-=v.mhp*.16*dt;u.digT-=dt;if(v.hp<=0){v.inside=null;death(v);u.hp=Math.min(u.mhp,u.hp+25);u.dig=null;fx('num',u.x,u.y-dims(u.k).h-6,{n:25,heal:1,life:.9})}else if(u.digT<=0){v.inside=null;v.x=u.x+u.f*30;v.stun=.6;u.dig=null;fx('spit',u.x+u.f*20,u.y-16)}}
  // расталкивание
- spread(U.filter(u=>alive(u)&&!u.leap&&!u.dash&&!u.lunge&&!u.pass&&!u.jump&&!u.pull&&!u.ret&&!u.dodge),dt);
+ spread(U.filter(u=>alive(u)&&!(u.born>0)&&!u.leap&&!u.dash&&!u.lunge&&!u.pass&&!u.jump&&!u.pull&&!u.ret&&!u.dodge),dt);
  bump(U.filter(u=>alive(u)&&!K[u.k].mini&&!u.leap&&!u.dash&&!u.lunge&&!u.pass&&!u.jump&&!u.pull&&!u.ret&&!u.inside&&!(u.z>3)),dt); // кто в прыжке, рывке или возвращается — пролетает насквозь
  for(const u of U){u.x=cl(u.x,-DR*.82,DR*.82);u.y=cl(u.y,-DR*.4,DR*.8)}
  // ноги шагают ровно настолько, насколько боец на самом деле сдвинулся (упёрся в борт или врага — стоят)
@@ -411,7 +411,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
  const RR=REACH[u.k]||60,inR=v=>d2(u,v)<=RR,ready=onBeat(u);
  if(D.atk<=0&&D.spd<=0)return; // приманка
  // мелочь (дочки вольвокса, фажата) — бегают и кусают
- if(D.mini){const reach=D.r+K[tg.k].r+D.rng;if(d2(u,tg)>reach){moveTo(u,tg.x-Math.sign(tg.x-u.x)*(D.r+K[tg.k].r)*.8,tg.y,dt);return}u.f=tg.x>u.x?1:-1;if(ready){u.acd=D.rate;u.atkT=.3;hit(u,tg,D.atk,true)}return}
+ if(D.mini){const near=RV(u.k)+RV(tg.k),reach=Math.max(D.r+K[tg.k].r+D.rng,near*1.25+8);if(d2(u,tg)>reach){moveTo(u,tg.x-Math.sign(tg.x-u.x||u.f)*near,tg.y,dt);return} /* дистанция удара считается от настоящего размера: иначе малыши, которых расталкивает друг от друга, вечно не дотягивались */ u.f=tg.x>u.x?1:-1;if(ready){u.acd=D.rate;u.atkT=.3;hit(u,tg,D.atk,true)}return}
  if(u.k==='amoeba'){// добивала: идёт на самого раненого поблизости; у кого меньше трети сил — втягивает целиком
   if(u.dig||F.some(v=>v.pull&&v.pull.by===u)){u.f=tg.x>u.x?1:-1;return}
   {const C=F.filter(v=>v.k!=='decoy'),N=C.filter(v=>d2(u,v)<150),P=N.length?N:C,key=v=>v.hp/v.mhp+d2(u,v)/2000;
@@ -458,8 +458,8 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(ready&&best){u.f=best.x>u.x?1:-1;u.acd=D.rate;u.aim=u.aimD=STEP*3;u.aimV=best;snd('aim',{x:u.x});return}post(u,tg,dt);return}
  if(u.k==='phage'&&!u.leap){const cl0=F.filter(v=>!(v.inf>0)&&v.k!=='decoy');if(cl0.length&&tg.inf>0)tg=u.tg=nearest(u,cl0)}
  if(u.k==='phage'){// прыгун: высокий прыжок на цель, укол шприцем и прыжок обратно
-  if(u.leap){const L=u.leap;L.t+=dt;const k=cl(L.t/L.dur,0,1);u.x=L.x0+(L.x1-L.x0)*k;u.y=L.y0+(L.y1-L.y0)*k;u.z=Math.sin(k*Math.PI)*(L.back?34:62);u.leapK=k;
-   if(k>=1){u.leap=null;u.z=0;u.leapK=undefined;if(!L.back){u.atkT=.3;if(alive(L.v)){hit(u,L.v,D.atk,true);L.v.inf=5;L.v.infT=u.team;impact(u,L.v,'stab')}u.leap={t:-.22,dur:.5,x0:u.x,y0:u.y,x1:L.x0,y1:L.y0,back:1}}}return}
+  if(u.leap){const L=u.leap;L.t+=dt;const k=cl(L.t/L.dur,0,1);u.x=L.x0+(L.x1-L.x0)*k;u.y=L.y0+(L.y1-L.y0)*k;u.z=Math.sin(k*Math.PI)*(L.back?34:62);u.leapK=L.t<0?undefined:k;u.zU=u.z/(SPR.phage.K*VSC); /* пока стоит в цели перед отскоком — он на земле */
+   if(k>=1){u.leap=null;u.z=0;u.leapK=undefined;u.leapBack=L.back?1:0;u.zU=0;if(!L.back){u.atkT=.3;if(alive(L.v)){hit(u,L.v,D.atk,true);L.v.inf=5;L.v.infT=u.team;impact(u,L.v,'stab')}u.leap={t:-.22,dur:.5,x0:u.x,y0:u.y,x1:L.x0,y1:L.y0,back:1}}}return}
   const d=d2(u,tg);if(ready&&d<=200){u.acd=D.rate;const v=tg;u.atkN=(u.atkN||0)+1;
    // танец: прыжок сверху и рывок с уколом чередуются
    if(u.atkN%2===0){startAtk(u,STEP,()=>{if(alive(v)){u.atkT=0;u.f=v.x>u.x?1:-1;snd('jab',{x:u.x});u.lunge={stab:1,t:0,dur:.2,x0:u.x,y0:u.y,v,hit:0,tx:v.x,ty:v.y,onHit:w=>{hit(u,w,D.atk,true);w.inf=5;w.infT=u.team}}}});return}
