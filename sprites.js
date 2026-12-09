@@ -18,17 +18,17 @@ const _sp=(()=>{
  // Свои — оттенки от бирюзового до жёлтого, чужие — от фиолетового до розового.
  // У каждого бойца свой тон в этих пределах: [наш, вражеский]. Остальные цвета рисунка сдвигаются вместе с главным.
  // третье число — насколько наш боец светлее (+) или темнее (−) остальных: чтобы зелёные различались не только тоном
- const TONE={didi:[46,332,.02],slime:[58,320,0],eugl:[74,305,.05],volvox:[94,290,-.02],phage:[126,278,-.12],radio:[146,296,.1],tryp:[158,326,-.03],vamp:[170,312,-.1],param:[182,270,.03],amoeba:[168,300],stentor:[120,316],diatom:[172,276]};
- const ALIAS={mini:'phage',kid:'volvox',decoy:'amoeba'},RNG=[[44,186],[268,335]],REG={};
+ const TONE={didi:[24,332,.05],slime:[66,320,.04,{stem:74,stripe:80,blob:60}],eugl:[48,305,.04,{chl:36,spot:6,spotHi:10}],volvox:[160,290,.03,{kid:80,spot:164,inner:170}],phage:[188,278,-.04],radio:[84,296,-.09,{hole:96,face:100}],tryp:[47,326,-.05,{mem:34,dot:38}],vamp:[28,312,-.01],param:[198,270,.04],amoeba:[168,300],stentor:[120,316],diatom:[172,276]};
+ const ALIAS={mini:'phage',kid:'volvox',decoy:'amoeba'},RNG=[[4,214],[268,335]],REG={};
  function remap(c,main,tone,ti,dl){if(typeof c!=='string'||c[0]!=='#')return c;const[H,S,L]=hsl(hx(c));if(L<.16||S<.12)return c;
   const[lo,hi]=RNG[ti];let h=tone+((H-main+540)%360)-180,L1=L;
   // цвет выпал из пределов: чуть-чуть — отражаем обратно, сильно (акцент, вроде глазка или иглы) — ставим на дальний край
   if(h<lo||h>hi){const over=h<lo?lo-h:h-hi;if(over<=30){h=h<lo?lo+over*.8:hi-over*.8;L1=L*(1-.012*over)}else h=tone-lo<hi-tone?hi:lo} // отражённый цвет чуть темнее, чтобы не слился с соседним
   // обе команды светлые и насыщенные, но не кислотные: насыщенность в меру, светлота собрана к середине
-  if(L>.89)return hex(h,.5,.86);return hex(h,clamp(S*.9,.46,.72),clamp(.2+L1*.55+(ti?0:dl||0),.12,.8))}
+  if(L>.89)return !ti&&H>=22&&H<=66?c:hex(h,.5,.86);if(!ti)return hex(h,clamp(S*.95,.55,.84),clamp(.24+L1*.55+(dl||0),.14,.82));return hex(h,clamp(S*.9,.46,.72),clamp(.2+L1*.55,.12,.8))}
  const mainHue=COL=>{for(const k in COL){const c=COL[k];if(typeof c==='string'&&c[0]==='#'){const[H,S,L]=hsl(hx(c));if(L>=.16&&S>=.12)return H}}return 0};
  // одиночный цвет вне рисунка (кровь, эффекты): если он из чьей-то палитры — красим как у того бойца
- function one(c,ti){if(typeof c!=='string'||c[0]!=='#')return c;const r=REG[c.toUpperCase()];if(r)return remap(c,r[0],r[1][ti],ti,r[1][2]);const H=hsl(hx(c))[0];return remap(c,H,RNG[ti][0]+H/360*(RNG[ti][1]-RNG[ti][0]),ti)}
+ function one(c,ti){if(typeof c!=='string'||c[0]!=='#')return c;const r=REG[c.toUpperCase()];if(r){if(!ti&&r[2])return r[2];return remap(c,r[0],r[1][ti],ti,r[1][2])}const H=hsl(hx(c))[0];return remap(c,H,RNG[ti][0]+H/360*(RNG[ti][1]-RNG[ti][0]),ti)}
  const foeHex=c=>one(c,1),ownHex=c=>one(c,0);
 
  // ----- глаза: у своих — чёрные, у чужих — жёлтые с вертикальной щелью -----
@@ -41,7 +41,7 @@ const _sp=(()=>{
  // SIZE — общий масштаб бойцов относительно чаши
  const api={FPS:12,SIZE:.85,VS,eye,foeHex,ownHex,get foe(){return FOE},make};
  function make(c){const{COL,H,init,step,params,render,setG,setLW,setTurn}=c,mirror=!!c.mirror,K=c.K*api.SIZE,RAW=Object.assign({},COL),tone=TONE[ALIAS[c.id]||c.id]||[110,300],mh=mainHue(RAW),COL0={},COLF={},id={};
-  for(const k in RAW){const v=RAW[k];if(typeof v==='string'&&v[0]==='#'&&!REG[v.toUpperCase()])REG[v.toUpperCase()]=[mh,tone];COL0[k]=remap(v,mh,tone[0],0,tone[2]);COLF[k]=remap(v,mh,tone[1],1)}Object.assign(COL,COL0);
+  const ov=tone[3]||{};for(const k in RAW){const v=RAW[k],hs=typeof v==='string'&&v[0]==='#';COL0[k]=hs&&k in ov?remap(v,hsl(hx(v))[0],ov[k],0,tone[2]):remap(v,mh,tone[0],0,tone[2]);if(hs&&!REG[v.toUpperCase()])REG[v.toUpperCase()]=[mh,tone,k in ov?COL0[k]:0];COLF[k]=remap(v,mh,tone[1],1)}Object.assign(COL,COL0);
   function paint(ctx,scale,lw,team,fn){setG(ctx);setLW(lw/scale);if(team){Object.assign(COL,COLF);FOE=1}
    ctx.save();ctx.scale(scale,scale);try{fn()}finally{ctx.restore();if(team){Object.assign(COL,COL0);FOE=0}}}
   return{K,H,mirror,pal:team=>team?COLF:COL0,paint,
