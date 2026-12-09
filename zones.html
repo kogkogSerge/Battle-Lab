@@ -186,8 +186,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
   if(p.kb){// дочка-мячик: скачет по сцене от врага к врагу, каждый скок — одна доля
    const H=STEP*2;p.t+=dt;p.dist+=90*dt*p.f;const k=cl(p.t/H,0,1);p.x=p.x0+(p.x1-p.x0)*k;p.y=p.y0+(p.y1-p.y0)*k;p.z=p.z0*(1-k)+Math.sin(k*Math.PI)*42;if(p.sq>0)p.sq-=dt*6;
    if(k>=1){p.hop++;let got=0;for(const v of U)if(alive(v)&&v.team!==p.team&&Math.hypot(v.x-p.x,v.y-p.y)<RV(v.k)+12){hit(p.by,v,p.dmg,false);p.last=v;p.hits++;got=1;break}
-    if(!got)fx('imp',p.x,p.y,{ak:'',team:p.team,f:1,life:.3,sd:0});
-    const E=U.filter(v=>alive(v)&&v.team!==p.team&&v!==p.last);if(p.hits>=3||p.hop>=9||!E.length){p.life=0;fx('pop',p.x,p.y-8,{c:tint(K.volvox.c.a,p.team)});continue}
+    const E=U.filter(v=>alive(v)&&v.team!==p.team&&v!==p.last);if(p.hits>=3||p.hop>=9||!E.length){p.life=0;continue}
     // следующий скок: всегда одной длины, в сторону ближайшего врага (перелетает его и возвращается), от стенок отскакивает
     let b=E[0];for(const v of E)if(Math.hypot(v.x-p.x,v.y-p.y)<Math.hypot(b.x-p.x,b.y-p.y))b=v;let dx=b.x-p.x,dy=b.y-p.y;const l=Math.hypot(dx,dy)||1,HOP=l<95?l:78;dx=dx/l*HOP;dy=dy/l*HOP;
     if(got){const a=Math.atan2(p.y1-p.y0,p.x1-p.x0)+R(-.9,.9);dx=Math.cos(a)*78;dy=Math.sin(a)*78} // после попадания отлетает дальше
@@ -322,7 +321,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
  if(u.k==='volvox'){// прыгун: ходит маленькими подскоками в такт; бьёт большим прыжком — в верхней точке выпускает дочку-мячик
   if(u.jump){const J=u.jump;J.t+=dt;const k=cl(J.t/J.dur,0,1);u.z=Math.sin(k*Math.PI)*58;
    if(!J.shot&&k>=.5){J.shot=1;u.kids=1;setTimeout0(u,STEP*5,()=>{u.kids=2});const v=alive(J.v)?J.v:nearest(u,F);if(v)S.proj.push({kb:1,k:'kid',id:nid++,team:u.team,by:u,dmg:D.atk,x:u.x,y:u.y,x0:u.x,y0:u.y,x1:v.x,y1:v.y,z0:58+dims(u.k).h*.5,z:58,t:0,hop:0,hits:0,last:null,life:9,f:u.f,dist:0,hp:1,mhp:1,atkT:0,hurtT:0,lastHit:9})}
-   if(k>=1){u.z=0;u.jump=null;u.atkT=.3;fx('imp',u.x,u.y,{ak:'volvox',team:u.team,f:1,gx:u.x,gy:u.y,life:.5,sd:0});for(const v of F)if(d2(u,v)<RV(u.k)+RV(v.k)+18)hit(u,v,D.atk*.5,true)}return}
+   if(k>=1){u.z=0;u.jump=null;u.atkT=.3;fx('imp',u.x,u.y,{ak:'volvox',land:1,team:u.team,f:1,gx:u.x,gy:u.y,life:.4,sd:0});for(const v of F)if(d2(u,v)<RV(u.k)+RV(v.k)+18)hit(u,v,D.atk*.5,true)}return}
   if(ready&&d2(u,tg)<=240){const v=tg;u.z=0;startAtk(u,STEP,()=>{u.atkT=0;u.jump={t:0,dur:STEP*2,v}});return}
   const keep=RV(u.k)+RV(tg.k)+55,d=d2(u,tg),ph=(S.t/(STEP*2)+.5)%1;
   const mv=wantGo(u,d-keep,24,4)&&!u.holdG;u.hopK=(u.hopK||0)+((mv?1:0)-(u.hopK||0))*Math.min(1,dt*5);u.z=Math.sin(ph*Math.PI)*(4+7*u.hopK);
@@ -496,16 +495,14 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
    const P=SPR.eugl.pal(f.team),x1=LAY.x+f.tx*s,y1=LAY.y+f.ty*s;let bx=px,by=py;if(f.by&&f.by.alive){[bx,by]=eyeScreen(f.by)}g.save();g.lineCap='round';g.strokeStyle=P.spot;g.lineWidth=Math.max(.5,2.6*s*(1-q*q));g.beginPath();g.moveTo(bx,by);g.lineTo(x1,y1);g.stroke();g.restore();continue}
   if(f.k==='imp'){const C=K[f.ak]?tint(K[f.ak].c.a,f.team):'#fff',pop=Math.min(1,q/.25);g.save();g.translate(px,py);g.globalAlpha=fade;
    switch(f.ak){
-    case'amoeba':{// обволакивает: две мягкие волны слизи смыкаются на цели и стекают каплями
-     g.fillStyle=C;g.globalAlpha=fade*.8;for(const sg of[-1,1]){const x=sg*(1-pop)*17*sc+sg*4*sc;g.beginPath();g.ellipse(x,0,(7+3*pop)*sc,(13-2*pop)*sc,sg*.25*(1-pop),0,TAU);g.fill()}
-     if(pop>=1){g.beginPath();g.ellipse(0,0,13*sc,12*sc*(1-q*.4),0,0,TAU);g.fill();for(let i=0;i<4;i++)dotf((-9+i*6)*sc,(8+q*16+(i%2)*4)*sc,(2.6-1.6*q)*sc)}
-     g.fillStyle='#fff';g.globalAlpha=fade*.6;dotf(-4*sc,-5*sc,2.2*sc*pop);break}
+    case'amoeba':{// шлепок слизи: мелкие капли её цвета разлетаются от места удара
+     g.fillStyle=C;for(let i=0;i<7;i++){const a=f.sd+i*.9,d=(3+q*11)*sc;dotf(Math.cos(a)*d,Math.sin(a)*d*.8+q*q*8*sc,(2-1.4*q)*sc)}break}
     case'param':{// два быстрых росчерка крест-накрест
      for(const[r,d]of[[.6,0],[-.6,.3]]){const k=cl((q-d)/.3,0,1);if(k<=0)continue;g.save();g.rotate(r*f.f);g.fillStyle=C;lens(15*sc*k,3.2*sc);g.fillStyle='#fff';lens(12*sc*k,1.4*sc);g.restore()}break}
-    case'phage':{// ядовитые пузыри поднимаются от укола
-     for(let i=0;i<6;i++){const a=f.sd+i*1.05,r=(3+((i*7)%4))*sc*(1-q*.5),d=(4+q*16)*sc;g.fillStyle=C;dotf(Math.cos(a)*d*.8,Math.sin(a)*d*.5-q*14*sc,r);g.fillStyle='#fff';dotf(Math.cos(a)*d*.8-r*.3,Math.sin(a)*d*.5-q*14*sc-r*.3,r*.3)}break}
-    case'volvox':{// таран: толстое кольцо по дну и комья
-     g.translate((f.gx-f.x)*s,(f.gy-f.y)*s);g.strokeStyle=C;g.lineWidth=(6-5*q)*sc;g.beginPath();g.ellipse(0,0,(10+q*34)*sc,(4+q*13)*sc,0,0,TAU);g.stroke();g.fillStyle='#fff';for(let i=0;i<5;i++){const a=-Math.PI*(i+.5)/5;dotf(Math.cos(a)*(12+q*26)*sc,Math.sin(a)*(8+q*20)*sc*(1-q)-2*sc,(3.5-2.5*q)*sc)}break}
+    case'phage':{// мелкие пузырьки яда поднимаются от укола
+     g.fillStyle=C;for(let i=0;i<5;i++){const a=f.sd+i*1.25,d=(3+q*9)*sc;dotf(Math.cos(a)*d*.8,Math.sin(a)*d*.5-q*12*sc,(1.9-1.2*q)*sc)}break}
+    case'volvox':{// кольцо по дну — только когда приземлился сам Вольвокс; от мячика кругов нет
+     if(!f.land)break;g.translate((f.gx-f.x)*s,(f.gy-f.y)*s);g.strokeStyle=C;g.lineWidth=(4-3.5*q)*sc;g.beginPath();g.ellipse(0,0,(10+q*26)*sc,(4+q*10)*sc,0,0,TAU);g.stroke();break}
     case'radio':{// игла попала: брызги цвета жертвы разлетаются и падают
      g.fillStyle=C;for(const r of[0,Math.PI/2]){g.save();g.rotate(r+.4);lens((5+pop*8)*sc,1.8*sc);g.restore()}g.fillStyle='#fff';dotf(0,0,2.5*sc*(1-pop));break}
     case'slime':{// облако спор над грибом
@@ -519,7 +516,7 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
     case'didi':break; // у ядра свой взрыв
     default:g.fillStyle='#fff';dotf(0,0,(3+pop*4)*sc*(1-q))}
    g.restore();continue}
-  if(f.k==='pop'){const C=f.c;g.save();g.globalAlpha=1-q;g.fillStyle=C;for(let i=0;i<7;i++){const a=i/7*TAU,r=(6+q*30)*s;dotf(px+Math.cos(a)*r,py+Math.sin(a)*r*.7,(4.5-3*q)*s)}g.restore()}
+  if(f.k==='pop'){const C=f.c;g.save();g.globalAlpha=1-q;g.fillStyle=C;for(let i=0;i<7;i++){const a=i/7*TAU,r=(6+q*30)*s;dotf(px+Math.cos(a)*r,py+Math.sin(a)*r*.7,(2.6-2*q)*s)}g.restore()}
   else if(f.k==='boom'){const P=SPR.didi.pal(f.team);g.save();g.globalAlpha=(1-q)*.8;g.fillStyle=P.ball;g.beginPath();g.ellipse(px,py,(12+q*30)*s,(5+q*13)*s,0,0,TAU);g.fill();g.globalAlpha=1-q;g.fillStyle='#fff';g.beginPath();g.ellipse(px,py,(6+q*10)*s*(1-q),(3+q*4)*s*(1-q),0,0,TAU);g.fill();
    g.fillStyle=P.body;for(let i=0;i<6;i++){const a=i/6*TAU+.3,r=(10+q*30)*s;dotf(px+Math.cos(a)*r,py+Math.sin(a)*r*.45-q*14*s,(5-q*3)*s)}g.restore()}
   else if(f.k==='spray'){const C=tint(K.param.c.a,f.team||0);g.save();g.translate(px,py);g.rotate(f.a);for(let i=-3;i<=3;i++){g.save();g.rotate(i*.2);g.translate((10+q*26)*sc,0);g.fillStyle=i%2?'#fff':C;lens((7-4*q)*sc,(1.6-1.2*q)*sc);g.restore()}g.restore()}
