@@ -25,7 +25,7 @@ const _sp=(()=>{
   param:[{rim:'#89E1FA',body:'#33B5EC',light:'#6CCBF5',dark:'#2196DC',leg:'#2E9BE0',cil:'#2A9DF0'},{rim:'#BE98D7',body:'#8150AE',light:'#A17BC2',dark:'#6F42A0',leg:'#7A4CA6',cil:'#8E5CC0'}],
   phage:[{head:'#43D3E4',facet:'#13A3C3',neck:'#1496BB',ring1:'#0E9AC2',ring2:'#10A2CC',leg:'#24B4D4',needle:'#FAF7D3'},{head:'#A368BF',facet:'#7C4A9C',neck:'#8851A6',ring1:'#864BA4',ring2:'#8C53AA',leg:'#9961B6',needle:'#F6EBDD'}],
   volvox:[{body:'#73E6BE',spot:'#37CDA1',hi:'#9CF4D2',inner:'#1DBF9D',kid:'#BEF358'},{body:'#C88FCB',spot:'#A870B8',hi:'#E3C1DE',inner:'#7E4B9E',kid:'#E8A0C8'}],
-  radio:[{body:'#B4EC4C',hole:'#6CC116',face:'#74C81C',hi:'#D4F784',spike:'#F9F3C5',spikeSh:'#D3CC96'},{body:'#E995BD',hole:'#C3518B',face:'#BF4F89',hi:'#F4C4DA',spike:'#F8EDDF',spikeSh:'#D9C3BE'}],
+  radio:[{body:'#B4EC4C',hole:'#6CC116',face:'#74C81C',hi:'#D4F784',spike:'#F9F3C5',spikeSh:'#14112B'},{body:'#E995BD',hole:'#C3518B',face:'#BF4F89',hi:'#F4C4DA',spike:'#F8EDDF',spikeSh:'#14112B'}],
   slime:[{cap:'#E0F12D',blob:'#C6E00D',hi:'#F6F6C2',stem:'#D6E820',stripe:'#84B00A'},{cap:'#FD7A9E',blob:'#F65989',hi:'#FDD0DC',stem:'#F85B8C',stripe:'#CC3F72'}],
   tryp:[{body:'#FBCE24',mem:'#E69F0C',drill:'#F5EFC0',dot:'#EDB418'},{body:'#FD7188',mem:'#E65083',drill:'#F8E8D1',dot:'#EE5A7C'}],
   eugl:[{body:'#FACC22',chl:'#F0A81C',spot:'#F03A1E',spotHi:'#FF8A6A',light:'#FFF6C8'},{body:'#FDA9A9',chl:'#E44865',spot:'#E8324A',spotHi:'#FF8A8A',light:'#FFE9E4'}],
@@ -669,7 +669,7 @@ SPR.stentor=_sp.make({id:'stentor',COL,K:.062,H:1150,init,step,params,render,set
 (()=>{
 let g=null;const TAU=Math.PI*2;
 const INK='#14112B',BG='#DDF2A0';
-const COL={body:'#E0B8F8',hole:'#B468C8',face:'#AD5CBF',hi:'#EBD3FE',spike:'#FBF6E2',spikeSh:'#D8CDB2'};
+const COL={body:'#E0B8F8',hole:'#B468C8',face:'#AD5CBF',hi:'#EBD3FE',spike:'#FBF6E2',spikeSh:'#14112B'};
 let LWR=3;
 const R=331,CH=548;                     // радиус тела и высота центра над землёй (стоит на игле)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
