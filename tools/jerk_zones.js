@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
- await p.goto('file:///home/claude/battle-lab/'+(process.argv[2]||'zones.html'));await p.waitForTimeout(400);
+ await p.goto('file:///home/claude/battle-lab/'+(process.argv[2]||'index.html'));await p.waitForTimeout(400);
  const out=await p.evaluate(()=>{let seed=99;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const st={};const get=k=>st[k]=st[k]||{n:0,big:0,max:0,flips:0,sec:0,stand:0,hold:0,walkT:0,idleT:0,ds:[]};
   const pick=()=>{const q=ROST.slice();for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}return q.slice(0,4)};

@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const fs=require('fs');
 const L=[['hit',{m:10}],['hit',{m:30,ak:'param'}],['hit',{m:14,ak:'phage'}],['hit',{m:14,ak:'tryp'}],['hit',{m:5,ak:'mini'}],['hit',{m:8,ak:'radio'}],['hit',{m:14,ak:'eugl'}],['guard',{}],['dodge',{}],['volley',{}],['death',{k:'volvox'}],['death',{k:'vamp'}],['death',{mini:1}],['hatch',{}],
  ['wind',{k:'eugl'}],['wind',{k:'volvox'}],['wind',{k:'radio'}],['wind',{k:'slime'}],['wind',{k:'phage'}],['jump',{}],['kidOut',{}],['land',{}],['bounce',{n:1}],['bounce',{n:6}],['kidPop',{}],['leap',{}],['aim',{}],['lob',{}],['boom',{}],['dash',{}],['beam',{}],['jab',{}],['suck',{}],['heal',{}],['plus',{}],['sprout',{sz:.6}],['sprout',{sz:1.15}],['spray',{}],['pass',{}],['ui',{on:1}],['ui',{on:0}],['tap',{}],['tick',{}],['start',{}],['win',{}],['lose',{}]];
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
- await p.goto('file:///home/claude/battle-lab/zones.html');await p.waitForTimeout(400);
+ await p.goto('file:///home/claude/battle-lab/index.html');await p.waitForTimeout(400);
  const r=await p.evaluate(async L=>{let T=0;const SL=4,ctx=new OfflineAudioContext(2,44100*SL*L.length,44100);SND.mute(false);SND.boot(ctx,()=>T,true);
   const E=[];const P=SND.play;L.forEach(([n,o],i)=>{T=i*SL+.1;try{SND.play(n,Object.assign({x:0},o))}catch(e){E.push(n+': '+e.message)}});
   const buf=await ctx.startRendering(),A=buf.getChannelData(0),B=buf.getChannelData(1),out=[];

@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=user-gesture-required']});const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true});
  const errs=[];p.on('pageerror',e=>errs.push('PAGE '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CON '+m.text())});
- await p.goto('file:///home/claude/battle-lab/zones.html');await p.waitForTimeout(500);
+ await p.goto('file:///home/claude/battle-lab/index.html');await p.waitForTimeout(500);
  console.log('до касания:',await p.evaluate(()=>SND.ctx?SND.ctx.state:'нет контекста'));
  await p.tap('#roster .rc:nth-child(5)');await p.waitForTimeout(1500);
  console.log('после касания:',await p.evaluate(()=>SND.ctx?SND.ctx.state+' t='+SND.ctx.currentTime.toFixed(2):'нет контекста'));

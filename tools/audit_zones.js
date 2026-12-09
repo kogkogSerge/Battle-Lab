@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
- await p.goto('file:///home/claude/battle-lab/zones.html');await p.waitForTimeout(400);
+ await p.goto('file:///home/claude/battle-lab/index.html');await p.waitForTimeout(400);
  const out=await p.evaluate(()=>{
   const LOG=[];const hit0=hit,fx0=fx;let seed=7;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;
   window.hit=function(a,v,d,m){LOG.push({t:+S.t.toFixed(2),e:'hit',a:a?a.k:'?',at:a?a.team:-1,v:v.k,vid:v.id,d:+(d*1.7).toFixed(0)});return hit0(a,v,d,m)};

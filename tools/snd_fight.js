@@ -5,7 +5,7 @@ const DUR=+(process.argv[3]||48),OUT=process.argv[2]||'snd.wav',FR=process.argv[
  const errs=[];p.on('pageerror',e=>errs.push('PAGE '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CON '+m.text())});
  await p.addInitScript(()=>{let T=0;Object.defineProperty(performance,'now',{value:()=>T});window.requestAnimationFrame=cb=>{window.__cb=cb;return 1};
   window.__adv=ms=>{T+=ms;const cb=window.__cb;window.__cb=null;cb&&cb(T)}});
- await p.goto('file:///home/claude/battle-lab/zones.html');await p.waitForTimeout(500);
+ await p.goto('file:///home/claude/battle-lab/index.html');await p.waitForTimeout(500);
  await p.evaluate(D=>{window.__ctx=new OfflineAudioContext(2,44100*D,44100);SND.mute(false);SND.boot(__ctx,()=>performance.now()/1000);
   Math.random=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(11)},DUR);
  if(FR){fs.rmSync(FR,{recursive:true,force:true});fs.mkdirSync(FR,{recursive:true})}
