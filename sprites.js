@@ -401,7 +401,7 @@ function drawBody(o){
 }g.restore();
  g.restore();
  // воротник с шипами — поверх низа головы
- for(const s of SPIKES){g.beginPath();g.moveTo(...s[0]);g.lineTo(...s[1]);g.lineTo(...s[2]);g.closePath();g.fillStyle=INK;g.fill()}
+ // шипы воротника убраны: слишком мелкая деталь, в игре не читается
  const cl=()=>rrect(COLLAR[0][0],COLLAR[0][1],COLLAR[1][0],COLLAR[1][1],36);cl();g.fillStyle=COL.neck;g.fill();
  g.save();g.clip();g.restore();cl();strokeNow();
  g.restore()}
