@@ -474,7 +474,7 @@ const FT=[[0,0],[10,-4.4],[20,-5.9],[30,-4.9],[40,-1.6],[50,4],[60,10.1],[70,14.
 function ftAt(u){for(let i=1;i<FT.length;i++)if(u<=FT[i][0]){const[a0,b0]=FT[i-1],[a1,b1]=FT[i],t=(u-a0)/(a1-a0);return b0+(b1-b0)*t}return FT[FT.length-1][1]}
 function flag(a,r0,len,amp,ph){if(len<4)return;
  const dx=Math.cos(a),dy=Math.sin(a),M=32,P=[[dx*r0,dy*r0]],k=(len-11)/128;
- for(const[U,V]of FT){const r=r0+11+U*k,o=(V*(1+.12*Math.sin(ph*.7))+4*amp*Math.sin(U/112*TAU-ph)*(U/128))*k;P.push([dx*r-dy*o,dy*r+dx*o])} // кривая сама сглаживает точки профиля
+ for(const[U,V]of FT){const r=r0+11+U*k,q=U/128,o=(V*(1+.3*Math.sin(ph*.55))+11*amp*Math.sin(q*TAU*.85-ph)*Math.pow(q,1.3)+22*Math.sin(ph*.5+1.1)*q*q)*k; /* мягкие: по ресничке бежит волна, кончик гуляет сильнее, вся ресничка покачивается от основания */P.push([dx*r-dy*o,dy*r+dx*o])} // кривая сама сглаживает точки профиля
  // ресничка — сплошная чёрная лента: у основания толще, к кончику тоньше, кончик круглый (как у Стентора)
  const n=P.length,Lf=[],Rt=[],W0=5,W1=2.8;
  for(let i=0;i<n;i++){const A=P[Math.max(0,i-1)],B=P[Math.min(n-1,i+1)];let nx=-(B[1]-A[1]),ny=B[0]-A[0];const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l;const w=W0+(W1-W0)*(i/(n-1));Lf.push([P[i][0]+nx*w,P[i][1]+ny*w]);Rt.push([P[i][0]-nx*w,P[i][1]-ny*w])}
@@ -552,7 +552,7 @@ function step(u,A,dt,t){const vx=clamp(A.v,-700,700),acc=clamp(A.acc,-9000,9000)
   const d=Math.hypot(k.ox,k.oy);if(d>48){k.ox*=48/d;k.oy*=48/d}});
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.qv+=5.5;const sg=Math.random()<.5?-1:1;A.sv+=sg*520;A.kids.forEach((k,i)=>{k.vx+=sg*(260+90*i);k.vy-=180+60*i})}}else A.hurt=0;
  A.bv+=(-120*(A.b-A.bT)-10*A.bv)*dt;A.b+=A.bv*dt;
- A.ph+=dt*(4+Math.abs(vx)/50)}
+ A.ph+=dt*(2.6+Math.abs(vx)/70)} // волна по ресничкам — неспешная
 function params(u,A,t){const sq=A.q+.012*Math.sin(t*2.4);
  return{t,th:A.th,ph:A.ph,amp:Math.abs(A.v)>40?.6:1,sl:[A.s,Math.abs(A.s)*.15,A.s*.0025],bulge:A.b,bulgeAng:A.bAng,sq,
   kids:A.kids.map(k=>({...k}))}}
