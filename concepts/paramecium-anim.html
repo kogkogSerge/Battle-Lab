@@ -27,7 +27,7 @@ button.on{background:#14112B;color:#DDF2A0}
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',BG='#DDF2A0';
-const COL={rim:'#9BE6FD',body:'#36BCEB',light:'#73D4F4',dark:'#2AA4D6',leg:'#43C5F4',cil:'#57CFFC',mouth:'#2E102F',tooth:'#FDF6E9',shadow:'#14112B'};
+const COL={rim:'#9BE6FD',body:'#36BCEB',light:'#73D4F4',dark:'#2AA4D6',leg:'#43C5F4',cil:'#2CA9E0',mouth:'#2E102F',tooth:'#FDF6E9',shadow:'#14112B'};
 let LWR=3;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function cr(p,closed){const n=p.length,at=i=>p[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];g.moveTo(p[0][0],p[0][1]);const m=closed?n:n-1;for(let i=0;i<m;i++){const a=at(i-1),b=at(i),d=at(i+1),e=at(i+2);g.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(closed)g.closePath()}
@@ -85,9 +85,9 @@ function drawPara(o){const T=bodyT(o),t=o.t;
  // реснички по краю: лежат под телом, бегут волной
  const wA=o.wave,wS=o.waveT,n=BM.length;
  for(const k of CILN){const b=BM[k],a=BM[(k+n-1)%n],d=BM[(k+1)%n];let tx=d[0]-a[0],ty=d[1]-a[1];const m=Math.hypot(tx,ty);tx/=m;ty/=m;let nx=ty,ny=-tx;if((b[0]-BC[0])*nx+(b[1]-BC[1])*ny<0){nx=-nx;ny=-ny}
-  const s0=k/n,len=(78+14*Math.sin(k*2.7))*(1+o.fl*.18),curl=.35*Math.sin(k*1.9),rot=wA*Math.sin(wS-s0*TAU*7)+o.drag*ny*.9+o.fl*.15*Math.sin(t*40+s0*50);
+  const s0=k/n,len=(150+26*Math.sin(k*2.7))*(1+o.fl*.18),curl=.35*Math.sin(k*1.9),rot=wA*Math.sin(wS-s0*TAU*7)+o.drag*ny*.9+o.fl*.15*Math.sin(t*40+s0*50);
   const pts=[];for(let j=0;j<=4;j++){const u=j/4,an=Math.atan2(ny,nx)+(rot+curl*u)*Math.pow(u,1.1),q=[b[0]-nx*10+Math.cos(an)*len*u,b[1]-ny*10+Math.sin(an)*len*u];pts.push(T(q))}
-  ribbon(sampleCR(pts,12),u=>lerp(6.8,1.4,Math.pow(u,.9)));g.fillStyle=COL.cil;g.fill()}
+  ribbon(sampleCR(pts,12),u=>lerp(12.5,2.6,Math.pow(u,.9)));g.fillStyle=COL.cil;g.fill()}
  // ножки-реснички: верх прячется под телом, стопы стоят на земле
  LEGS.forEach((L,i)=>{const lg=o.legs[i],n=L.length,pts=[];
   for(let k=0;k<n;k++){const u=k/(n-1),s=ease(u),top=T(L[k],0),foot=[L[k][0]+lg.r+lg.lift*.35*u*u*o.mdir,L[k][1]-lg.lift*u*u+o.air];
