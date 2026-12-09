@@ -42,7 +42,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v),wv=v/VRUN,run=Math.min(1.5,wv);
  A.ph+=FREQ*Math.min(2.2,Math.max(1,wv/1.4))*dt;A.wvT+=dt*(2.2+6*Math.min(1.5,wv));
  let leanT=.015*Math.sin(t*1.3)+.05*Math.min(1,run)*Math.sign(A.v),sqT=0,strT=.35*Math.min(1,run),dragT=Math.min(1,run)*Math.sign(A.v||1),moT=0;
  // налёт: на подлёте пасть распахивается — укус-захлоп
- if(u.atkT>0){const k=1-u.atkT/.3,fd=u.f||1;if(k<.45){moT=1;leanT=.12*fd;strT=1;dragT=1.3*fd}else{moT=0;leanT=.05*fd;if(!A.bit){A.bit=1;A.sqv+=10;A.lv+=1.4*fd}}}else A.bit=0;
+ if(u.atkT>0){const k=1-u.atkT/.3,fd=u.f||1;if(k<.45){moT=2;leanT=.12*fd;strT=1;dragT=1.3*fd}else{moT=0;leanT=.05*fd;if(!A.bit){A.bit=1;A.sqv+=10;A.lv+=1.4*fd}}}else A.bit=0;
  // кто ударил вплотную — сжалась и выстрелила стрекательными нитями
  const cd2=u.cd2||0;if(cd2>A.pcd2+1){A.sting=0;A.fired=0}A.pcd2=cd2;
  if(A.sting>=0){A.sting+=dt;const k=A.sting;if(k<.18){sqT=.9;A.fl=Math.max(A.fl,.6)}

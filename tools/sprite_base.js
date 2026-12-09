@@ -12,7 +12,7 @@ const _sp=(()=>{
  function hex(h,s,l){const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};
   return'#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('')}
  // ----- цвета команд -----
- // Свои — оттенки от бирюзового до жёлтого, чужие — от фиолетового до розового (и темнее).
+ // Свои — оттенки от бирюзового до жёлтого, чужие — от фиолетового до розового.
  // У каждого бойца свой тон в этих пределах: [наш, вражеский]. Остальные цвета рисунка сдвигаются вместе с главным.
  const TONE={didi:[52,332],slime:[62,320],eugl:[78,305],volvox:[96,290],phage:[118,278],radio:[140,296],tryp:[152,326],vamp:[164,312],param:[176,270],amoeba:[168,300],stentor:[120,316],diatom:[172,276]};
  const ALIAS={mini:'phage',kid:'volvox',decoy:'amoeba'},RNG=[[50,180],[268,335]],REG={};
@@ -20,7 +20,8 @@ const _sp=(()=>{
   const[lo,hi]=RNG[ti];let h=tone+((H-main+540)%360)-180,L1=L;
   // цвет выпал из пределов: чуть-чуть — отражаем обратно, сильно (акцент, вроде глазка или иглы) — ставим на дальний край
   if(h<lo||h>hi){const over=h<lo?lo-h:h-hi;if(over<=30){h=h<lo?lo+over*.8:hi-over*.8;L1=L*(1-.012*over)}else h=tone-lo<hi-tone?hi:lo} // отражённый цвет чуть темнее, чтобы не слился с соседним
-  if(!ti)return hex(h,S,L1);if(L>.89)return hex(h,.22,.62);return hex(h,clamp(.38+S*.3,.38,.68),.1+L1*.31)}
+  // обе команды светлые и насыщенные, но не кислотные: насыщенность в меру, светлота собрана к середине
+  if(L>.89)return hex(h,.5,.86);return hex(h,clamp(S*.9,.46,.72),.2+L1*.55)}
  const mainHue=COL=>{for(const k in COL){const c=COL[k];if(typeof c==='string'&&c[0]==='#'){const[H,S,L]=hsl(hx(c));if(L>=.16&&S>=.12)return H}}return 0};
  // одиночный цвет вне рисунка (кровь, эффекты): если он из чьей-то палитры — красим как у того бойца
  function one(c,ti){if(typeof c!=='string'||c[0]!=='#')return c;const r=REG[c.toUpperCase()];if(r)return remap(c,r[0],r[1][ti],ti);const H=hsl(hx(c))[0];return remap(c,H,RNG[ti][0]+H/360*(RNG[ti][1]-RNG[ti][0]),ti)}

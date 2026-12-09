@@ -51,7 +51,7 @@ button:disabled{opacity:.45}
 <div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button></div>
 <div id="card"><button class="x" id="cX">×</button><div id="cIn"></div></div>
 <div id="over" hidden><span class="pill" id="overT"></span></div>
-<script src="sprites.js?v=1796783818"></script>
+<script src="sprites.js?v=1796784450"></script>
 <script>
 'use strict';
 // ===== основа =====
@@ -312,6 +312,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
  {const hT=u.hitT>0?u.hitT:u.hurtT;if(hT>0){const q=1-hT/.3,h=Math.sin(q*Math.PI)*(1-q*.5);sx+=.2*h;sy-=.2*h;lean-=.12*h;dx-=4*h}} // попали: сплющило
  if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'&&u.k!=='vamp'){const pu=Math.sin(S.t/(STEP*2)*Math.PI+(u.team?Math.PI/2:0));sy+=.022*pu;sx-=.018*pu} // общий пульс: плавно дышат в такт, без рывков
  if(u.tired>0&&u.tiredD&&!(u.atkT>0)){const p=u.tired/u.tiredD,q=p>.8?(1-p)/.2:p/.8;sy-=.05*q;sx+=.04*q;sy+=.02*q*Math.sin(S.at*5+u.id)} // передышка: осел и часто дышит
+ if(u.prepT>0&&!u.mvd&&!(u.windT>0)){const q=1-u.prepT;sy-=.05*q;sx+=.04*q;lean+=.05*q} // готовится к удару: понемногу собирается
  if(u.stK>0){lean+=.08*u.stK;sy-=.04*u.stK;sx+=.03*u.stK} // дошёл и встал: боевая стойка — чуть присел и подался к врагу
  if(K[u.k].spd===0)dx=0;
  return{sx,sy,dx,dy,lean}}
