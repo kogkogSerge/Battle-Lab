@@ -475,7 +475,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
  return{sx,sy,dx,dy,lean}}
 function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,py=LAY.y+u.y*s;
  // тень и кольцо команды
- g.save();g.translate(px,py);g.fillStyle='rgba(20,17,43,.14)';g.beginPath();g.ellipse(0,2*vs,D.r*1.1*vs,D.r*.36*vs,0,0,TAU);g.fill();g.restore(); // тень под бойцом — без контура
+ g.save();g.translate(px,py);g.fillStyle='#A9C5EA';g.beginPath();g.ellipse(0,2*vs,D.r*1.1*vs,D.r*.36*vs,0,0,TAU);g.fill();g.restore(); // тень под бойцом — без контура
  g.save();g.translate(px,py-((u.z||0)+(u.hop>0?Math.sin(u.hop/.22*Math.PI)*7:0))*s);let sc=vs;if(u.born>0)sc*=1-u.born*1.5;if(u.pull)sc*=1-.65*ez(cl(u.pull.t/.45,0,1)); // втягиваемый сжимается на лету
  // мультяшная игра телом: замах, растяжка в удар, отскок, сплющивание от попадания
  const T=toon(u);g.translate(u.f*T.dx*s,T.dy*s);g.transform(1,0,-u.f*T.lean,1,0,0);
