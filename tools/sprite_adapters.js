@@ -116,7 +116,7 @@ function step(u,A,dt,t){const vx=clamp(A.v,-700,700),acc=clamp(A.acc,-9000,9000)
  // сколько дочек внутри: на каждую выпущенную в бой — на одну меньше
  const want=u.kids===undefined?3:Math.max(1,u.kids+1);
  // дочь выкатилась наружу: место в оболочке пустеет, оболочка вздрагивает в её сторону
- if(want<A.nk){const k=A.kids[want];A.bAng=Math.atan2(k.y0,k.x0);A.b=90;A.bv=-900;A.qv+=4;A.nk=want}
+ if(want<A.nk){const k=A.kids[want];A.bAng=Math.atan2(k.y0,k.x0);A.b=90;A.bv=-900;A.qv+=4;A.nk=want}else if(want>A.nk)A.nk=want; // новая дочка подросла на месте выпущенной
  A.kids.forEach((k,i)=>{k.s=i<A.nk?1:0;
   const tx=clamp(-acc*.1*(1+.35*i)-vx*.06,-45,45)+Math.sin(t*(.9+.41*i)+i*2.1)*14+Math.sin(t*(2.3+.5*i)+i)*4,
   ty=Math.sin(t*(1.2+.33*i)+i*1.3)*12+Math.cos(t*(2.7-.4*i)+i*2)*3+Math.min(25,Math.abs(acc)*.012);
