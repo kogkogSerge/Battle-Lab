@@ -13,7 +13,8 @@ const _sp=(()=>{
   return'#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('')}
  // синие и фиолетовые уходят в тёмно-фиолетовый, остальные — в винный; светлые детали (зубы, иглы) — в кость
  function foeHex(c){if(typeof c!=='string'||c[0]!=='#')return c;const[H,S,L]=hsl(hx(c));if(L<.16)return c;
-  const hue=H>=190&&H<300?262:346;if(L>.89)return hex(hue,.18,.6);return hex(hue,clamp(.3+S*.32,.3,.62),.09+L*.31)}
+  // три вражеских оттенка: тёмный ультрамарин (жёлтое и зелёное), фиолетовый (синее и лиловое), тёмно-розовый (красное и оранжевое); бордового нет
+  const hue=H>=25&&H<170?232:H>=170&&H<300?272:322;if(L>.89)return hex(hue,.22,.62);return hex(hue,clamp(.38+S*.3,.38,.68),(hue===322?.14:.1)+L*.31)}
  const foePal=COL=>{const o={};for(const k in COL)o[k]=foeHex(COL[k]);return o};
 
  // ----- глаза: у своих — чёрные, у чужих — жёлтые с вертикальной щелью -----
