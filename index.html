@@ -51,7 +51,7 @@ button:disabled{opacity:.45}
 <div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button></div>
 <div id="card"><button class="x" id="cX">×</button><div id="cIn"></div></div>
 <div id="over" hidden><span class="pill" id="overT"></span></div>
-<script src="sprites.js?v=1796783368"></script>
+<script src="sprites.js?v=1796783818"></script>
 <script>
 'use strict';
 // ===== основа =====
@@ -63,7 +63,7 @@ let LAY={x:0,y:0,R:150},nid=1;
 
 // ===== палитры =====
 // у своих — палитра концептов; у чужих та же, перекрашенная в тёмные агрессивные цвета (_sp.foeHex), глаза жёлтые со щелью
-const tint=(c,team)=>team?_sp.foeHex(c):c;
+const tint=(c,team)=>team?_sp.foeHex(c):_sp.ownHex(c);
 
 // ===== простейшие =====
 // hp, урон, раз в сколько секунд, скорость, дальность удара, радиус тела, способ ходьбы

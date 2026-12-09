@@ -11,11 +11,20 @@ const _sp=(()=>{
   if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=(mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4)*60}return[h,s,l]}
  function hex(h,s,l){const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};
   return'#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('')}
- // синие и фиолетовые уходят в тёмно-фиолетовый, остальные — в винный; светлые детали (зубы, иглы) — в кость
- function foeHex(c){if(typeof c!=='string'||c[0]!=='#')return c;const[H,S,L]=hsl(hx(c));if(L<.16)return c;
-  // три вражеских оттенка: тёмный ультрамарин (жёлтое и зелёное), фиолетовый (синее и лиловое), тёмно-розовый (красное и оранжевое); бордового нет
-  const hue=H>=25&&H<170?232:H>=170&&H<300?272:322;if(L>.89)return hex(hue,.22,.62);return hex(hue,clamp(.38+S*.3,.38,.68),hue===322?.07+L*.25:.1+L*.31)}
- const foePal=COL=>{const o={};for(const k in COL)o[k]=foeHex(COL[k]);return o};
+ // ----- цвета команд -----
+ // Свои — оттенки от бирюзового до жёлтого, чужие — от фиолетового до розового (и темнее).
+ // У каждого бойца свой тон в этих пределах: [наш, вражеский]. Остальные цвета рисунка сдвигаются вместе с главным.
+ const TONE={didi:[52,332],slime:[62,320],eugl:[78,305],volvox:[96,290],phage:[118,278],radio:[140,296],tryp:[152,326],vamp:[164,312],param:[176,270],amoeba:[168,300],stentor:[120,316],diatom:[172,276]};
+ const ALIAS={mini:'phage',kid:'volvox',decoy:'amoeba'},RNG=[[50,180],[268,335]],REG={};
+ function remap(c,main,tone,ti){if(typeof c!=='string'||c[0]!=='#')return c;const[H,S,L]=hsl(hx(c));if(L<.16||S<.12)return c;
+  const[lo,hi]=RNG[ti];let h=tone+((H-main+540)%360)-180,L1=L;
+  // цвет выпал из пределов: чуть-чуть — отражаем обратно, сильно (акцент, вроде глазка или иглы) — ставим на дальний край
+  if(h<lo||h>hi){const over=h<lo?lo-h:h-hi;if(over<=30){h=h<lo?lo+over*.8:hi-over*.8;L1=L*(1-.012*over)}else h=tone-lo<hi-tone?hi:lo} // отражённый цвет чуть темнее, чтобы не слился с соседним
+  if(!ti)return hex(h,S,L1);if(L>.89)return hex(h,.22,.62);return hex(h,clamp(.38+S*.3,.38,.68),.1+L1*.31)}
+ const mainHue=COL=>{for(const k in COL){const c=COL[k];if(typeof c==='string'&&c[0]==='#'){const[H,S,L]=hsl(hx(c));if(L>=.16&&S>=.12)return H}}return 0};
+ // одиночный цвет вне рисунка (кровь, эффекты): если он из чьей-то палитры — красим как у того бойца
+ function one(c,ti){if(typeof c!=='string'||c[0]!=='#')return c;const r=REG[c.toUpperCase()];if(r)return remap(c,r[0],r[1][ti],ti);const H=hsl(hx(c))[0];return remap(c,H,RNG[ti][0]+H/360*(RNG[ti][1]-RNG[ti][0]),ti)}
+ const foeHex=c=>one(c,1),ownHex=c=>one(c,0);
 
  // ----- глаза: у своих — чёрные, у чужих — жёлтые с вертикальной щелью -----
  function eye(g,x,y,rx,ry,lw,rot){rot=rot||0;g.beginPath();
@@ -25,8 +34,9 @@ const _sp=(()=>{
 
  // ----- спрайт: состояние анимации живёт в бойце (u._spr), физика 60 к/с, поза 12 к/с ступеньками -----
  // SIZE — общий масштаб бойцов относительно чаши
- const api={FPS:12,SIZE:.85,VS,eye,foeHex,get foe(){return FOE},make};
- function make(c){const{COL,H,init,step,params,render,setG,setLW,setTurn}=c,mirror=!!c.mirror,K=c.K*api.SIZE,COL0=Object.assign({},COL),COLF=foePal(COL0),id={};
+ const api={FPS:12,SIZE:.85,VS,eye,foeHex,ownHex,get foe(){return FOE},make};
+ function make(c){const{COL,H,init,step,params,render,setG,setLW,setTurn}=c,mirror=!!c.mirror,K=c.K*api.SIZE,RAW=Object.assign({},COL),tone=TONE[ALIAS[c.id]||c.id]||[110,300],mh=mainHue(RAW),COL0={},COLF={},id={};
+  for(const k in RAW){const v=RAW[k];if(typeof v==='string'&&v[0]==='#'&&!REG[v.toUpperCase()])REG[v.toUpperCase()]=[mh,tone];COL0[k]=remap(v,mh,tone[0],0);COLF[k]=remap(v,mh,tone[1],1)}Object.assign(COL,COL0);
   function paint(ctx,scale,lw,team,fn){setG(ctx);setLW(lw/scale);if(team){Object.assign(COL,COLF);FOE=1}
    ctx.save();ctx.scale(scale,scale);try{fn()}finally{ctx.restore();if(team){Object.assign(COL,COL0);FOE=0}}}
   return{K,H,mirror,pal:team=>team?COLF:COL0,paint,

@@ -92,7 +92,10 @@ def main():
            "'use strict';", (ROOT / 'tools' / 'sprite_base.js').read_text().strip()]
     for n in NAMES:
         out.append(f'\n// ===== {n} (concepts/{n}-anim.html) =====\n(()=>{{\n{chunk(n)}\n// --- в бою ---\n{ad[n]}\n}})();')
-    (ROOT / 'sprites.js').write_text('\n'.join(out) + '\n')
+    # каждому спрайту — его имя: по нему base выбирает тон команды
+    import re as _re
+    js = _re.sub(r"SPR\.(\w+)=_sp\.make\(\{", lambda m: "SPR.%s=_sp.make({id:'%s'," % (m.group(1), m.group(1)), '\n'.join(out))
+    (ROOT / 'sprites.js').write_text(js + '\n')
     print('sprites.js:', (ROOT / 'sprites.js').stat().st_size, 'bytes')
 
 

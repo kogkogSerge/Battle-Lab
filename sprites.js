@@ -14,11 +14,20 @@ const _sp=(()=>{
   if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=(mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4)*60}return[h,s,l]}
  function hex(h,s,l){const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};
   return'#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('')}
- // синие и фиолетовые уходят в тёмно-фиолетовый, остальные — в винный; светлые детали (зубы, иглы) — в кость
- function foeHex(c){if(typeof c!=='string'||c[0]!=='#')return c;const[H,S,L]=hsl(hx(c));if(L<.16)return c;
-  // три вражеских оттенка: тёмный ультрамарин (жёлтое и зелёное), фиолетовый (синее и лиловое), тёмно-розовый (красное и оранжевое); бордового нет
-  const hue=H>=25&&H<170?232:H>=170&&H<300?272:322;if(L>.89)return hex(hue,.22,.62);return hex(hue,clamp(.38+S*.3,.38,.68),hue===322?.07+L*.25:.1+L*.31)}
- const foePal=COL=>{const o={};for(const k in COL)o[k]=foeHex(COL[k]);return o};
+ // ----- цвета команд -----
+ // Свои — оттенки от бирюзового до жёлтого, чужие — от фиолетового до розового (и темнее).
+ // У каждого бойца свой тон в этих пределах: [наш, вражеский]. Остальные цвета рисунка сдвигаются вместе с главным.
+ const TONE={didi:[52,332],slime:[62,320],eugl:[78,305],volvox:[96,290],phage:[118,278],radio:[140,296],tryp:[152,326],vamp:[164,312],param:[176,270],amoeba:[168,300],stentor:[120,316],diatom:[172,276]};
+ const ALIAS={mini:'phage',kid:'volvox',decoy:'amoeba'},RNG=[[50,180],[268,335]],REG={};
+ function remap(c,main,tone,ti){if(typeof c!=='string'||c[0]!=='#')return c;const[H,S,L]=hsl(hx(c));if(L<.16||S<.12)return c;
+  const[lo,hi]=RNG[ti];let h=tone+((H-main+540)%360)-180,L1=L;
+  // цвет выпал из пределов: чуть-чуть — отражаем обратно, сильно (акцент, вроде глазка или иглы) — ставим на дальний край
+  if(h<lo||h>hi){const over=h<lo?lo-h:h-hi;if(over<=30){h=h<lo?lo+over*.8:hi-over*.8;L1=L*(1-.012*over)}else h=tone-lo<hi-tone?hi:lo} // отражённый цвет чуть темнее, чтобы не слился с соседним
+  if(!ti)return hex(h,S,L1);if(L>.89)return hex(h,.22,.62);return hex(h,clamp(.38+S*.3,.38,.68),.1+L1*.31)}
+ const mainHue=COL=>{for(const k in COL){const c=COL[k];if(typeof c==='string'&&c[0]==='#'){const[H,S,L]=hsl(hx(c));if(L>=.16&&S>=.12)return H}}return 0};
+ // одиночный цвет вне рисунка (кровь, эффекты): если он из чьей-то палитры — красим как у того бойца
+ function one(c,ti){if(typeof c!=='string'||c[0]!=='#')return c;const r=REG[c.toUpperCase()];if(r)return remap(c,r[0],r[1][ti],ti);const H=hsl(hx(c))[0];return remap(c,H,RNG[ti][0]+H/360*(RNG[ti][1]-RNG[ti][0]),ti)}
+ const foeHex=c=>one(c,1),ownHex=c=>one(c,0);
 
  // ----- глаза: у своих — чёрные, у чужих — жёлтые с вертикальной щелью -----
  function eye(g,x,y,rx,ry,lw,rot){rot=rot||0;g.beginPath();
@@ -28,8 +37,9 @@ const _sp=(()=>{
 
  // ----- спрайт: состояние анимации живёт в бойце (u._spr), физика 60 к/с, поза 12 к/с ступеньками -----
  // SIZE — общий масштаб бойцов относительно чаши
- const api={FPS:12,SIZE:.85,VS,eye,foeHex,get foe(){return FOE},make};
- function make(c){const{COL,H,init,step,params,render,setG,setLW,setTurn}=c,mirror=!!c.mirror,K=c.K*api.SIZE,COL0=Object.assign({},COL),COLF=foePal(COL0),id={};
+ const api={FPS:12,SIZE:.85,VS,eye,foeHex,ownHex,get foe(){return FOE},make};
+ function make(c){const{COL,H,init,step,params,render,setG,setLW,setTurn}=c,mirror=!!c.mirror,K=c.K*api.SIZE,RAW=Object.assign({},COL),tone=TONE[ALIAS[c.id]||c.id]||[110,300],mh=mainHue(RAW),COL0={},COLF={},id={};
+  for(const k in RAW){const v=RAW[k];if(typeof v==='string'&&v[0]==='#'&&!REG[v.toUpperCase()])REG[v.toUpperCase()]=[mh,tone];COL0[k]=remap(v,mh,tone[0],0);COLF[k]=remap(v,mh,tone[1],1)}Object.assign(COL,COL0);
   function paint(ctx,scale,lw,team,fn){setG(ctx);setLW(lw/scale);if(team){Object.assign(COL,COLF);FOE=1}
    ctx.save();ctx.scale(scale,scale);try{fn()}finally{ctx.restore();if(team){Object.assign(COL,COL0);FOE=0}}}
   return{K,H,mirror,pal:team=>team?COLF:COL0,paint,
@@ -138,9 +148,9 @@ function step(u,A,dt,t){let strT=0,syT=1+.015*Math.sin(t*2.2),mouthT=.08;
  A.mouth=mouthT>A.mouth?lerp(A.mouth,mouthT,Math.min(1,dt*30)):lerp(A.mouth,mouthT,Math.min(1,dt*34))}
 function params(u,A,t){return{t,st:A.str,sy:A.sy,sx:1/Math.sqrt(A.sy),sl:A.slosh*.3,mouth:A.mouth,bump:A.bump,bx:A.bx,jel:A.jel.map(q=>({ox:q.ox,oy:q.oy,a:q.a}))}}
 function render(o){drawAmoeba(o)}
-SPR.amoeba=_sp.make({COL,K:.062,H:880,init,step,params,render,setG,setLW,setTurn});
+SPR.amoeba=_sp.make({id:'amoeba',COL,K:.062,H:880,init,step,params,render,setG,setLW,setTurn});
 // приманка: оторванный кусок амёбы, дрожит, как кисель
-SPR.decoy=_sp.make({COL,K:.1,H:180,init:()=>({}),step(){},params:(u,A,t)=>({t}),render:o=>blob(0,-70,105,o.t),setG,setLW,setTurn});
+SPR.decoy=_sp.make({id:'decoy',COL,K:.1,H:180,init:()=>({}),step(){},params:(u,A,t)=>({t}),render:o=>blob(0,-70,105,o.t),setG,setLW,setTurn});
 })();
 
 // ===== paramecium (concepts/paramecium-anim.html) =====
@@ -294,7 +304,7 @@ function render(o){
  // стрекательные нити — за телом, вылетают из-под края
  for(const th of o.threads){const f=th.t<.75?1:1-(th.t-.75)/.25,Ln=105,dx=Math.cos(th.a)*Ln,dy=Math.sin(th.a)*Ln;g.globalAlpha=f;g.beginPath();g.moveTo(th.x-dx,th.y-dy);g.lineTo(th.x,th.y);strokeNow(LWR*1.5);g.beginPath();g.arc(th.x,th.y,8,0,TAU);g.fillStyle=COL.light;g.fill();g.lineWidth=LWR;g.stroke();g.globalAlpha=1}
  drawPara(o)}
-SPR.param=_sp.make({COL,K:.058,H:900,init,step,params,render,setG,setLW,setTurn});
+SPR.param=_sp.make({id:'param',COL,K:.058,H:900,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== phage (concepts/phage-anim.html) =====
@@ -415,9 +425,9 @@ function render(o){const by=o.by;
   if(o.air>0){const tuck=[L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],o.air),lerp(foot[1],tuck[1],o.air)]}
   leg(legPose(i,hip,foot),SH.legs[i])});
  g.save();g.translate(0,by);drawBody(o);g.restore()}
-SPR.phage=_sp.make({COL,K:.046,H:1110,init,step,params,render,setG,setLW,setTurn});
+SPR.phage=_sp.make({id:'phage',COL,K:.046,H:1110,init,step,params,render,setG,setLW,setTurn});
 // фажонок — тот же фаг, только маленький
-SPR.mini=_sp.make({COL,K:.028,H:1110,init,step,params,render,setG,setLW,setTurn});
+SPR.mini=_sp.make({id:'mini',COL,K:.028,H:1110,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== volvox (concepts/volvox-anim.html) =====
@@ -533,10 +543,10 @@ function params(u,A,t){const sq=A.q+.012*Math.sin(t*2.4);
  return{t,th:A.th,ph:A.ph,amp:Math.abs(A.v)>40?.6:1,sl:[A.s,Math.abs(A.s)*.15,A.s*.0025],bulge:A.b,bulgeAng:A.bAng,sq,
   kids:A.kids.map(k=>({...k}))}}
 function render(o){g.save();g.scale(1+o.sq,1-o.sq);g.translate(0,-RC);drawVolvox(o);g.restore()}
-SPR.volvox=_sp.make({COL,K:.076,H:1030,init,step,params,render,setG,setLW,setTurn});
+SPR.volvox=_sp.make({id:'volvox',COL,K:.076,H:1030,init,step,params,render,setG,setLW,setTurn});
 // дочь вольвокса: голый шарик без ресничек, катится
 const KR0=KID0[0][2];
-SPR.kid=_sp.make({COL,K:.13,H:KR0*2,init:()=>({th:0}),step(u,A,dt){A.th+=A.v*dt/KR0},params:(u,A)=>({th:A.th}),render:o=>kid(0,-KR0,KR0,1,o.th),setG,setLW,setTurn});
+SPR.kid=_sp.make({id:'kid',COL,K:.13,H:KR0*2,init:()=>({th:0}),step(u,A,dt){A.th+=A.v*dt/KR0},params:(u,A)=>({th:A.th}),render:o=>kid(0,-KR0,KR0,1,o.th),setG,setLW,setTurn});
 })();
 
 // ===== stentor (concepts/stentor-anim.html) =====
@@ -638,7 +648,7 @@ function step(u,A,dt,t){let bendT=22*Math.sin(t*1.3),syT=1+.015*Math.sin(t*2.1),
  A.syv+=(-150*(A.sy-syT)-12*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.66,1.12);A.ph+=dt*phs}
 function params(u,A,t){return{bend:A.bend,lean:0,sy:A.sy,sw:1/Math.sqrt(A.sy),fw:1+(1-A.sy)*1.2,fh:A.sy,tilt:A.tilt,open:A.open,amp:A.amp,ph:A.ph,t}}
 function render(o){drawStentor(o)}
-SPR.stentor=_sp.make({COL,K:.062,H:1150,init,step,params,render,setG,setLW,setTurn});
+SPR.stentor=_sp.make({id:'stentor',COL,K:.062,H:1150,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== radiolaria (concepts/radiolaria-anim.html) =====
@@ -712,7 +722,7 @@ function params(u,A,t){
  const p=A.d/HOP,k=p-Math.floor(p),hop=Math.sin(k*Math.PI)*120*A.run+14*(.5+.5*Math.sin(t*2.1)),rot=(Math.floor(p)+ease(k))*Math.PI/4+(A.idle||0);
  return{rot,spk:A.spk.slice(),t,air:hop,sy:A.sy*(1-.06*A.run*Math.sin(k*Math.PI*2)),puff:A.puff}}
 function render(o){const sx=(2-o.sy)*o.puff,sy=o.sy*o.puff;g.save();g.translate(0,-o.air);g.scale(sx,sy);g.translate(0,-CH);drawRad(o);g.restore()}
-SPR.radio=_sp.make({COL,K:.06,H:1120,init,step,params,render,setG,setLW,setTurn});
+SPR.radio=_sp.make({id:'radio',COL,K:.06,H:1120,init,step,params,render,setG,setLW,setTurn});
 // игла залпа — та же игла, что на теле
 SPR.radio.needle=(ctx,lw,team)=>SPR.radio.paint(ctx,.036,lw,team,()=>{g.translate(-560*.55,0);spike(0,560,1)});
 })();
@@ -824,7 +834,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);A.wk=clamp(A.wk+(v>8?1:-1)*dt/.35,
  A.swv+=(-50*(A.sway-swayT)-5*A.swv)*dt;A.sway+=A.swv*dt;A.sqv+=(-140*(A.sq-sqT)-9*A.sqv)*dt;A.sq+=A.sqv*dt}
 function params(u,A,t){const w=ease(A.wk),bob=w*4*(.5+.5*Math.sin(TAU*A.ph*2))-A.sq*6;return{t,sway:A.sway,sq:A.sq,legs:legsNow(A,t),bob}}
 function render(o){g.save();g.translate(0,-LH-o.bob);drawShroom({t:o.t,sway:o.sway,sq:o.sq,legs:o.legs,gy:LH+o.bob});g.restore()}
-SPR.slime=_sp.make({COL,K:.064,H:1250,init,step,params,render,setG,setLW,setTurn});
+SPR.slime=_sp.make({id:'slime',COL,K:.064,H:1250,init,step,params,render,setG,setLW,setTurn});
 // грибок из-под земли под врагом: выстрелил — держится — уходит (k — 0..1 за время эффекта)
 SPR.slime.sprout=(ctx,k,t,lw,team)=>SPR.slime.paint(ctx,.02,lw,team,()=>{
  const up=k<.25?ease(k/.25)*1.12:k<.38?lerp(1.12,1,(k-.25)/.13):k<.75?1:1-ease((k-.75)/.25);
@@ -935,7 +945,7 @@ function params(u,A,t){const w=ease(A.wk),bl=t>A.blinkAt&&t<A.blinkAt+.14?.12:1,
  return{t,sx:A.sx,sy:A.sy,lean:A.lean,wf:1+(1-A.sy)*.35,waveA:9*w+(dash?6:0),waveP:t*(3+6*w),droop:A.droop,memA:1-A.tired*.8,memW:3+5*w+(A.spinV>5?6:0),
   memDrag:A.memDrag,tailA:10+14*w,tailW:4+5*w,eye:Math.min(bl,1-A.tired*.6),spin:A.spin,drillX:dash?14:0}}
 function render(o){drawTryp(o)}
-SPR.tryp=_sp.make({COL,K:.058,H:930,init,step,params,render,setG,setLW,setTurn,mirror:1});
+SPR.tryp=_sp.make({id:'tryp',COL,K:.058,H:930,init,step,params,render,setG,setLW,setTurn,mirror:1});
 })();
 
 // ===== euglena (concepts/euglena-anim.html) =====
@@ -1004,7 +1014,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4
  A.rv+=(-40*(A.rot-rotT)-6*A.rv)*dt;A.rot+=A.rv*dt;A.ph+=dt*phs}
 function params(u,A,t){return{t,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV}}
 function render(o){g.save();g.translate(0,-o.bob);g.translate(CX,CY);g.rotate(o.rot);g.translate(-CX,-CY);drawEug(o);g.restore()}
-SPR.eugl=_sp.make({COL,K:.058,H:1320,init,step,params,render,setG,setLW,setTurn});
+SPR.eugl=_sp.make({id:'eugl',COL,K:.058,H:1320,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== diatom (concepts/diatom-anim.html) =====
@@ -1112,7 +1122,7 @@ function render(o){const bx=o.sway,by=o.drop,rot=o.rot;
  // трещины по стеклу, когда силы на исходе
  if(o.crack<.6&&o.gap<.05){g.beginPath();g.moveTo(-170,-760);g.lineTo(-110,-700);g.lineTo(-150,-610);g.lineTo(-95,-540);if(o.crack<.3){g.moveTo(160,-430);g.lineTo(105,-370);g.lineTo(150,-300);g.lineTo(100,-240)}strokeNow(LWR*1.3)}
  g.restore()}
-SPR.diatom=_sp.make({COL,K:.062,H:1120,init,step,params,render,setG,setLW,setTurn});
+SPR.diatom=_sp.make({id:'diatom',COL,K:.062,H:1120,init,step,params,render,setG,setLW,setTurn});
 })();
 
 // ===== didinium (concepts/didinium-anim.html) =====
@@ -1254,7 +1264,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);if(v>6)A.dir=Math.sign(A.v);A.run+
 function params(u,A,t){return{t,bx:0,by:A.drop,lean:A.lean,sx:1/Math.sqrt(A.sy),sy:A.sy,feet:feetNow(A),bend:A.bend,ln:A.ln,bul:A.bul,bulA:A.bulA||0,
  ph:A.cph,amp:A.amp,flare:A.flare,jel:A.jel.map(q=>({ox:q.ox,oy:q.oy})),nucA:A.nucA,blink:t>A.blinkAt&&t<A.blinkAt+.13?.12:1}}
 function render(o){drawDid(o)}
-SPR.didi=_sp.make({COL,K:.064,H:1180,init,step,params,render,setG,setLW,setTurn});
+SPR.didi=_sp.make({id:'didi',COL,K:.064,H:1180,init,step,params,render,setG,setLW,setTurn});
 // ядро — жёлтая гранула из его начинки
 SPR.didi.ball=(ctx,lw,team)=>SPR.didi.paint(ctx,.14,lw,team,()=>ball(0,0,44));
 })();
@@ -1379,5 +1389,5 @@ function step(u,A,dt,t){const v=A.v,fd=u.f||1;
 function params(u,A,t){const fm=Math.min(1,A.f);return{f:A.f,t,sx:1/Math.sqrt(A.sy),sy:A.sy,lean:A.lean,by:120+lerp(18,10,fm)*Math.sin(t*1.7)-lerp(0,60,fm),ph:t,amp:1,wig:1,trail:A.trail,
  ext:A.ext,aim:A.aim,gul:A.gul,gulA:A.gulA,blink:t>A.blinkAt&&t<A.blinkAt+.13?.12:1,jel:A.jel.map(q=>({x:q.x,y:q.y})),drops:A.drops.map(d=>({...d}))}}
 function render(o,u,A){A.tip=drawVamp(o);for(const d of o.drops){g.beginPath();g.ellipse(d.x,d.y,11,15,0,0,TAU);g.fillStyle=COL.drop;g.fill();strokeNow(LWR*.8)}}
-SPR.vamp=_sp.make({COL,K:.055,H:1300,init,step,params,render,setG,setLW,setTurn});
+SPR.vamp=_sp.make({id:'vamp',COL,K:.055,H:1300,init,step,params,render,setG,setLW,setTurn});
 })();
