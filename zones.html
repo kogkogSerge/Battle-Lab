@@ -198,7 +198,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
   if(u.inf>0){u.inf-=dt;u.hp-=4*dt}
   // жилы слизевика: чужих тормозят, своих лечат
   u.slow=1;for(const v of S.veins){if(Math.hypot(u.x-v.x,(u.y-v.y)*1.4)<v.r){if(v.team===u.team)u.hp=Math.min(u.mhp,u.hp+2.5*dt);else if(!K[u.k].fly)u.slow=.45}}
-  if(u.k==='eugl'&&u.lastHit>3&&u.hp<u.mhp){u.hp=Math.min(u.mhp,u.hp+3*dt);u.plT=(u.plT||0)-dt;if(u.plT<=0){u.plT=.6;fx('plus',u.x+R(-8,8),bodyY(u),{tx:u.x+R(-8,8),ty:bodyY(u)-30,life:.7})}}
+  if(u.k==='eugl'&&u.lastHit>3&&u.hp<u.mhp){u.hp=Math.min(u.mhp,u.hp+3*dt);u.plT=(u.plT||0)-dt;if(u.plT<=0){u.plT=.6;fx('plus',u.x+R(-8,8),bodyY(u),{tx:u.x+R(-10,10),ty:bodyY(u)-dims(u.k).h*.5-55,life:1})}}
   if(u.hp<=0){death(u);continue}
   u.lx=u.x;u.ly=u.y;u.stI=0;u.walking=0;u.bloat=(u.bloat||0)+((u.dig?1:0)-(u.bloat||0))*Math.min(1,dt*6);u.stK=(u.stK||0)+((u.stand?1:0)-(u.stK||0))*Math.min(1,dt*7);
   if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;u.dist+=Math.hypot(u.kx,u.ky)*dt*(u.kx*(u.f||1)>=0?1:-1);const d=Math.exp(-7*dt);u.kx*=d;u.ky*=d;if(Math.abs(u.kx)+Math.abs(u.ky)<2)u.kx=u.ky=0}
@@ -400,9 +400,9 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
  if(u.k==='vamp'){u.full=u.full||0;u.juice=u.juice||0;
   if(u.suckT>0){u.suckT-=dt;const v=u.suckV;
    if(u.giveV){// укол своему: весь сок разом уходит раненому, сама сдувается совсем
-    if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;const w=u.giveV;if(alive(w)){const h=Math.min(w.mhp-w.hp,u.juice*1.1);w.hp+=h;fx('num',w.x,w.y-dims(w.k).h-6,{n:Math.round(h),heal:1,life:.9});for(let i=0;i<8;i++)fx('plus',w.x+R(-6,6),bodyY(w)+R(-6,6),{tx:w.x+R(-22,22),ty:bodyY(w)-R(10,40),life:R(.5,.8)})}u.full=0;u.juice=0}
+    if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;const w=u.giveV;if(alive(w)){const h=Math.min(w.mhp-w.hp,u.juice*1.1);w.hp+=h;fx('num',w.x,w.y-dims(w.k).h-6,{n:Math.round(h),heal:1,life:.9});for(let i=0;i<8;i++)fx('plus',w.x+R(-6,6),bodyY(w)+R(-6,6),{tx:w.x+R(-24,24),ty:bodyY(w)-dims(w.k).h*.5-R(25,70),life:R(.7,1.1)})}u.full=0;u.juice=0}
     if(u.suckT<=0){u.giveV=null;tire(u);u.rest=STEP}return}
-   if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;const rk=alive(v)?react(u,v):0;if(rk){let m=D.atk*1.7*rk;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-6,6),ty:bodyY(u)-36,life:.6});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});u.full=Math.min(3,u.full+1)}}
+   if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;const rk=alive(v)?react(u,v):0;if(rk){let m=D.atk*1.7*rk;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-8,8),ty:bodyY(u)-dims(u.k).h*.5-55,life:.9});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});u.full=Math.min(3,u.full+1)}}
    if(u.suckT<=0){tire(u);u.rest=STEP}return}
   if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k;u.plT=(u.plT||0)-dt;if(u.plT<=0){u.plT=.1;const self=w===u;fx('plus',u.x+R(-5,5),bodyY(u)+R(-6,6),{tx:self?u.x+R(-12,12):w.x+R(-10,10),ty:self?bodyY(u)-34:bodyY(w)+R(-10,10),life:.5})}}if(u.giveT<=0){u.full=0;u.juice=0;u.home2=null}return}
   const sp=1-.27*u.full; // раздулась — тяжёлая и медленная
