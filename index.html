@@ -196,7 +196,7 @@ function death(u){u.alive=0;snd('death',{x:u.x,k:u.k,mini:K[u.k].mini?1:0});
  {// лопается: всё тело разлетается частицами своих цветов, вспышка, капли остаются на дне
   const P=SPR[u.k]?SPR[u.k].pal(u.team):{},cols=Object.values(P).filter(c=>typeof c==='string'&&c[0]==='#'&&c.toUpperCase()!=='#14112B').slice(0,5),h=dims(u.k).h,w=RV(u.k),B=S.blood=S.blood||[],n=K[u.k].mini?26:90;
   if(!cols.length)cols.push(u.c.a);
-  for(let i=0;i<n;i++){const a=R(0,TAU),v=R(20,105),ox=R(-w,w)*.8,oz=R(.1,.95)*h;B.push({x:u.x+ox,y:u.y+R(-4,4),z:oz+(u.z||0),vx:Math.cos(a)*v+ox, /* брызги летят вдвое ближе */ vy:Math.sin(a)*v*.45,vz:R(40,230),c:cols[i%cols.length],r:R(1.4,K[u.k].mini?2.6:4.2),t:0})}
+  for(let i=0;i<n;i++){const a=R(0,TAU),v=R(10,52),ox=R(-w,w)*.8,oz=R(.1,.95)*h;B.push({x:u.x+ox,y:u.y+R(-4,4),z:oz+(u.z||0),vx:Math.cos(a)*v+ox*.5, /* брызги ложатся в районе бойца */ vy:Math.sin(a)*v*.45,vz:R(40,230),c:cols[i%cols.length],r:R(1.4,K[u.k].mini?2.6:4.2),t:0})}
   if(B.length>420)B.splice(0,B.length-420);fx('flash',u.x,u.y-h*.5-(u.z||0),{life:.26,big:K[u.k].mini?1:2.2})}
  if(u.inf>0&&u.infT!==u.team){snd('hatch',{x:u.x});for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+R(-14,14),u.y+R(-10,10));m.born=.4}}
  if(u.k==='diatom')for(let i=0;i<8;i++){const a=i/8*TAU;S.proj.push({k:'shard',x:u.x,y:u.y-30,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:8,team:u.team,life:.4})}
