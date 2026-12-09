@@ -136,7 +136,11 @@ const alive=u=>u.alive&&!u.inside;
 const foesOf=u=>S.units.filter(v=>alive(v)&&v.team!==u.team);
 const d2=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.15);
 function nearest(u,L){let b=null,bd=1e9;for(const v of L){const d=d2(u,v);if(d<bd){bd=d;b=v}}return b}
-function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});(S.splat=S.splat||[]).push({x:v.x+R(-8,8),y:v.y+R(-4,4),t:0,life:2.5,c:v.c.a,d:[0,1,2,3].map(()=>[R(-9,9),R(-4,4),R(2,5)])});if(S.splat.length>40)S.splat.shift();
+// кровь: от удара из жертвы вылетают частицы её цвета, по дуге падают на дно и остаются там каплями
+function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(10,4+Math.round(m/6)),sg=a?Math.sign(v.x-a.x)||1:0,h=dims(v.k).h;
+ for(let i=0;i<n;i++)B.push({x:v.x+R(-5,5),y:v.y+R(-3,5),z:h*R(.3,.6),vx:sg*R(10,70)+R(-35,35),vy:R(-14,14),vz:R(30,120),c:v.c.a,r:R(1.6,3.4),t:0});
+ if(B.length>160)B.splice(0,B.length-160)}
+function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
  if(melee&&a&&alive(a)){if(v.k==='radio')a.hp-=m*.3;if(v.k==='param'&&v.cd2<=0){v.cd2=3;if(a.lunge){a.ret={x:a.lunge.x0,y:a.lunge.y0};a.lunge=null}const dx=a.x-v.x,dy=a.y-v.y,l=Math.hypot(dx,dy)||1;a.x+=dx/l*45;a.y+=dy/l*45;a.stun=.5;a.hp-=6;fx('spray',v.x,v.y-18,{a:Math.atan2(dy,dx)})}}
  if(v.k==='stentor'&&v.cd2<=0&&m>6){v.con=2;v.cd2=5}
  if(v.k==='amoeba'&&!v.decoyed&&v.hp<v.mhp*.5){v.decoyed=1;const k=mk('decoy',v.team,v.x-v.f*26,v.y+R(-8,8));k.born=.4}}
@@ -188,7 +192,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
  S.proj=S.proj.filter(p=>p.life>0);
  for(const v of S.veins){v.life-=dt;v.t+=dt;v.r=Math.min(46,v.r+dt*40)}S.veins=S.veins.filter(v=>v.life>0);
  if(S.later&&S.later.length){const now=S.later.filter(q=>q.t<=S.t);S.later=S.later.filter(q=>q.t>S.t);for(const q of now)q.fn()}
- for(const f of S.fx)f.t+=dt;if(S.splat){for(const p of S.splat)p.t+=dt;S.splat=S.splat.filter(p=>p.t<p.life)}S.fx=S.fx.filter(f=>f.t<(f.life||.6));
+ for(const f of S.fx)f.t+=dt;if(S.blood){for(const b of S.blood){if(b.z>0){b.vz-=430*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.z<=0){b.z=0;b.t=0}}else b.t+=dt}S.blood=S.blood.filter(b=>b.z>0||b.t<3.5)}S.fx=S.fx.filter(f=>f.t<(f.life||.6));
  S.units=U.filter(u=>u.alive);
  // конец боя
  const a0=S.units.some(u=>alive(u)&&u.team===0&&u.k!=='decoy'),a1=S.units.some(u=>alive(u)&&u.team===1&&u.k!=='decoy');if(!a0||!a1)endFight(a0&&!a1)}
@@ -328,7 +332,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(ready&&inR(tg)){u.acd=D.rate;const dx=tg.x-u.x,dy=tg.y-u.y,l=Math.hypot(dx,dy)||1;u.dash={dx:dx/l,dy:dy/l,left:Math.min(320,l+50),hit:new Set(),x0:u.x,y0:u.y};u.f=dx>0?1:-1;fx('dash',u.x,u.y-12,{team:u.team});return}
   post(u,tg,dt);return}
  if(u.k==='vamp'){u.full=u.full||0;u.juice=u.juice||0;
-  if(u.suckT>0){u.suckT-=dt;const v=u.suckV;if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);fx('imp',v.x,bodyY(v),{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
+  if(u.suckT>0){u.suckT-=dt;const v=u.suckV;if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);bleed(v,u,m);fx('imp',v.x,bodyY(v),{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
    if(u.suckT<=0){tire(u);u.home=null;u.rest=STEP*5;u.restG=[u.x+(u.team?1:-1)*44,u.y-6]}return} // выпила — отлетает передохнуть
   if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k}if(u.giveT<=0){u.full=0;u.juice=0;u.home2=null}return}
   const sp=1-.18*u.full;
@@ -348,7 +352,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
 const OPEN=1.2;
 const BACK=k=>K[k].rng>=100||K[k].spd===0; // стрелки и неподвижные — во втором ряду
 function placeTeam(keys,team){const n=keys.length;keys.forEach((k,i)=>{const x=(team?1:-1)*((BACK(k)?100:48)+(i%2)*22),y=n>1?-35+i*175/(n-1):60;const u=mk(k,team,x,y);u.f=team?-1:1})}
-function prep(){S.later=[];S.splat=[];S.tb0=S.tb1=null;S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;document.getElementById('over').hidden=true;
+function prep(){S.later=[];S.blood=[];S.tb0=S.tb1=null;S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;document.getElementById('over').hidden=true;
  S.pick=S.pick.filter(k=>ROST.includes(k));if(!S.pick.length)S.pick=['amoeba','param','volvox','eugl'];S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
 function fight(){if(S.st!=='prep'||!S.pick.length)return;S.st='fight';S.t=0;for(const u of S.units){u.acd=Math.max(u.acd||0,OPEN);u.cd1=Math.max(u.cd1||0,OPEN)} // первые секунды только сходятся
  closeCard();ui()}
@@ -462,7 +466,7 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
     case'volvox':{// таран: толстое кольцо по дну и комья
      g.translate((f.gx-f.x)*s,(f.gy-f.y)*s);g.strokeStyle=C;g.lineWidth=(6-5*q)*sc;g.beginPath();g.ellipse(0,0,(10+q*34)*sc,(4+q*13)*sc,0,0,TAU);g.stroke();g.fillStyle='#fff';for(let i=0;i<5;i++){const a=-Math.PI*(i+.5)/5;dotf(Math.cos(a)*(12+q*26)*sc,Math.sin(a)*(8+q*20)*sc*(1-q)-2*sc,(3.5-2.5*q)*sc)}break}
     case'radio':{// игла попала: брызги цвета жертвы разлетаются и падают
-     g.fillStyle=f.vc||C;for(let i=0;i<9;i++){const a=f.sd+i*.7,d=(4+q*(14+(i%3)*7))*sc;dotf(Math.cos(a)*d,Math.sin(a)*d*.8+q*q*16*sc,(3.2-2.6*q)*sc*(.6+(i%3)*.25))}g.fillStyle='#fff';dotf(0,0,2.5*sc*(1-pop));break}
+     g.fillStyle=C;for(const r of[0,Math.PI/2]){g.save();g.rotate(r+.4);lens((5+pop*8)*sc,1.8*sc);g.restore()}g.fillStyle='#fff';dotf(0,0,2.5*sc*(1-pop));break}
     case'slime':{// облако спор над грибом
      for(let i=0;i<8;i++){const a=f.sd+i*.8,d=(3+q*13)*sc;g.fillStyle=i%3?C:'#fff';dotf(Math.cos(a)*d,Math.sin(a)*d*.6-q*10*sc-8*sc,(2.6-1.8*q)*sc)}break}
     case'tryp':{// бур прошёл насквозь: спираль
@@ -485,7 +489,8 @@ function drawTeamBar(){if(S.st==='prep')return;let a=0,b=0;for(const u of S.unit
  g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=1.4;g.beginPath();g.arc(x+w*k,y+h/2,h*.8,0,TAU);g.fill();g.stroke();
  g.font='800 10px system-ui,sans-serif';g.fillStyle='#fff';g.textAlign='left';g.fillText(Math.round(a),x+7,y+h-2.5);g.textAlign='right';g.fillText(Math.round(b),x+w-7,y+h-2.5);g.restore()}
 // пятна от попаданий: остаются на дне и тают
-function drawSplats(){if(!S.splat)return;for(const p of S.splat){const k=p.t/p.life;g.globalAlpha=.35*(1-k);g.fillStyle=p.c;for(const d of p.d){g.beginPath();g.ellipse(p.x+d[0],p.y+d[1],d[2],d[2]*.5,0,0,TAU);g.fill()}}g.globalAlpha=1}
+function drawSplats(){if(!S.blood)return;for(const b of S.blood)if(b.z<=0){g.globalAlpha=.55*Math.min(1,(3.5-b.t)/1.2);g.fillStyle=b.c;g.beginPath();g.ellipse(b.x,b.y,b.r*1.5,b.r*.7,0,0,TAU);g.fill()}g.globalAlpha=1}
+function drawBlood(){if(!S.blood)return;const s=LAY.R/DR;for(const b of S.blood)if(b.z>0){g.fillStyle=b.c;g.beginPath();g.arc(LAY.x+b.x*s,LAY.y+(b.y-b.z)*s,b.r*s,0,TAU);g.fill()}}
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S.st==='fight')for(let i=0;i<S.spd;i++)tick(dt);
  S.at+=dt*(S.st==='fight'?S.spd:1);const t=S.at;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#C5DEF7';g.fillRect(0,0,W,H);
@@ -493,7 +498,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S.st==='f
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();for(let x=12;x<W;x+=28){g.moveTo(x,0);g.lineTo(x,H)}for(let y=12;y<H;y+=28){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
  drawDish();g.save();g.translate(LAY.x,LAY.y);g.scale(LAY.R/DR,LAY.R/DR);drawVeins();drawSplats();g.restore();
  // бойцы и грибки — по глубине: кто ниже на экране, тот впереди
- const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).sort((a,b)=>a.y-b.y);for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawTeamBar();
+ const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).sort((a,b)=>a.y-b.y);for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();drawTeamBar();
  if(S.st==='fight'&&Math.floor(now/250)!==S._hu){S._hu=Math.floor(now/250);ui()}
  requestAnimationFrame(frame)}
 addEventListener('resize',layout);buildRoster();layout();prep();requestAnimationFrame(frame);
