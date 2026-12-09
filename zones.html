@@ -70,7 +70,7 @@ const tint=(c,team)=>team?_sp.foeHex(c):c;
 const K={
  amoeba:{n:'Амёба',t:'Добивала',hp:138,atk:11,rate:1.2,spd:26,rng:8,r:22,lo:'crawl',c:{a:'#22C2B2',b:'#C49CEB',c:'#A6F2DC'},
   d:['<b>Роль — добивала.</b> Идёт на самого раненого врага. Наплывает и обволакивает слизью; у кого осталось меньше трети сил — втягивает в себя целиком и переваривает.','<b>Защита:</b> раненая (меньше половины сил) отбрасывает приманку, по которой бьют враги.']},
- param:{n:'Туфелька',t:'Охотница на стрелков',hp:100,atk:12,rate:.8,spd:78,rng:6,r:18,lo:'cilia',c:{a:'#36BCEB',b:'#73D4F4',c:'#9BE6FD'},
+ param:{n:'Туфелька',t:'Охотница на стрелков',hp:90,atk:11,rate:.8,spd:78,rng:6,r:18,lo:'cilia',c:{a:'#36BCEB',b:'#73D4F4',c:'#9BE6FD'},
   d:['<b>Роль — охотница на стрелков.</b> Самая быстрая: обходит передних и летит к вражеским стрелкам, на лету всаживает колючки.','<b>Защита:</b> кто ударит её вплотную, отлетает назад оглушённый.']},
  phage:{n:'Фаг',t:'Зараза',hp:98,atk:13,rate:1,spd:42,rng:6,r:16,lo:'legs6',c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},
   d:['<b>Роль — зараза.</b> Прыгает на того, кто ещё не заражён, и колет: яд жрёт силы 5 секунд.','<b>Особое:</b> если заражённый погибает, из него вылупляются два маленьких фага на твоей стороне.']},
@@ -91,7 +91,7 @@ const K={
   d:['<b>Защита:</b> стеклянный панцирь, урона получает почти вдвое меньше.','<b>Особое:</b> встаёт между врагом и самым раненым своим и ловит выстрелы на себя.','<b>Смерть:</b> разбитая взрывается осколками.']},
  didi:{n:'Дидиниум',t:'Пушка по куче',hp:105,atk:30,rate:3.8,spd:8,rng:250,r:22,lo:'legs3',c:{a:'#FE8258',b:'#F26A34',c:'#FEE7B6'},
   d:['<b>Роль — пушка.</b> Редко, но мощно: ядро навесом в самую плотную кучу врагов, ранит всех рядом.','<b>Слабость:</b> медленный, по одиночкам бьёт впустую.']},
- vamp:{n:'Кольподелла',t:'Вампир-лекарь',hp:118,atk:27,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
+ vamp:{n:'Кольподелла',t:'Вампир-лекарь',hp:122,atk:31,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
   d:['<b>Роль — вампир-лекарь.</b> Пьёт самого здорового врага и лечится сама; после трёх глотков несёт сок самому раненому своему.','<b>Слабость:</b> раздувшись, летает медленно.']},
  // мелочь, которая появляется в бою
  mini:{n:'Фажонок',t:'',hp:18,atk:3,rate:1,spd:50,rng:5,r:9,lo:'legs6',mini:1,c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},d:['Вылупился из заражённого.']},
@@ -322,16 +322,17 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(ready&&inR(tg)){u.acd=D.rate;const dx=tg.x-u.x,dy=tg.y-u.y,l=Math.hypot(dx,dy)||1;u.dash={dx:dx/l,dy:dy/l,left:Math.min(320,l+50),hit:new Set(),x0:u.x,y0:u.y};u.f=dx>0?1:-1;fx('dash',u.x,u.y-12,{team:u.team});return}
   post(u,tg,dt);return}
  if(u.k==='vamp'){u.full=u.full||0;u.juice=u.juice||0;
-  if(u.suckT>0){u.suckT-=dt;const v=u.suckV;if(!u.gulped&&u.suckT<=.5){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);fx('imp',v.x,bodyY(v),{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
-   if(u.suckT<=0&&u.home){u.home=null}return}
+  if(u.suckT>0){u.suckT-=dt;const v=u.suckV;if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);fx('imp',v.x,bodyY(v),{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
+   if(u.suckT<=0){u.home=null;u.rest=STEP*5;u.restG=[u.x+(u.team?1:-1)*44,u.y-6]}return} // выпила — отлетает передохнуть
   if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k}if(u.giveT<=0){u.full=0;u.juice=0;u.home2=null}return}
   const sp=1-.18*u.full;
   if(u.full>=3){if(!u.home2)u.home2={x:u.x,y:u.y};const al=S.units.filter(w=>alive(w)&&w.team===u.team&&w!==u&&w.k!=='decoy'&&w.hp<w.mhp*.95);const w=al.length?al.sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0]:null;
    if(!w||d2(u,w)<RV(u.k)+RV(w.k)+16){u.giveT=1.75;u.giveTo=w;if(w)u.f=w.x>u.x?1:-1;return}moveTo(u,w.x-Math.sign(w.x-u.x)*(RV(u.k)+RV(w.k)),w.y,dt,D.spd*sp*1.6);return}
+  if(u.rest>0&&u.restG){const[rx,ry]=u.restG;if(Math.hypot(rx-u.x,ry-u.y)>3)moveTo(u,rx,ry,dt,D.spd*.9*sp);u.f=tg.x>u.x?1:-1;return}
   let fat=null;for(const v of F)if(inR(v)&&(!fat||v.hp>fat.hp))fat=v;
   // вылазка: подлетает на длину трубочки, пьёт и улетает обратно на своё место
   if(u.go){const v=u.go;if(!alive(v)){u.go=null;u.ret=u.home;u.home=null;return}{const[gx,gy]=slotPos(u,v,8);u.goT=(u.goT||0)+dt;if(Math.hypot(gx-u.x,gy-u.y)>8&&u.goT<2.5&&!u.holdG){moveTo(u,gx,gy,dt,D.spd*sp);return}u.goT=0}
-   u.go=null;u.f=v.x>u.x?1:-1;u.suckT=1;u.suckV=v;u.gulped=0;u.atkT=.3;return}
+   u.go=null;u.f=v.x>u.x?1:-1;u.suckT=u.suckD=STEP*2;u.suckV=v;u.gulped=0;return}
   if(ready&&fat){u.acd=D.rate;u.go=fat;u.home={x:u.x,y:u.y};return}post(u,tg,dt);return}
  // прочие (спрятанные) — по-старому вплотную
  const reach=D.r+K[tg.k].r+D.rng;if(d2(u,tg)>reach){if(D.spd>0)moveTo(u,tg.x-Math.sign(tg.x-u.x)*(D.r+K[tg.k].r)*.8,tg.y,dt);return}
@@ -383,8 +384,8 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    sx+=.3*w;sy-=.3*w;if(u.z>3){const q=Math.min(1,u.z/40);sy+=.16*q;sx-=.1*q}sx+=.3*e;sy-=.28*e;break;
   case'amoeba': // мягкая волна: расплылась, поднялась гребнем и наплыла вперёд
    sx+=.28*w;sy-=.24*w;lean-=.12*w;sy+=.26*e;sx-=.1*e;lean+=.4*e;dx+=10*Math.max(0,e);break;
-  case'vamp': // клевок трубочкой: откинулась и вытянулась вперёд, раздувшись
-   lean-=.2*w;lean+=.32*e;sx+=.15*Math.abs(e);sy+=.12*Math.abs(e);break;
+  case'vamp': // плавно парит стоймя, не дёргается; пока пьёт — быстро раздувается и опадает
+   dy-=4*Math.sin(S.at*1.4+u.id);if(u.suckT>0&&u.suckD){const q=Math.sin((1-u.suckT/u.suckD)*Math.PI);sx+=.2*q;sy+=.05*q}break;
   case'eugl': // плавно парит; перед выстрелом заметно надувается, после — отдача назад
    dy-=5*Math.sin(S.at*1.6+u.id);sx+=.38*w;sy+=.14*w;lean+=.1*w;lean-=.34*e;dx-=8*Math.max(0,e);sx-=.12*Math.max(0,e);break;
   case'didi':{// наводка — присел, выстрел — откат с приседом
@@ -397,7 +398,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    if(u.dash){sx+=.32;sy-=.16}break;
   default: dy-=8*hop}
  if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.32*h;sy-=.32*h;lean-=.18*h;dx-=5*h;dx+=Math.floor(u.hurtT*40)%2?1.5:-1.5} // попали: сплющило
- if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
+ if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'&&u.k!=='vamp'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
  if(u.stand){lean+=.08;sy-=.04;sx+=.03} // дошёл и встал: боевая стойка — чуть присел и подался к врагу
  if(K[u.k].spd===0)dx=0;
  return{sx,sy,dx,dy,lean}}

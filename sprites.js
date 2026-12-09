@@ -1357,7 +1357,7 @@ function init(u){return{f:0,fv:0,sy:1,syv:0,lean:0,lv:0,trail:0,ext:1,aim:0,gul:
 function step(u,A,dt,t){const v=A.v,fd=u.f||1;
  let leanT=clamp(v/600*.12,-.14,.14),syT=1+.015*Math.sin(t*2.2),extT=1,aimT=0;A.gul=-1;
  // укол-глоток: трубочка выстреливает к жертве, по ней бежит глоток
- if(u.suckT>0){const s=1-u.suckT/1;aimT=.35;
+ if(u.suckT>0){const s=1-u.suckT/(u.suckD||1);aimT=.35;
   if(s<.15)extT=1;else if(s<.32)extT=lerp(1,2.4,ease((s-.15)/.17));else if(s<.75){extT=2.4;const k=(s-.32)/.43;A.gul=k;A.gulA=16*Math.sin(Math.PI*Math.min(1,k*1.1))}else extT=lerp(2.4,1,ease((s-.75)/.25))}
  // отдаёт: трубочка вниз, высосанное капает своему
  if(u.giveT>0){const s=1.75-u.giveT;aimT=1;extT=s<.25?lerp(1,1.6,ease(s/.25)):s<1.4?1.6:lerp(1.6,1,ease((s-1.4)/.3));

@@ -292,8 +292,8 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    sx+=.3*w;sy-=.3*w;if(u.z>3){const q=Math.min(1,u.z/40);sy+=.16*q;sx-=.1*q}sx+=.3*e;sy-=.28*e;break;
   case'amoeba': // мягкая волна: расплылась, поднялась гребнем и наплыла вперёд
    sx+=.28*w;sy-=.24*w;lean-=.12*w;sy+=.26*e;sx-=.1*e;lean+=.4*e;dx+=10*Math.max(0,e);break;
-  case'vamp': // клевок трубочкой: откинулась и вытянулась вперёд, раздувшись
-   lean-=.2*w;lean+=.32*e;sx+=.15*Math.abs(e);sy+=.12*Math.abs(e);break;
+  case'vamp': // плавно парит стоймя, не дёргается; пока пьёт — быстро раздувается и опадает
+   dy-=4*Math.sin(S.at*1.4+u.id);if(u.suckT>0&&u.suckD){const q=Math.sin((1-u.suckT/u.suckD)*Math.PI);sx+=.2*q;sy+=.05*q}break;
   case'eugl': // плавно парит; перед выстрелом заметно надувается, после — отдача назад
    dy-=5*Math.sin(S.at*1.6+u.id);sx+=.38*w;sy+=.14*w;lean+=.1*w;lean-=.34*e;dx-=8*Math.max(0,e);sx-=.12*Math.max(0,e);break;
   case'didi':{// наводка — присел, выстрел — откат с приседом
@@ -306,7 +306,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    if(u.dash){sx+=.32;sy-=.16}break;
   default: dy-=8*hop}
  if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.32*h;sy-=.32*h;lean-=.18*h;dx-=5*h;dx+=Math.floor(u.hurtT*40)%2?1.5:-1.5} // попали: сплющило
- if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
+ if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'&&u.k!=='vamp'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
  if(u.stand){lean+=.08;sy-=.04;sx+=.03} // дошёл и встал: боевая стойка — чуть присел и подался к врагу
  if(K[u.k].spd===0)dx=0;
  return{sx,sy,dx,dy,lean}}
