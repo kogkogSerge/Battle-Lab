@@ -94,17 +94,17 @@ const FX={
  hatch(t,o,p){const b=bus(p,.5);for(let i=0;i<2;i++)tone(b,t+i*.09,'sine',1500,2600,.06,.18,.005)},
  // замах — у каждого свой
  wind(t,o,p){const b=bus(p,.3);switch(o.k){
-  case'eugl':tone(b,t,'sine',500,1300,.05,.12,.22);tone(b,t,'sine',752,1960,.05,.06,.22);break; // копит заряд
+  case'eugl':noise(b,t,'bandpass',700,1400,1.5,.06,.35,.2);break; // копит заряд — тихий вдох, без тона
   case'volvox':tone(b,t,'triangle',260,150,.2,.16);break; // приседает
   case'radio':noise(b,t,'bandpass',600,1900,2,.05,.7,.2);break; // вдох
   case'slime':for(let i=0;i<3;i++)bub(b,t+i*.07,R(170,240),.14,.09);break; // бульканье
   case'phage':tone(b,t,'sine',900,700,.03,.08);tone(b,t+.1,'sine',1000,800,.03,.08);break}},
  // Вольвокс: взлёт, дочка наружу, приземление, скок дочки, дочка лопнула
  jump(t,o,p){const b=bus(p,.25);tone(b,t,'sine',170,520,.28,.32,.01);tone(b,t,'triangle',340,1040,.28,.08,.01)},
- kidOut(t,o,p){const b=bus(p,.3);bub(b,t,700,.28);noise(b,t,'highpass',3000,0,.7,.015,.2)},
+ kidOut(t,o,p){const b=bus(p,.15);bub(b,t,R(380,480),.18);noise(b,t,'lowpass',900,300,.7,.03,.2)},
  land(t,o,p){const k=o.k||1,b=bus(p,.3);tone(b,t,'sine',130,45,.4,.8*k);noise(b,t,'lowpass',600,120,.7,.3,.5*k);noise(bus(p,.5),t,'bandpass',900,300,1,.6,.5*k,.05)},
- bounce(t,o,p){const b=bus(p,.35),m=PENT[cl(o.n||0,0,PENT.length-1)];bell(b,t,m,.26,.4);tone(b,t,'sine',160,90,.05,.2)},
- kidPop(t,o,p){const b=bus(p,.4);noise(b,t,'highpass',1800,0,.7,.07,.35);for(let i=0;i<4;i++)bub(b,t+R(0,.12),R(600,1500),.16)},
+ bounce(t,o,p){const b=bus(p,.1),d=R(.85,1.15);tone(b,t,'sine',150*d,80*d,.06,.35);noise(b,t,'lowpass',500*d,200,.7,.04,.35)}, // скок дочки — глухой мягкий шлепок, высота случайная, без нот
+ kidPop(t,o,p){const b=bus(p,.2);noise(b,t,'bandpass',1200,500,1,.08,.45);for(let i=0;i<2;i++)bub(b,t+R(0,.08),R(350,600),.1)},
  leap(t,o,p){const b=bus(p,.3);tone(b,t,'sine',420,1500,.22,.2,.01);noise(b,t,'bandpass',800,2600,2,.2,.5,.03)},
  // Дидиниум: надувается, плевок, взрыв
  aim(t,o,p){noise(bus(p,.2),t,'bandpass',300,950,2,.1,.7,.6)},
@@ -112,7 +112,7 @@ const FX={
  boom(t,o,p){const b=bus(p,.35);tone(b,t,'sine',100,36,.55,.9);noise(b,t,'lowpass',1800,150,.7,.4,.7);noise(b,t,'bandpass',2500,1200,.8,.3,.5,.02);for(let i=0;i<4;i++)bub(b,t+R(.1,.4),R(250,800),.12)},
  dash(t,o,p){const b=bus(p,.4);noise(b,t,'bandpass',500,3200,1.5,.25,1,.03);noise(b,t+.25,'bandpass',3000,700,1.5,.25,.7,.01);tone(b,t,'sine',440,880,.3,.14,.03)},
  // Эвглена: стеклянный луч
- beam(t,o,p){const b=bus(p,.5);tone(b,t,'sine',1760,1760,.28,.16);tone(b,t,'sine',1768,1768,.28,.16);tone(b,t,'sine',3500,900,.12,.15);noise(b,t,'highpass',6000,0,.7,.05,.15)},
+ beam(t,o,p){const b=bus(p,.15);noise(b,t,'bandpass',2600,900,1.2,.12,.6,.004);noise(b,t,'highpass',4500,0,.7,.04,.18)}, // луч — короткий мягкий «пшш», без звона
  // Кольподелла: укол, глоток, укол-лечение
  jab(t,o,p){tone(bus(p,.2),t,'sine',600,2400,.06,.2)},
  suck(t,o,p){const b=bus(p,.2);noise(b,t,'bandpass',500,1900,7,.16,1.2,.02);tone(b,t,'sine',300,700,.14,.15,.02);bub(b,t+.14,240,.25,.1)},
