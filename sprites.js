@@ -25,7 +25,7 @@ const _sp=(()=>{
   param:[{rim:'#89E1FA',body:'#33B5EC',light:'#6CCBF5',dark:'#2196DC',leg:'#2E9BE0',cil:'#2A9DF0'},{rim:'#BE98D7',body:'#8150AE',light:'#A17BC2',dark:'#6F42A0',leg:'#7A4CA6',cil:'#8E5CC0'}],
   phage:[{head:'#43D3E4',facet:'#13A3C3',neck:'#1496BB',ring1:'#0E9AC2',ring2:'#10A2CC',leg:'#24B4D4',needle:'#FAF7D3'},{head:'#A368BF',facet:'#7C4A9C',neck:'#8851A6',ring1:'#864BA4',ring2:'#8C53AA',leg:'#9961B6',needle:'#F6EBDD'}],
   volvox:[{body:'#73E6BE',spot:'#37CDA1',hi:'#9CF4D2',inner:'#1DBF9D',kid:'#BEF358'},{body:'#C88FCB',spot:'#A870B8',hi:'#E3C1DE',inner:'#7E4B9E',kid:'#E8A0C8'}],
-  radio:[{body:'#B4EC4C',hole:'#6CC116',face:'#74C81C',hi:'#D4F784',spike:'#F9F3C5'},{body:'#E995BD',hole:'#C3518B',face:'#BF4F89',hi:'#F4C4DA',spike:'#F8EDDF'}],
+  radio:[{body:'#B4EC4C',hole:'#6CC116',face:'#74C81C',hi:'#D4F784',spike:'#F9F3C5',spikeSh:'#D3CC96'},{body:'#E995BD',hole:'#C3518B',face:'#BF4F89',hi:'#F4C4DA',spike:'#F8EDDF',spikeSh:'#D9C3BE'}],
   slime:[{cap:'#E0F12D',blob:'#C6E00D',hi:'#F6F6C2',stem:'#D6E820',stripe:'#84B00A'},{cap:'#FD7A9E',blob:'#F65989',hi:'#FDD0DC',stem:'#F85B8C',stripe:'#CC3F72'}],
   tryp:[{body:'#FBCE24',mem:'#E69F0C',drill:'#F5EFC0',dot:'#EDB418'},{body:'#FD7188',mem:'#E65083',drill:'#F8E8D1',dot:'#EE5A7C'}],
   eugl:[{body:'#FACC22',chl:'#F0A81C',spot:'#F03A1E',spotHi:'#FF8A6A',light:'#FFF6C8'},{body:'#FDA9A9',chl:'#E44865',spot:'#E8324A',spotHi:'#FF8A8A',light:'#FFE9E4'}],
@@ -669,7 +669,7 @@ SPR.stentor=_sp.make({id:'stentor',COL,K:.062,H:1150,init,step,params,render,set
 (()=>{
 let g=null;const TAU=Math.PI*2;
 const INK='#14112B',BG='#DDF2A0';
-const COL={body:'#E0B8F8',hole:'#B468C8',face:'#AD5CBF',hi:'#EBD3FE',spike:'#FBF6E2'};
+const COL={body:'#E0B8F8',hole:'#B468C8',face:'#AD5CBF',hi:'#EBD3FE',spike:'#FBF6E2',spikeSh:'#D8CDB2'};
 let LWR=3;
 const R=331,CH=548;                     // радиус тела и высота центра над землёй (стоит на игле)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
@@ -685,12 +685,15 @@ const SPK_RB=342; // основание игл ближе к краю тела, 
 const SPK=[[-90,550],[-45,576],[0,554],[45,556],[90,554],[135,568],[180,548],[-135,578]];
 const HI=[[-152,331],[-144,293],[-136,287],[-128,295],[-120,291],[-112,282],[-104,285],[-96,331]];
 
-function spike(a,len,k){if(k<=.02)return;const rb=SPK_RB,L=rb+(len-rb)*k,hw=36*Math.min(1,.4+k*.6),ca=Math.cos(a),sa=Math.sin(a);
+function spike(a,len,k,sh){if(k<=.02)return;const rb=SPK_RB,L=rb+(len-rb)*k,hw=36*Math.min(1,.4+k*.6),ca=Math.cos(a),sa=Math.sin(a);
  const B1=[ca*rb-sa*hw,sa*rb+ca*hw],B2=[ca*rb+sa*hw,sa*rb-ca*hw],T=[ca*L,sa*L];
  // игла — отдельная деталь с полным контуром (вместе с основанием): её можно отстрелить
  // основание скруглено — игла как вставленный в тело шип
  const C=[ca*(rb-hw*.8),sa*(rb-hw*.8)];
- g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.bezierCurveTo(B2[0]-ca*hw*.75,B2[1]-sa*hw*.75,C[0]+sa*hw*.6,C[1]-ca*hw*.6,C[0],C[1]);g.bezierCurveTo(C[0]-sa*hw*.6,C[1]+ca*hw*.6,B1[0]-ca*hw*.75,B1[1]-sa*hw*.75,B1[0],B1[1]);g.closePath();g.fillStyle=COL.spike;g.fill();strokeNow()}
+ const pth=()=>{g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.bezierCurveTo(B2[0]-ca*hw*.75,B2[1]-sa*hw*.75,C[0]+sa*hw*.6,C[1]-ca*hw*.6,C[0],C[1]);g.bezierCurveTo(C[0]-sa*hw*.6,C[1]+ca*hw*.6,B1[0]-ca*hw*.75,B1[1]-sa*hw*.75,B1[0],B1[1]);g.closePath();};pth();g.fillStyle=COL.spike;g.fill();
+ // на нижних иглах лежит тень от шара: круг, сдвинутый вниз, обрезанный по игле
+ if(sh&&sa>.1){g.save();g.clip();g.beginPath();g.arc(0,112,R+12,0,TAU);g.fillStyle=COL.spikeSh;g.fill();g.restore();pth()}
+ strokeNow()}
 
 // o: rot — поворот решётки и игл, puff — надутость, spk — длина каждой иглы 0..1, t — время
 function drawRad(o){const t=o.t||0;
@@ -707,7 +710,7 @@ function drawRad(o){const t=o.t||0;
  g.restore();
  g.beginPath();g.arc(0,0,R,0,TAU);strokeNow();
  // иглы
- SPK.forEach(([a,len],i)=>spike(a*Math.PI/180+o.rot+.03*Math.sin(t*3+i),len,o.spk[i]));
+ SPK.forEach(([a,len],i)=>spike(a*Math.PI/180+o.rot+.03*Math.sin(t*3+i),len,o.spk[i],1));
  // лицо — всегда прямо
  {const k=1+.02*Math.sin(t*2.6);
   g.beginPath();cr(FACE.map(([x,y])=>[fxs(x*k,0,60),y*k]),true);g.fillStyle=COL.face;g.fill();dot(fxs(-86.5,0,60),-17,37.5);dot(fxs(89.5,0,60),-17,37.5)}

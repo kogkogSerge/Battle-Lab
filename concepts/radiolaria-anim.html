@@ -26,7 +26,7 @@ button.on{background:#14112B;color:#DDF2A0}
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),TAU=Math.PI*2;
 const INK='#14112B',BG='#DDF2A0';
-const COL={body:'#E0B8F8',hole:'#B468C8',face:'#AD5CBF',hi:'#EBD3FE',spike:'#FBF6E2'};
+const COL={body:'#E0B8F8',hole:'#B468C8',face:'#AD5CBF',hi:'#EBD3FE',spike:'#FBF6E2',spikeSh:'#D8CDB2'};
 let LWR=3;
 const R=331,CH=548;                     // радиус тела и высота центра над землёй (стоит на игле)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
@@ -42,12 +42,15 @@ const SPK_RB=342; // основание игл ближе к краю тела, 
 const SPK=[[-90,550],[-45,576],[0,554],[45,556],[90,554],[135,568],[180,548],[-135,578]];
 const HI=[[-152,331],[-144,293],[-136,287],[-128,295],[-120,291],[-112,282],[-104,285],[-96,331]];
 
-function spike(a,len,k){if(k<=.02)return;const rb=SPK_RB,L=rb+(len-rb)*k,hw=36*Math.min(1,.4+k*.6),ca=Math.cos(a),sa=Math.sin(a);
+function spike(a,len,k,sh){if(k<=.02)return;const rb=SPK_RB,L=rb+(len-rb)*k,hw=36*Math.min(1,.4+k*.6),ca=Math.cos(a),sa=Math.sin(a);
  const B1=[ca*rb-sa*hw,sa*rb+ca*hw],B2=[ca*rb+sa*hw,sa*rb-ca*hw],T=[ca*L,sa*L];
  // игла — отдельная деталь с полным контуром (вместе с основанием): её можно отстрелить
  // основание скруглено — игла как вставленный в тело шип
  const C=[ca*(rb-hw*.8),sa*(rb-hw*.8)];
- g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.bezierCurveTo(B2[0]-ca*hw*.75,B2[1]-sa*hw*.75,C[0]+sa*hw*.6,C[1]-ca*hw*.6,C[0],C[1]);g.bezierCurveTo(C[0]-sa*hw*.6,C[1]+ca*hw*.6,B1[0]-ca*hw*.75,B1[1]-sa*hw*.75,B1[0],B1[1]);g.closePath();g.fillStyle=COL.spike;g.fill();strokeNow()}
+ const pth=()=>{g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.bezierCurveTo(B2[0]-ca*hw*.75,B2[1]-sa*hw*.75,C[0]+sa*hw*.6,C[1]-ca*hw*.6,C[0],C[1]);g.bezierCurveTo(C[0]-sa*hw*.6,C[1]+ca*hw*.6,B1[0]-ca*hw*.75,B1[1]-sa*hw*.75,B1[0],B1[1]);g.closePath();};pth();g.fillStyle=COL.spike;g.fill();
+ // на нижних иглах лежит тень от шара: круг, сдвинутый вниз, обрезанный по игле
+ if(sh&&sa>.1){g.save();g.clip();g.beginPath();g.arc(0,112,R+12,0,TAU);g.fillStyle=COL.spikeSh;g.fill();g.restore();pth()}
+ strokeNow()}
 
 // o: rot — поворот решётки и игл, puff — надутость, spk — длина каждой иглы 0..1, t — время
 function drawRad(o){const t=o.t||0;
@@ -64,7 +67,7 @@ function drawRad(o){const t=o.t||0;
  g.restore();
  g.beginPath();g.arc(0,0,R,0,TAU);strokeNow();
  // иглы
- SPK.forEach(([a,len],i)=>spike(a*Math.PI/180+o.rot+.03*Math.sin(t*3+i),len,o.spk[i]));
+ SPK.forEach(([a,len],i)=>spike(a*Math.PI/180+o.rot+.03*Math.sin(t*3+i),len,o.spk[i],1));
  // лицо — всегда прямо
  {const k=1+.02*Math.sin(t*2.6);
   g.beginPath();cr(FACE.map(([x,y])=>[x*k,y*k]),true);g.fillStyle=COL.face;g.fill();dot(-86.5,-17,37.5);dot(89.5,-17,37.5)}
