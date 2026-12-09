@@ -180,7 +180,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
  spread(U.filter(u=>alive(u)&&!u.leap&&!u.dash&&!u.lunge&&!u.pass&&!u.jump&&!u.pull&&!u.ret),dt); // кто в прыжке, рывке или возвращается — пролетает насквозь
  for(const u of U){u.x=cl(u.x,-DR*.82,DR*.82);u.y=cl(u.y,-DR*.4,DR*.8)}
  // ноги шагают ровно настолько, насколько боец на самом деле сдвинулся (упёрся в борт или врага — стоят)
- for(const u of U)if(u.stI>0){const a=Math.hypot(u.x-u.lx,u.y-u.ly);u.dist+=Math.min(u.stI,a<u.stI*.5?0:a)-u.stI;if(a<u.stI*.5)u.walking=0}
+ for(const u of U)if(u.stI>0){const a=Math.hypot(u.x-u.lx,u.y-u.ly);u.dist+=Math.min(u.stI,a)-u.stI;if(a<u.stI*.3)u.walking=0}
  // снаряды
  for(const p of S.proj){
   if(p.kb){// дочка-мячик: скачет по сцене от врага к врагу, каждый скок — одна доля
@@ -324,7 +324,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
    if(k>=1){u.z=0;u.jump=null;u.atkT=.3;fx('imp',u.x,u.y,{ak:'volvox',land:1,team:u.team,f:1,gx:u.x,gy:u.y,life:.4,sd:0});for(const v of F)if(d2(u,v)<RV(u.k)+RV(v.k)+18)hit(u,v,D.atk*.5,true)}return}
   if(ready&&d2(u,tg)<=240){const v=tg;u.z=0;startAtk(u,STEP,()=>{u.atkT=0;u.jump={t:0,dur:STEP*2,v}});return}
   const keep=RV(u.k)+RV(tg.k)+55,d=d2(u,tg),ph=(S.t/(STEP*2)+.5)%1;
-  const mv=wantGo(u,d-keep,24,4)&&!u.holdG;u.hopK=(u.hopK||0)+((mv?1:0)-(u.hopK||0))*Math.min(1,dt*5);u.z=Math.sin(ph*Math.PI)*(4+7*u.hopK);
+  const mv=wantGo(u,d-keep,24,4)&&!u.holdG;u.hopK=(u.hopK||0)+((mv?1:0)-(u.hopK||0))*Math.min(1,dt*5);u.z=Math.sin(ph*Math.PI)*(2+9*u.hopK);
   if(mv){const d0=u.dist;moveTo(u,tg.x-Math.sign(tg.x-u.x||u.f)*keep,tg.y,dt,D.spd*2.4*Math.sin(ph*Math.PI));u.dist=d0;u.stI=0}
   u.f=tg.x>u.x?1:-1;return}
  if(u.k==='radio'){// ёж: катится в самую гущу врагов и там выпускает иглы во все стороны
@@ -462,9 +462,9 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
   case'tryp': // в рывке вытягивается в струну
    if(u.dash){sx+=.32;sy-=.16}break;
   default: dy-=8*hop}
- if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.32*h;sy-=.32*h;lean-=.18*h;dx-=5*h;dx+=Math.floor(u.hurtT*40)%2?1.5:-1.5} // попали: сплющило
- if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'&&u.k!=='vamp'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
- if(u.tired>0&&u.tiredD&&!(u.atkT>0)){const p=u.tired/u.tiredD,q=p>.8?(1-p)/.2:p/.8;sy-=.06*q;sx+=.045*q;sy+=.03*q*Math.sin(S.at*11+u.id)} // передышка: осел и часто дышит
+ if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.2*h;sy-=.2*h;lean-=.12*h;dx-=4*h} // попали: сплющило
+ if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'&&u.k!=='vamp'){const pu=Math.sin(S.t/(STEP*2)*Math.PI+(u.team?Math.PI/2:0));sy+=.022*pu;sx-=.018*pu} // общий пульс: плавно дышат в такт, без рывков
+ if(u.tired>0&&u.tiredD&&!(u.atkT>0)){const p=u.tired/u.tiredD,q=p>.8?(1-p)/.2:p/.8;sy-=.05*q;sx+=.04*q;sy+=.02*q*Math.sin(S.at*5+u.id)} // передышка: осел и часто дышит
  if(u.stK>0){lean+=.08*u.stK;sy-=.04*u.stK;sx+=.03*u.stK} // дошёл и встал: боевая стойка — чуть присел и подался к врагу
  if(K[u.k].spd===0)dx=0;
  return{sx,sy,dx,dy,lean}}
