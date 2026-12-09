@@ -182,8 +182,10 @@ function counter(v,a){if(!alive(v)||!alive(a)||v.stun>0)return;const D=K[v.k];v.
   default:hit(v,a,D.atk*.7,true)}}finally{S.noReact=0}}
 // кровь: от удара из жертвы вылетают частицы её цвета, по дуге падают на дно и остаются там каплями
 function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(16,6+Math.round(m/4)),sg=a?Math.sign(v.x-a.x)||1:0,h=dims(v.k).h;
- for(let i=0;i<n;i++)B.push({x:v.x+R(-5,5),y:v.y+R(-3,5),z:h*R(.3,.6),vx:sg*R(10,70)+R(-35,35),vy:R(-14,14),vz:R(30,120),c:v.c.a,r:R(.7,1.5),t:0});
- if(B.length>420)B.splice(0,B.length-420)}
+ // капли от удара тоже не сыплются точками, а слетаются в одну лужицу рядом с раненым, со стороны от удара
+ const px=v.x+(sg||(Math.random()<.5?-1:1))*R(.3,.7)*RV(v.k),py=v.y+R(0,5);
+ for(let i=0;i<n;i++){const x=v.x+R(-5,5),y=v.y+R(-3,5),z=h*R(.3,.6),vz=R(30,120),T=(vz+Math.sqrt(vz*vz+860*z))/430,ra=R(0,TAU),rr=R(0,4);B.push({x,y,z,vx:(px+Math.cos(ra)*rr-x)/T,vy:(py+Math.sin(ra)*rr*.5-y)/T,vz,c:v.c.a,r:R(.8,1.6),t:0,pool:.7})}
+ if(B.length>700)B.splice(0,B.length-700)}
 // взрыв частиц: разлетаются во все стороны, падают на дно и остаются каплями
 function burst(x,y,z,cols,n){const B=S.blood=S.blood||[];for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,130);B.push({x,y,z:z+R(0,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:R(40,170),c:cols[i%cols.length],r:R(1.6,3.6),t:0})}fx('flash',x,y-z,{life:.22})}
 function hit(a,v,dmg,melee){if(!alive(v))return;const rk=react(a,v);if(!rk)return;let m=dmg*1.7*rk;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;snd('hit',{x:v.x,m,ak:a?(K[a.k].mini?'mini':a.k):''});v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
@@ -200,7 +202,11 @@ function death(u){u.alive=0;snd('death',{x:u.x,k:u.k,mini:K[u.k].mini?1:0});
  {// лопается: всё тело разлетается частицами своих цветов, вспышка, капли остаются на дне
   const P=SPR[u.k]?SPR[u.k].pal(u.team):{},cols=Object.values(P).filter(c=>typeof c==='string'&&c[0]==='#'&&c.toUpperCase()!=='#14112B').slice(0,5),h=dims(u.k).h,w=RV(u.k),B=S.blood=S.blood||[],n=K[u.k].mini?26:90;
   if(!cols.length)cols.push(u.c.a);
-  for(let i=0;i<n;i++){const a=R(0,TAU),v=R(3,16),ox=R(-w,w)*.8,oz=R(.1,.95)*h;B.push({x:u.x+ox,y:u.y+R(-4,4),z:oz+(u.z||0),vx:Math.cos(a)*v+ox*.15, /* брызги ложатся не дальше размера бойца */ vy:Math.sin(a)*v*.45,vz:R(40,230),c:cols[i%cols.length],r:R(1.4,K[u.k].mini?2.6:4.2),t:0})}
+  // капли не рассыпаются точками, а слетаются в 3–4 лужицы и, наложившись друг на друга, оставляют кляксы; у лужицы один цвет
+  const mini=K[u.k].mini,np=mini?2:3+(Math.random()<.5?1:0),PO=[];
+  for(let j=0;j<np;j++){const a=R(0,TAU),d=j?R(.35,.8)*w:R(0,.25)*w;PO.push({x:u.x+Math.cos(a)*d,y:u.y+Math.sin(a)*d*.45+2,c:cols[j===0||Math.random()<.5?0:Math.min(cols.length-1,j)],s:j?R(.55,.9):1})}
+  for(let i=0;i<n;i++){const q=PO[i%np],ox=R(-w,w)*.8,oz=R(.1,.95)*h+(u.z||0),vz=R(40,230),T=(vz+Math.sqrt(vz*vz+860*oz))/430,ra=R(0,TAU),rr=R(0,1)*q.s*(mini?4:9)*(i/n+.4),tx=q.x+Math.cos(ra)*rr,ty=q.y+Math.sin(ra)*rr*.5;
+   B.push({x:u.x+ox,y:u.y+R(-4,4),z:oz,vx:(tx-u.x-ox)/T,vy:(ty-u.y)/T,vz,c:q.c,r:R(1.4,mini?2.6:4.2),t:0,pool:q.s*(mini?.7:1),life:6})}
   if(B.length>420)B.splice(0,B.length-420);fx('flash',u.x,u.y-h*.5-(u.z||0),{life:.26,big:K[u.k].mini?1:2.2})}
  if(u.inf>0&&u.infT!==u.team){snd('hatch',{x:u.x});for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+R(-14,14),u.y+R(-10,10));m.born=.4}}
  if(u.k==='diatom')for(let i=0;i<8;i++){const a=i/8*TAU;S.proj.push({k:'shard',x:u.x,y:u.y-30,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:8,team:u.team,life:.4})}
@@ -250,9 +256,9 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
  S.proj=S.proj.filter(p=>p.life>0);
  for(const v of S.veins){v.life-=dt;v.t+=dt;v.r=Math.min(46,v.r+dt*40)}S.veins=S.veins.filter(v=>v.life>0);
  // волна от прыжка Вольвокса: кого коснулась — тот получает удар и на миг белеет
- if(S.waves){for(const w of S.waves){w.t+=dt;const r=w.r0+(w.maxR-w.r0)*ez(cl(w.t/w.life,0,1));for(const v of U)if(alive(v)&&v.team!==w.team&&!w.hit.has(v.id)&&Math.hypot(v.x-w.x,(v.y-w.y)*1.5)<=r+RV(v.k)*.5){w.hit.add(v.id);hit(w.by,v,w.dmg,false);{const dx=v.x-w.x,dy=v.y-w.y,l=Math.hypot(dx,dy)||1;push(v,dx/l*15,dy/l*10);v.hop=.22}v.white=.28;v.whiteC='#fff'} /* кого коснулась волна — белеет и отскакивает, свои и чужие одинаково */ }S.waves=S.waves.filter(w=>w.t<w.life)}
+ if(S.waves){for(const w of S.waves){w.t+=dt;const r=w.r0+(w.maxR-w.r0)*ez(cl(w.t/w.life,0,1));for(const v of U)if(alive(v)&&v!==w.by&&!w.hit.has(v.id)&&Math.hypot(v.x-w.x,(v.y-w.y)*1.5)<=r+RV(v.k)*.5){w.hit.add(v.id);const foe=v.team!==w.team;if(foe){hit(w.by,v,w.dmg,false);v.white=.28;v.whiteC='#fff'}{const dx=v.x-w.x,dy=v.y-w.y,l=Math.hypot(dx,dy)||1,F=w.push||15;push(v,dx/l*F,dy/l*F*.66);v.hop=foe?.3:.24}} /* волна относит всех вокруг; чужих ещё ранит и они белеют, своих только относит */ }S.waves=S.waves.filter(w=>w.t<w.life)}
  if(S.later&&S.later.length){const now=S.later.filter(q=>q.t<=S.t);S.later=S.later.filter(q=>q.t>S.t);for(const q of now)q.fn()}
- for(const f of S.fx)f.t+=dt;if(S.blood){for(const b of S.blood){if(b.z>0){b.vz-=430*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.z<=0){b.z=0;b.t=0}}else b.t+=dt}S.blood=S.blood.filter(b=>b.z>0||b.t<3.5)}S.fx=S.fx.filter(f=>f.t<(f.life||.6));
+ for(const f of S.fx)f.t+=dt;bloodTick(dt);S.fx=S.fx.filter(f=>f.t<(f.life||.6));
  S.units=U.filter(u=>u.alive);
  // конец боя
  const a0=S.units.some(u=>u.alive&&u.team===0&&u.k!=='decoy'),a1=S.units.some(u=>u.alive&&u.team===1&&u.k!=='decoy'); /* проглоченный ещё жив, пока не переварен */ if(!a0||!a1)endFight(a0&&!a1)}
@@ -279,6 +285,8 @@ const PAT={param:[0,2,4,8,10,12],amoeba:[0,2,8,10],phage:[4,12],volvox:[2,10],ra
 const SER={param:3,eugl:2,amoeba:2};
 const RECOV={param:2,vamp:2,eugl:2.2,phage:2.4,tryp:2.5,volvox:2.6,radio:2.6,slime:2.8,didi:3,amoeba:2.4,mini:1.2};
 const PREP=1; // дошёл до места — секунду готовится, только потом бьёт
+// капли: летят, падают, лежат; идут и после конца боя, чтобы брызги последнего не зависли в воздухе
+function bloodTick(dt){if(S.blood){for(const b of S.blood){if(b.z>0){b.vz-=430*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.z<=0){b.z=0;b.t=0}}else b.t+=dt}S.blood=S.blood.filter(b=>b.z>0||b.t<(b.life||3.5))}}
 function push(v,dx,dy){v.kx=(v.kx||0)+dx*7;v.ky=(v.ky||0)+dy*7} // плавный отброс на (dx,dy)
 function tire(u){u.lastAtk=S.t;const n=SER[u.k]||1;u.serN=(u.serN||0)+1;if(u.serN<n){u.tired=.2;u.tiredD=0;return}u.serN=0;u.tired=u.tiredD=RECOV[u.k]||RECOV.mini}
 function onBeat(u){if(!S.newStep||S.t<OPEN||u.tired>0||u.prepT>0)return false;const p=PAT[u.k]||PAT.mini;return p.includes((S.step+1+(u.team?2:0))%16)}
@@ -373,7 +381,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
  if(u.k==='volvox'){// прыгун: ходит маленькими подскоками в такт; бьёт большим прыжком — в верхней точке выпускает дочку-мячик
   if(u.jump){const J=u.jump;J.t+=dt;const k=cl(J.t/J.dur,0,1);u.z=Math.sin(k*Math.PI)*58;
    if(!J.shot&&k>=.5){J.shot=1;u.kids=1;snd('kidOut',{x:u.x});setTimeout0(u,STEP*5,()=>{u.kids=2});const v=alive(J.v)?J.v:nearest(u,F);if(v)S.proj.push({kb:1,k:'kid',id:nid++,team:u.team,by:u,dmg:D.atk,x:u.x,y:u.y,x0:u.x,y0:u.y,x1:v.x,y1:v.y,z0:58+dims(u.k).h*.5,z:58,t:0,hop:0,hits:0,last:null,life:9,f:u.f,dist:0,hp:1,mhp:1,atkT:0,hurtT:0,lastHit:9})}
-   if(k>=1){u.z=0;u.jump=null;u.atkT=.3;snd('land',{x:u.x});(S.waves=S.waves||[]).push({x:u.x,y:u.y,t:0,life:.45,r0:RV(u.k)*.8,maxR:RV(u.k)+62,team:u.team,by:u,dmg:D.atk*.5,hit:new Set()})}return} // приземлилась — от неё по дну бежит одна волна
+   if(k>=1){u.z=0;u.jump=null;u.atkT=.3;snd('land',{x:u.x});(S.waves=S.waves||[]).push({x:u.x,y:u.y,t:0,life:.6,r0:RV(u.k)*.8,maxR:RV(u.k)+105,team:u.team,by:u,dmg:D.atk*.5,hit:new Set(),push:42,big:1})}return} // приземлилась — от неё по дну бежит одна волна
   if(ready&&d2(u,tg)<=240){const v=tg;u.z=0;startAtk(u,STEP,()=>{u.atkT=0;u.jump={t:0,dur:STEP*2,v};snd('jump',{x:u.x})});return}
   const keep=RV(u.k)+RV(tg.k)+55,d=d2(u,tg),ph=(S.t/(STEP*2)+.5)%1;
   const mv=wantGo(u,d-keep,24,4)&&!u.holdG;u.hopK=(u.hopK||0)+((mv?1:0)-(u.hopK||0))*Math.min(1,dt*5);u.z=Math.sin(ph*Math.PI)*(2+9*u.hopK);
@@ -629,14 +637,14 @@ function drawTeamBar(){if(S.st==='prep')return;let a=0,b=0;for(const u of S.unit
  g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=1.4;g.beginPath();g.arc(x+w*k,y+h/2,h*.8,0,TAU);g.fill();g.stroke();
  g.font='800 10px system-ui,sans-serif';g.fillStyle='#fff';g.textAlign='left';g.fillText(Math.round(a),x+7,y+h-2.5);g.textAlign='right';g.fillText(Math.round(b),x+w-7,y+h-2.5);g.restore()}
 // пятна от попаданий: остаются на дне и тают
-function drawSplats(){if(!S.blood)return;for(const b of S.blood)if(b.z<=0){const k=Math.min(1,(3.5-b.t)/.5);g.fillStyle=b.c;g.beginPath();g.ellipse(b.x,b.y,b.r*1.3*k,b.r*.65*k,0,0,TAU);g.fill()}}
+function drawSplats(){if(!S.blood)return;for(const b of S.blood)if(b.z<=0){const L=b.life||3.5,k=Math.min(1,(L-b.t)/.8),sp=b.pool?Math.min(1,b.t/.25)*.6+1.6:1; /* капля лужи растекается после падения */ g.fillStyle=b.c;g.beginPath();g.ellipse(b.x,b.y,b.r*1.3*k*sp,b.r*.65*k*sp,0,0,TAU);g.fill()}}
 function drawBlood(){if(!S.blood)return;const s=LAY.R/DR;for(const b of S.blood)if(b.z>0){g.fillStyle=b.c;g.beginPath();g.arc(LAY.x+b.x*s,LAY.y+(b.y-b.z)*s,b.r*s,0,TAU);g.fill()}}
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.SND)SND.pump();if(S.st==='fight')for(let i=0;i<S.spd;i++)tick(dt);
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.SND)SND.pump();if(S.st==='fight')for(let i=0;i<S.spd;i++)tick(dt);else if(S.st==='end')bloodTick(dt);
  S.at+=dt*(S.st==='fight'?S.spd:1);const t=S.at;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#C5DEF7';g.fillRect(0,0,W,H);
  // сетка стола
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();for(let x=12;x<W;x+=28){g.moveTo(x,0);g.lineTo(x,H)}for(let y=12;y<H;y+=28){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
- drawDish();for(const u of S.units)if(u.alive&&!u.inside)drawShadow(u); /* тени — самым нижним слоем: под каплями крови и под бойцами */ g.save();g.translate(LAY.x,LAY.y);g.scale(LAY.R/DR,LAY.R/DR);drawVeins();drawSplats();if(S.waves)for(const w of S.waves){const q=cl(w.t/w.life,0,1),r=w.r0+(w.maxR-w.r0)*ez(q);g.strokeStyle='#fff';g.lineWidth=5*(1-q)+.6;g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.stroke()}g.restore();
+ drawDish();for(const u of S.units)if(u.alive&&!u.inside)drawShadow(u); /* тени — самым нижним слоем: под каплями крови и под бойцами */ g.save();g.translate(LAY.x,LAY.y);g.scale(LAY.R/DR,LAY.R/DR);drawVeins();drawSplats();if(S.waves)for(const w of S.waves){const q=cl(w.t/w.life,0,1),r=w.r0+(w.maxR-w.r0)*ez(q);if(w.big){g.globalAlpha=.35*(1-q);g.fillStyle='#fff';g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.fill();g.globalAlpha=1;const q2=cl((w.t-.1)/w.life,0,1),r2=w.r0+(w.maxR-w.r0)*ez(q2)*.8;if(q2>0){g.strokeStyle='#fff';g.lineWidth=4*(1-q2)+.5;g.beginPath();g.ellipse(w.x,w.y,r2,r2/1.5,0,0,TAU);g.stroke()}}g.strokeStyle='#fff';g.lineWidth=(w.big?10:5)*(1-q)+.6;g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.stroke()}g.restore();
  // бойцы и грибки — по глубине: кто ниже на экране, тот впереди
  // кто бьёт — рисуется поверх того, кого бьёт (пока идёт удар и они рядом)
  const dk=u=>{if(!u.mhp)return u.y;const act=u.windT>0||u.atkT>0||u.suckT>0||u.leap||u.lunge||u.pass||u.dash,v=act&&((u.suckT>0&&u.suckV)||(u.leap&&u.leap.v)||(u.pass&&u.pass.v)||u.tg);
