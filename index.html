@@ -183,8 +183,8 @@ function counter(v,a){if(!alive(v)||!alive(a)||v.stun>0)return;const D=K[v.k];v.
 // кровь: от удара из жертвы вылетают частицы её цвета, по дуге падают на дно и остаются там каплями
 function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(16,6+Math.round(m/4)),sg=a?Math.sign(v.x-a.x)||1:0,h=dims(v.k).h;
  // капли от удара тоже не сыплются точками, а слетаются в одну лужицу рядом с раненым, со стороны от удара
- const px=v.x+(sg||(Math.random()<.5?-1:1))*R(.3,.7)*RV(v.k),py=v.y+R(0,5);
- for(let i=0;i<n;i++){const x=v.x+R(-5,5),y=v.y+R(-3,5),z=h*R(.3,.6),vz=R(30,120),T=(vz+Math.sqrt(vz*vz+860*z))/430,ra=R(0,TAU),rr=R(0,4);B.push({x,y,z,vx:(px+Math.cos(ra)*rr-x)/T,vy:(py+Math.sin(ra)*rr*.5-y)/T,vz,c:v.c.a,r:R(.8,1.6),t:0,pool:.7})}
+ const px=v.x+(sg||(Math.random()<.5?-1:1))*R(.35,.8)*RV(v.k),py=v.y+R(0,5);
+ for(let i=0;i<n;i++){const x=v.x+R(-5,5),y=v.y+R(-3,5),z=h*R(.3,.6),vz=R(30,120),T=(vz+Math.sqrt(vz*vz+860*z))/430,ra=R(0,TAU),rr=R(0,4.6);B.push({x,y,z,vx:(px+Math.cos(ra)*rr-x)/T,vy:(py+Math.sin(ra)*rr*.5-y)/T,vz,c:v.c.a,r:R(.8,1.6),t:0,pool:.7})}
  if(B.length>700)B.splice(0,B.length-700)}
 // взрыв частиц: разлетаются во все стороны, падают на дно и остаются каплями
 function burst(x,y,z,cols,n){const B=S.blood=S.blood||[];for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,130);B.push({x,y,z:z+R(0,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:R(40,170),c:cols[i%cols.length],r:R(1.6,3.6),t:0})}fx('flash',x,y-z,{life:.22})}
@@ -204,8 +204,8 @@ function death(u){u.alive=0;snd('death',{x:u.x,k:u.k,mini:K[u.k].mini?1:0});
   if(!cols.length)cols.push(u.c.a);
   // капли не рассыпаются точками, а слетаются в 3–4 лужицы и, наложившись друг на друга, оставляют кляксы; у лужицы один цвет
   const mini=K[u.k].mini,np=mini?2:3+(Math.random()<.5?1:0),PO=[];
-  for(let j=0;j<np;j++){const a=R(0,TAU),d=j?R(.35,.8)*w:R(0,.25)*w;PO.push({x:u.x+Math.cos(a)*d,y:u.y+Math.sin(a)*d*.45+2,c:cols[j===0||Math.random()<.5?0:Math.min(cols.length-1,j)],s:j?R(.55,.9):1})}
-  for(let i=0;i<n;i++){const q=PO[i%np],ox=R(-w,w)*.8,oz=R(.1,.95)*h+(u.z||0),vz=R(40,230),T=(vz+Math.sqrt(vz*vz+860*oz))/430,ra=R(0,TAU),rr=R(0,1)*q.s*(mini?4:9)*(i/n+.4),tx=q.x+Math.cos(ra)*rr,ty=q.y+Math.sin(ra)*rr*.5;
+  for(let j=0;j<np;j++){const a=R(0,TAU),d=(j?R(.35,.8)*w:R(0,.25)*w)*1.15; /* разлёт +15% */PO.push({x:u.x+Math.cos(a)*d,y:u.y+Math.sin(a)*d*.45+2,c:cols[j===0||Math.random()<.5?0:Math.min(cols.length-1,j)],s:j?R(.55,.9):1})}
+  for(let i=0;i<n;i++){const q=PO[i%np],ox=R(-w,w)*.8,oz=R(.1,.95)*h+(u.z||0),vz=R(40,230),T=(vz+Math.sqrt(vz*vz+860*oz))/430,ra=R(0,TAU),rr=R(0,1)*q.s*(mini?4.6:10.4)*(i/n+.4),tx=q.x+Math.cos(ra)*rr,ty=q.y+Math.sin(ra)*rr*.5;
    B.push({x:u.x+ox,y:u.y+R(-4,4),z:oz,vx:(tx-u.x-ox)/T,vy:(ty-u.y)/T,vz,c:q.c,r:R(1.4,mini?2.6:4.2),t:0,pool:q.s*(mini?.7:1),life:6})}
   if(B.length>420)B.splice(0,B.length-420);fx('flash',u.x,u.y-h*.5-(u.z||0),{life:.26,big:K[u.k].mini?1:2.2})}
  if(u.inf>0&&u.infT!==u.team){snd('hatch',{x:u.x});for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+R(-14,14),u.y+R(-10,10));m.born=.4}}
