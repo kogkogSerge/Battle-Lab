@@ -67,14 +67,14 @@ button.on1{background:#14112B;color:#fff}
 <script>
 // самообновление: телефон и ярлык на главном экране держат старую страницу в кэше до 10 минут и дольше.
 // При открытии и при возврате в приложение сверяемся с version.txt мимо кэша; если вышла новая версия — перезагружаемся на неё.
-const BUILD='1796853851';
+const BUILD='1796853963';
 (function(){let busy=0;function chk(){if(busy||location.protocol==='file:')return;busy=1;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();busy=0;
   if(v&&v!==BUILD&&/^[0-9]+$/.test(v)){const k='bl_upd_'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{busy=0})}
  chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})})();
 </script>
 <script src="sound.js?v=1796830947"></script>
-<script src="sprites.js?v=1796853814"></script>
+<script src="sprites.js?v=1796853931"></script>
 <script>
 'use strict';
 _sp.FPS=60; // в бою рисунки двигаются плавно, а не 12 кадров в секунду
@@ -618,7 +618,7 @@ function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,p
   const b=o.getContext('2d'),M=g.getTransform();b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='source-over';b.clearRect(0,0,o.width,o.height);b.setTransform(M);
   try{SPR[u.k].draw(b,u,t,LWS/sc)}catch(e){}b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='source-atop';b.fillStyle=u.whiteC||'#fff';b.fillRect(0,0,o.width,o.height);
   g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=Math.min(1,u.white/.2)*.9;g.drawImage(o,0,0);g.restore()}
- if(u.inf>0){const hh=dims(u.k).h/VSC;g.fillStyle=tint(K.phage.c.a,u.infT);for(let i=0;i<3;i++){const ph=(S.at*.8+i/3)%1;g.beginPath();g.arc(Math.sin(i*2.4+S.at*2.2)*hh*.18,-hh*.75-ph*hh*.3,(1-ph)*2.2+.5,0,TAU);g.fill()}}
+ // пузырьки заражения над укушенным убраны — шумели и были непонятны; малые фаги просто рождаются на его месте
  if(u.dig){const v=u.dig,hh=dims(u.k).h/VSC,q=cl(u.digT/(u.digD||3),0,1),im=sil(v.k,tint('#078C80',u.team)),h=hh*(.28+.34*q)*(1+.05*Math.sin(S.at*8)),w=h*(1-.05*Math.sin(S.at*8));g.save();g.translate(Math.sin(S.at*5)*1.2,-hh*.42);g.rotate(.25*Math.sin(S.at*3.1));g.drawImage(im,-w/2,-h/2,w,h);g.restore()} // проглоченный виден внутри тёмно-зелёным силуэтом, колышется и тает
  g.restore();
  // полоска сил

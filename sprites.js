@@ -355,7 +355,7 @@ const SH={head:[0.454, -0.891, 548.5],collar:[0.643, -0.766, 401.5],plate:[0.259
 function hp([nx,ny,t]){const qx=nx*t,qy=ny*t,dx=-ny*3000,dy=nx*3000;g.beginPath();g.moveTo(qx-dx,qy-dy);g.lineTo(qx+dx,qy+dy);g.lineTo(qx+dx-nx*3000,qy+dy-ny*3000);g.lineTo(qx-dx-nx*3000,qy-dy-ny*3000);g.closePath()}     // тройки ног для бега: 0 — первая, 1 — вторая
 
 // нога — сужающаяся лента с острыми суставами, от бедра к ступне
-function leg(pts,shd){const n=pts.length,W=[40,46,32,7],L=[],R=[];
+function leg(pts,shd){const n=pts.length,W=[54,62,44,11],L=[],R=[];
  for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c2=pts[Math.min(n-1,i+1)];
   let t1=[b[0]-a[0],b[1]-a[1]],t2=[c2[0]-b[0],c2[1]-b[1]];const l1=Math.hypot(...t1)||1,l2=Math.hypot(...t2)||1;t1=[t1[0]/l1,t1[1]/l1];t2=[t2[0]/l2,t2[1]/l2];
   if(i===0)t1=t2;if(i===n-1)t2=t1;let tx=t1[0]+t2[0],ty=t1[1]+t2[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
