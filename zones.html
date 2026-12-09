@@ -143,6 +143,8 @@ function nearest(u,L){let b=null,bd=1e9;for(const v of L){const d=d2(u,v);if(d<b
 function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(16,6+Math.round(m/4)),sg=a?Math.sign(v.x-a.x)||1:0,h=dims(v.k).h;
  for(let i=0;i<n;i++)B.push({x:v.x+R(-5,5),y:v.y+R(-3,5),z:h*R(.3,.6),vx:sg*R(10,70)+R(-35,35),vy:R(-14,14),vz:R(30,120),c:v.c.a,r:R(.7,1.5),t:0});
  if(B.length>260)B.splice(0,B.length-260)}
+// взрыв частиц: разлетаются во все стороны, падают на дно и остаются каплями
+function burst(x,y,z,cols,n){const B=S.blood=S.blood||[];for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,130);B.push({x,y,z:z+R(0,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:R(40,170),c:cols[i%cols.length],r:R(1.6,3.6),t:0})}fx('flash',x,y-z,{life:.22})}
 function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
  if(melee&&a&&alive(a)){
   if(v.k==='radio'){const r=m*.3;a.hp-=r;a.hurtT=.3;fx('imp',a.x+Math.sign(v.x-a.x)*RV(a.k)*.4,bodyY(a),{ak:'radio',team:v.team,f:1,life:.5,sd:1});fx('num',a.x,a.y-dims(a.k).h-6,{n:Math.round(r),life:.8});bleed(a,v,r)} // укололся об ежа
@@ -186,7 +188,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
   if(p.kb){// дочка-мячик: скачет по сцене от врага к врагу, каждый скок — одна доля
    const H=STEP*2;p.t+=dt;p.dist+=90*dt*p.f;const k=cl(p.t/H,0,1);p.x=p.x0+(p.x1-p.x0)*k;p.y=p.y0+(p.y1-p.y0)*k;p.z=p.z0*(1-k)+Math.sin(k*Math.PI)*42;if(p.sq>0)p.sq-=dt*6;
    if(k>=1){p.hop++;let got=0;for(const v of U)if(alive(v)&&v.team!==p.team&&Math.hypot(v.x-p.x,v.y-p.y)<RV(v.k)+12){hit(p.by,v,p.dmg,false);p.last=v;p.hits++;got=1;break}
-    const E=U.filter(v=>alive(v)&&v.team!==p.team&&v!==p.last);if(p.hits>=3||p.hop>=9||!E.length){p.life=0;continue}
+    const E=U.filter(v=>alive(v)&&v.team!==p.team&&v!==p.last);if(p.hits>=3||p.hop>=9||!E.length){p.life=0;burst(p.x,p.y,10,[tint(K.volvox.c.a,p.team),tint(K.volvox.c.b,p.team),'#fff'],44);continue}
     // следующий скок: всегда одной длины, в сторону ближайшего врага (перелетает его и возвращается), от стенок отскакивает
     let b=E[0];for(const v of E)if(Math.hypot(v.x-p.x,v.y-p.y)<Math.hypot(b.x-p.x,b.y-p.y))b=v;let dx=b.x-p.x,dy=b.y-p.y;const l=Math.hypot(dx,dy)||1,HOP=l<95?l:78;dx=dx/l*HOP;dy=dy/l*HOP;
     if(got){const a=Math.atan2(p.y1-p.y0,p.x1-p.x0)+R(-.9,.9);dx=Math.cos(a)*78;dy=Math.sin(a)*78} // после попадания отлетает дальше
@@ -545,6 +547,7 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
    g.fillStyle=P.body;for(let i=0;i<6;i++){const a=i/6*TAU+.3,r=(10+q*30)*s;dotf(px+Math.cos(a)*r,py+Math.sin(a)*r*.45-q*14*s,(5-q*3)*s)}g.restore()}
   else if(f.k==='plus'){// плюсик лечения летит к тому, кого лечат
    const e=ez(q),x=px+(LAY.x+f.tx*s-px)*e,y=py+(LAY.y+f.ty*s-py)*e-Math.sin(q*Math.PI)*8*s,r=(4.6-1.4*q)*sc,w=r*.36;g.fillStyle='#1FB455';g.fillRect(x-r,y-w,2*r,2*w);g.fillRect(x-w,y-r,2*w,2*r)}
+  else if(f.k==='flash'){g.fillStyle='#fff';dotf(px,py,(8+q*18)*sc*(1-q))}
   else if(f.k==='snap'){g.save();g.globalAlpha=1-q;g.fillStyle='#fff';for(let i=0;i<5;i++){const a=i*1.26;dotf(px+Math.cos(a)*(3+q*10)*sc,py+Math.sin(a)*(3+q*10)*sc,(1.6-q)*sc)}g.restore()}
   else if(f.k==='spray'){const C=tint(K.param.c.a,f.team||0);g.save();g.translate(px,py);g.rotate(f.a);for(let i=-3;i<=3;i++){g.save();g.rotate(i*.2);g.translate((10+q*26)*sc,0);g.fillStyle=i%2?'#fff':C;lens((7-4*q)*sc,(1.6-1.2*q)*sc);g.restore()}g.restore()}
   else if(f.k==='burst'||f.k==='block'||f.k==='gulp'||f.k==='spit'||f.k==='dash'){const C=f.k==='burst'?tint(K.radio.c.a,f.team||0):f.k==='dash'?tint(K.tryp.c.a,f.team||0):'#fff';g.save();g.globalAlpha=(1-q)*.9;g.strokeStyle=C;g.lineWidth=(4-3*q)*sc;g.beginPath();g.arc(px,py,(8+q*22)*sc,0,TAU);g.stroke();g.restore()}}}
