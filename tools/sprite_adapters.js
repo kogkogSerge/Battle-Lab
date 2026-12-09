@@ -98,7 +98,7 @@ function step(u,A,dt,t){let byT=8*Math.sin(t*2.4),leanT=.02*Math.sin(t*1.3),ndT=
  A.nd=lerp(A.nd,ndT,Math.min(1,dt*(ndT>A.nd?25:10)))}
 function params(u,A){return{lean:A.lean*(u.f||1),nd:A.nd,pump:A.pump,flash:A.flash,by:-A.by,air:A.air,feet:A.feet.map(f=>({r:f.r,lift:f.lift}))}}
 function render(o){const by=o.by;
- [1,0,2,3,4,5].forEach(i=>{const f=o.feet[i],L0=LEGS[i];const hip=[L0[0][0],L0[0][1]+by];let foot=[L0[3][0]+f.r,-f.lift]; // левая нога с высоким коленом рисуется первой — она на заднем плане, за крайней
+ [1,0,2,4,3,5].forEach(i=>{const f=o.feet[i],L0=LEGS[i];const hip=[L0[0][0],L0[0][1]+by];let foot=[L0[3][0]+f.r,-f.lift]; // левая нога с высоким коленом рисуется первой — она на заднем плане, за крайней
   if(o.air>0){const tuck=[L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],o.air),lerp(foot[1],tuck[1],o.air)]}
   leg(legPose(i,hip,foot),SH.legs[i])});
  g.save();g.translate(0,by);drawBody(o);g.restore()}

@@ -341,14 +341,16 @@ const EYES=[P(623,308),P(759,308)],NEEDLE={b:P(768,391),h:33,tip:P(1052,394)};
 const COLLAR=[P(503,548),P(720,622)],RINGS=[[622,676],[676,732],[732,788],[788,844]].map(([a,b])=>[P(525,a),P(697,b)]),PLATE=[P(462,844),P(752,932)];
 // шипы воротника: по три с каждой стороны, ровные и симметричные — веером из середины боковины
 const SPIKES=(()=>{const out=[],cy=585-1140;for(const side of[-1,1]){const ex=side<0?503-607+14:720-607-14;
- for(const[k,dy]of[[-1,-22],[0,0],[1,22]]){const a=(side<0?Math.PI:0)+side*k*.42,bx=ex,by=cy+dy,ca=Math.cos(a),sa=Math.sin(a),L=78,w=10;
+ for(const[k,dy]of[[-1,-22],[0,0],[1,22]]){const a=(side<0?Math.PI:0)+side*k*.42,bx=ex,by=cy+dy,ca=Math.cos(a),sa=Math.sin(a),L=78,w=17;
   out.push([[bx-sa*w,by+ca*w],[bx+ca*L,by+sa*L],[bx+sa*w,by-ca*w]])}}return out})();
 // ноги: бедро — колено — сгиб — ступня
 const LEGS=[[P(465,872),P(225,790),P(100,935),P(62,1140)],[P(470,858),P(355,720),P(240,890),P(180,1140)],[P(465,895),P(380,900),P(350,945),P(325,1140)],
- [P(745,858),P(893,722),P(1055,865),P(1138,1140)],[P(750,872),P(880,835),P(958,920),P(1012,1140)],[P(750,895),P(840,890),P(865,930),P(878,1140)]];
+ ];
+// правые ноги — зеркало левых: то же построение с обеих сторон
+for(let i=0;i<3;i++)LEGS.push(LEGS[i].map(([x,y])=>[-x,y]));
 const GROUP=[0,1,0,1,0,1];
 // тени: прямой косой срез на каждой детали [nx,ny,t] — в тени всё, где nx*x+ny*y<t; привязаны к деталям и двигаются с ними
-const SH={head:[0.454, -0.891, 548.5],collar:[0.643, -0.766, 401.5],plate:[0.259, -0.966, 208.0],plateR:[-1, 0, -135],rings:[[0.574, -0.819, 365.9], [0.515, -0.857, 343.5], [0.469, -0.883, 305.7], [0.485, -0.875, 252.9]],legs:[[0.574, 0.819, 45.7], [1, 0, 36.0], [0.643, 0.766, 26.1], [0.995, -0.105, 47.9], [0.783, -0.623, 11.8], [0.829, -0.559, 32.7]],needle:[[150,-724],[212,-727],[205,-686]]};
+const SH={head:[0.454, -0.891, 548.5],collar:[0.643, -0.766, 401.5],plate:[0.259, -0.966, 208.0],plateR:[-1, 0, -135],rings:[[0.574, -0.819, 365.9], [0.515, -0.857, 343.5], [0.469, -0.883, 305.7], [0.485, -0.875, 252.9]],legs:[[0.574, 0.819, 45.7], [1, 0, 36.0], [0.643, 0.766, 26.1], [0.574, -0.819, 45.7], [1, 0, 36.0], [0.643, -0.766, 26.1]],needle:[[150,-724],[212,-727],[205,-686]]};
 // полуплоскость для заливки тени (внутри клипа детали)
 function hp([nx,ny,t]){const qx=nx*t,qy=ny*t,dx=-ny*3000,dy=nx*3000;g.beginPath();g.moveTo(qx-dx,qy-dy);g.lineTo(qx+dx,qy+dy);g.lineTo(qx+dx-nx*3000,qy+dy-ny*3000);g.lineTo(qx-dx-nx*3000,qy-dy-ny*3000);g.closePath()}     // тройки ног для бега: 0 — первая, 1 — вторая
 
@@ -435,7 +437,7 @@ function step(u,A,dt,t){let byT=8*Math.sin(t*2.4),leanT=.02*Math.sin(t*1.3),ndT=
  A.nd=lerp(A.nd,ndT,Math.min(1,dt*(ndT>A.nd?25:10)))}
 function params(u,A){return{lean:A.lean*(u.f||1),nd:A.nd,pump:A.pump,flash:A.flash,by:-A.by,air:A.air,feet:A.feet.map(f=>({r:f.r,lift:f.lift}))}}
 function render(o){const by=o.by;
- [1,0,2,3,4,5].forEach(i=>{const f=o.feet[i],L0=LEGS[i];const hip=[L0[0][0],L0[0][1]+by];let foot=[L0[3][0]+f.r,-f.lift]; // левая нога с высоким коленом рисуется первой — она на заднем плане, за крайней
+ [1,0,2,4,3,5].forEach(i=>{const f=o.feet[i],L0=LEGS[i];const hip=[L0[0][0],L0[0][1]+by];let foot=[L0[3][0]+f.r,-f.lift]; // левая нога с высоким коленом рисуется первой — она на заднем плане, за крайней
   if(o.air>0){const tuck=[L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],o.air),lerp(foot[1],tuck[1],o.air)]}
   leg(legPose(i,hip,foot),SH.legs[i])});
  g.save();g.translate(0,by);drawBody(o);g.restore()}
