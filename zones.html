@@ -188,7 +188,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
   if(p.kb){// дочка-мячик: скачет по сцене от врага к врагу, каждый скок — одна доля
    const H=STEP*2;p.t+=dt;p.dist+=90*dt*p.f;const k=cl(p.t/H,0,1);p.x=p.x0+(p.x1-p.x0)*k;p.y=p.y0+(p.y1-p.y0)*k;p.z=p.z0*(1-k)+Math.sin(k*Math.PI)*42;if(p.sq>0)p.sq-=dt*6;
    if(k>=1){p.hop++;let got=0;for(const v of U)if(alive(v)&&v.team!==p.team&&Math.hypot(v.x-p.x,v.y-p.y)<RV(v.k)+12){hit(p.by,v,p.dmg,false);p.last=v;p.hits++;got=1;break}
-    const E=U.filter(v=>alive(v)&&v.team!==p.team&&v!==p.last);if(p.hits>=3||p.hop>=9||!E.length){p.life=0;burst(p.x,p.y,10,[tint(K.volvox.c.a,p.team),tint(K.volvox.c.b,p.team),'#fff'],44);continue}
+    const E=U.filter(v=>alive(v)&&v.team!==p.team&&v!==p.last);if(p.hits>=3||p.hop>=9||!E.length){p.life=0;burst(p.x,p.y,10,[tint(K.volvox.c.a,p.team),tint(K.volvox.c.b,p.team)],44);continue}
     // следующий скок: всегда одной длины, в сторону ближайшего врага (перелетает его и возвращается), от стенок отскакивает
     let b=E[0];for(const v of E)if(Math.hypot(v.x-p.x,v.y-p.y)<Math.hypot(b.x-p.x,b.y-p.y))b=v;let dx=b.x-p.x,dy=b.y-p.y;const l=Math.hypot(dx,dy)||1,HOP=l<95?l:78;dx=dx/l*HOP;dy=dy/l*HOP;
     if(got){const a=Math.atan2(p.y1-p.y0,p.x1-p.x0)+R(-.9,.9);dx=Math.cos(a)*78;dy=Math.sin(a)*78} // после попадания отлетает дальше
