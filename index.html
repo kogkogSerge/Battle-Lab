@@ -67,7 +67,7 @@ button.on1{background:#14112B;color:#fff}
 <script>
 // самообновление: телефон и ярлык на главном экране держат старую страницу в кэше до 10 минут и дольше.
 // При открытии и при возврате в приложение сверяемся с version.txt мимо кэша; если вышла новая версия — перезагружаемся на неё.
-const BUILD='1796851092';
+const BUILD='1796851378';
 (function(){let busy=0;function chk(){if(busy||location.protocol==='file:')return;busy=1;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();busy=0;
   if(v&&v!==BUILD&&/^[0-9]+$/.test(v)){const k='bl_upd_'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{busy=0})}
@@ -229,7 +229,7 @@ function death(u){u.alive=0;snd('death',{x:u.x,k:u.k,mini:K[u.k].mini?1:0});
  if(u.dig){const v=u.dig;v.inside=null;v.x=u.x;v.y=u.y;u.dig=null}}
 
 function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S.step=st;if(S.newStep&&window.SND)SND.step()}const U=S.units;
- for(const u of U){if(!u.alive)continue;for(const f of['acd','cd1','cd2','hitT','guard','gulpT','hop','white','atkT','hurtT','stun','con','vort','born','rest','blockT','rec','flee','tired'])if(u[f]>0)u[f]-=dt;u.lastHit+=dt;if(u.inside)continue;
+ for(const u of U){if(!u.alive)continue;for(const f of['acd','cd1','cd2','hitT','guard','gulpT','hop','white','atkT','hurtT','stun','con','vort','born','rest','blockT','rec','flee','tired'])if(u[f]>0)u[f]-=dt;u.lastHit+=dt;{const bz=atking(u);if(bz&&!u.wasBz){u.turnV=u.tg;u.turnT=S.t;if(u.tg&&u.tg.turnV===u)u.tg.turnV=null}u.wasBz=bz} /* начал удар — ход переходит к сопернику */ if(u.inside)continue;
   if(u.inf>0){u.inf-=dt;u.hp-=4*dt}
   // жилы слизевика: чужих тормозят, своих лечат
   u.slow=1;for(const v of S.veins){if(Math.hypot(u.x-v.x,(u.y-v.y)*1.4)<v.r){if(v.team===u.team)u.hp=Math.min(u.mhp,u.hp+2.5*dt);else if(!K[u.k].fly)u.slow=.45}}
@@ -314,7 +314,17 @@ function DK(u){if(!u.mhp)return u.y;const T=S.t||0,w=rzWant(u);if(w){u.rz=w;u.rz
 function bloodTick(dt){if(S.blood){for(const b of S.blood){if(b.z>0){b.vz-=430*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.z<=0){b.z=0;b.t=0}}else b.t+=dt}S.blood=S.blood.filter(b=>b.z>0||b.t<(b.life||3.5))}}
 function push(v,dx,dy){v.kx=(v.kx||0)+dx*7;v.ky=(v.ky||0)+dy*7} // плавный отброс на (dx,dy)
 function tire(u){u.lastAtk=S.t;const n=SER[u.k]||1;u.serN=(u.serN||0)+1;if(u.serN<n){u.tired=.2;u.tiredD=0;return}u.serN=0;u.tired=u.tiredD=RECOV[u.k]||RECOV.mini}
-function onBeat(u){if(!S.newStep||S.t<OPEN||u.tired>0||u.prepT>0)return false;const p=PAT[u.k]||PAT.mini;return p.includes((S.step+1+(u.team?2:0))%16)}
+// очерёдность в ближнем бою: двое, что дерутся друг с другом, бьют по очереди; на одну цель тоже нападают по одному.
+// Стрелки, волна, иглы и ростки — свободны: они бьют издалека и телами не сталкиваются.
+const MEL=k=>k==='param'||k==='phage'||k==='vamp'||k==='tryp'||k==='mini';
+const atking=x=>x.windT>0||x.atkT>0||(x.leap&&!x.leap.back)||!!x.pass||!!x.lunge||!!x.dash||x.suckT>0;
+function turnOK(u){if(!MEL(u.k))return true;const v=u.tg;if(!v||!alive(v))return true;
+ for(const w of S.units)if(w!==u&&alive(w)&&MEL(w.k)&&atking(w)&&((w.team!==u.team&&w.tg===u)||(w.team===u.team&&w.tg===v)))return false; // кто-то уже бьёт меня или мою цель — жду
+ if(MEL(v.k)&&v.tg===u&&u.turnV===v&&S.t-u.turnT<2.5&&!(v.stun>0))return false; // я бил последним — теперь его ход
+ return true}
+// свой такт пропущен из-за очереди — удар не теряется, а ждёт первого шага, когда ход освободится
+function onBeat(u){if(!S.newStep||S.t<OPEN||u.tired>0||u.prepT>0)return false;const p=PAT[u.k]||PAT.mini,on=p.includes((S.step+1+(u.team?2:0))%16);
+ if(!on&&!u.qd)return false;if(turnOK(u)){u.qd=0;return true}u.qd=1;return false}
 const GAP=12,ez=t=>t*t*(3-2*t);
 // размеры рисунка бойца в единицах поля: полуширина и высота — меряем по самому рисунку один раз
 const DIM={};
