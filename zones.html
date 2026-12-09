@@ -53,7 +53,7 @@ button:disabled{opacity:.45}
 <div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button></div>
 <div id="card"><button class="x" id="cX">×</button><div id="cIn"></div></div>
 <div id="over" hidden><span class="pill" id="overT"></span></div>
-<script src="sprites.js?v=1796783286"></script>
+<script src="sprites.js?v=1796783368"></script>
 <script>
 'use strict';
 _sp.FPS=60; // в бою рисунки двигаются плавно, а не 12 кадров в секунду
@@ -365,9 +365,9 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
  if(u.k==='vamp'){u.full=u.full||0;u.juice=u.juice||0;
   if(u.suckT>0){u.suckT-=dt;const v=u.suckV;
    if(u.giveV){// укол своему: весь сок разом уходит раненому, сама сдувается совсем
-    if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;const w=u.giveV;if(alive(w)){const h=Math.min(w.mhp-w.hp,u.juice*1.1);w.hp+=h;fx('num',w.x,w.y-dims(w.k).h-6,{n:Math.round(h),heal:1,life:.9});for(let i=0;i<8;i++)fx('plus',w.x+R(-6,6),bodyY(w)+R(-6,6),{tx:w.x+R(-22,22),ty:bodyY(w)-R(10,40),life:R(.5,.8)})}u.full=0;u.juice=0}
+    if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;const w=u.giveV;if(alive(w)){const h=Math.min(w.mhp-w.hp,u.juice*1.1);w.hp+=h;fx('num',w.x,w.y-dims(w.k).h-6,{n:Math.round(h),heal:1,life:.9});for(let i=0;i<8;i++)fx('plus',w.x+R(-6,6),bodyY(w)+R(-6,6),{tx:w.x+R(-22,22),ty:bodyY(w)-R(10,40),life:R(.5,.8)})}u.full=0;u.juice=0}
     if(u.suckT<=0){u.giveV=null;tire(u);u.rest=STEP}return}
-   if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hitT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-6,6),ty:bodyY(u)-36,life:.6});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
+   if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hitT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-6,6),ty:bodyY(u)-36,life:.6});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
    if(u.suckT<=0){tire(u);u.rest=STEP}return}
   if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k;u.plT=(u.plT||0)-dt;if(u.plT<=0){u.plT=.1;const self=w===u;fx('plus',u.x+R(-5,5),bodyY(u)+R(-6,6),{tx:self?u.x+R(-12,12):w.x+R(-10,10),ty:self?bodyY(u)-34:bodyY(w)+R(-10,10),life:.5})}}if(u.giveT<=0){u.full=0;u.juice=0;u.home2=null}return}
   const sp=1-.27*u.full; // раздулась — тяжёлая и медленная
@@ -375,7 +375,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
    const al=S.units.filter(w=>alive(w)&&w.team===u.team&&w!==u&&w.k!=='decoy'&&!K[w.k].mini&&w.hp<w.mhp*.95);const w=al.length?al.sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0]:null;
    if(!w){const h=Math.min(u.mhp-u.hp,u.juice*.6);u.hp+=h;if(h>1)fx('num',u.x,u.y-dims(u.k).h-6,{n:Math.round(h),heal:1,life:.9});u.full=0;u.juice=0;return} // лечить некого — переваривает сама
    const sd=RV(u.k)+RV(w.k)+8,gx=w.x-Math.sign(w.x-u.x||1)*sd,far=Math.hypot(gx-u.x,w.y-u.y);u.f=w.x>u.x?1:-1;
-   if(far<12||u.holdG){u.suckT=u.suckD=.3;u.suckV=w;u.giveV=w;u.gulped=0;u.holdG=null;return}
+   if(far<12||u.holdG){u.suckT=u.suckD=.16;u.suckV=w;u.giveV=w;u.gulped=0;u.holdG=null;return}
    moveTo(u,gx,w.y,dt,D.spd*1.5*sp);u.f=w.x>u.x?1:-1;return}
   if(u.rest>0){u.f=tg.x>u.x?1:-1;return}
   let fat=null;for(const v of F)if(inR(v)&&(!fat||v.hp>fat.hp))fat=v;
@@ -383,7 +383,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(u.fat&&alive(u.fat)&&u.fat.team!==u.team&&inR(u.fat)&&u.fat.hp>fat.hp*.7)fat=u.fat;u.fat=fat;
   // подлетает и колет хоботком: быстрый укол; попала — сразу резко надулась
   {const[gx,gy]=slotPos(u,fat,6),far=Math.hypot(gx-u.x,gy-u.y);u.f=fat.x>u.x?1:-1;
-   if(ready&&(far<14||u.holdG)){u.suckT=u.suckD=.3;u.suckV=fat;u.gulped=0;return}
+   if(ready&&(far<14||u.holdG)){u.suckT=u.suckD=.16;u.suckV=fat;u.gulped=0;return}
    if(wantGo(u,far,12,3))moveTo(u,gx,gy,dt,D.spd*1.5*sp);u.f=fat.x>u.x?1:-1}
   return}
  // прочие (спрятанные) — по-старому вплотную

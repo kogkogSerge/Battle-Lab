@@ -1361,7 +1361,7 @@ function step(u,A,dt,t){const v=A.v,fd=u.f||1;
  let leanT=clamp(v/600*.12,-.14,.14),syT=1+.015*Math.sin(t*2.2),extT=1,aimT=0;A.gul=-1;
  // укол-глоток: трубочка выстреливает к жертве, по ней бежит глоток
  if(u.suckT>0){const s=1-u.suckT/(u.suckD||1);aimT=.35;
-  if(s<.15)extT=1;else if(s<.32)extT=lerp(1,2.4,ease((s-.15)/.17));else if(s<.75){extT=2.4;const k=(s-.32)/.43;A.gul=k;A.gulA=16*Math.sin(Math.PI*Math.min(1,k*1.1))}else extT=lerp(2.4,1,ease((s-.75)/.25))}
+  if(u.suckD&&u.suckD<.25)extT=s<.7?2.4:1; /* быстрый укол: хоботок выстреливает сразу */ else if(s<.15)extT=1;else if(s<.32)extT=lerp(1,2.4,ease((s-.15)/.17));else if(s<.75){extT=2.4;const k=(s-.32)/.43;A.gul=k;A.gulA=16*Math.sin(Math.PI*Math.min(1,k*1.1))}else extT=lerp(2.4,1,ease((s-.75)/.25))}
  // отдаёт: трубочка вниз, высосанное капает своему
  if(u.giveT>0){const s=1.75-u.giveT;aimT=1;extT=s<.25?lerp(1,1.6,ease(s/.25)):s<1.4?1.6:lerp(1.6,1,ease((s-1.4)/.3));
   if(s>.25&&s<1.4&&Math.random()<dt*14&&A.tip)A.drops.push({x:A.tip.x,y:A.tip.y,vx:fd*(40+Math.random()*60),vy:60,t:0})}
@@ -1370,7 +1370,7 @@ function step(u,A,dt,t){const v=A.v,fd=u.f||1;
  A.fv+=(-60*(A.f-full/3)-5*A.fv)*dt;A.f+=A.fv*dt;
  A.lv+=(-60*(A.lean-leanT)-7*A.lv)*dt;A.lean+=A.lv*dt;
  A.syv+=(-140*(A.sy-syT)-10*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.82,1.15);
- A.ext+=(extT-A.ext)*Math.min(1,dt*(extT>A.ext?22:12));A.aim+=(aimT-A.aim)*Math.min(1,dt*10);
+ A.ext+=(extT-A.ext)*Math.min(1,dt*(extT>A.ext?(u.suckD<.25?90:22):(u.suckD<.25?30:12)));A.aim+=(aimT-A.aim)*Math.min(1,dt*10);
  A.trail+=(clamp(v/400,-1,1)-A.trail)*Math.min(1,dt*4);
  const ax=clamp(A.acc,-4000,4000);
  A.jel.forEach((q,i)=>{const k=24+6*(i%5);q.vx+=(-k*q.x-2.4*q.vx-ax*(.02+.004*(i%4)))*dt;q.vy+=(-k*q.y-2.4*q.vy)*dt;q.x=clamp(q.x+q.vx*dt,-25,25);q.y=clamp(q.y+q.vy*dt,-20,20)});
