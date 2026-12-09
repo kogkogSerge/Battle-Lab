@@ -564,7 +564,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S.st==='f
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();for(let x=12;x<W;x+=28){g.moveTo(x,0);g.lineTo(x,H)}for(let y=12;y<H;y+=28){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
  drawDish();g.save();g.translate(LAY.x,LAY.y);g.scale(LAY.R/DR,LAY.R/DR);drawVeins();drawSplats();g.restore();
  // бойцы и грибки — по глубине: кто ниже на экране, тот впереди
- const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).sort((a,b)=>a.y-b.y);for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();drawTeamBar();
+ // кто бьёт — рисуется поверх того, кого бьёт (пока идёт удар и они рядом)
+ const dk=u=>{if(!u.mhp)return u.y;const act=u.windT>0||u.atkT>0||u.suckT>0||u.leap||u.lunge||u.pass||u.dash,v=act&&((u.suckT>0&&u.suckV)||(u.leap&&u.leap.v)||(u.pass&&u.pass.v)||u.tg);
+  return v&&v.alive&&!v.inside&&Math.abs(v.x-u.x)<RV(u.k)+RV(v.k)+30&&Math.abs(v.y-u.y)<dims(v.k).h+20?Math.max(u.y,v.y+.5):u.y};
+ const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).map(o=>[dk(o),o]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();drawTeamBar();
  if(S.st==='fight'&&Math.floor(now/250)!==S._hu){S._hu=Math.floor(now/250);ui()}
  requestAnimationFrame(frame)}
 addEventListener('resize',layout);buildRoster();layout();prep();requestAnimationFrame(frame);
