@@ -170,7 +170,7 @@ function counter(v,a){if(!alive(v)||!alive(a)||v.stun>0)return;const D=K[v.k];v.
 // кровь: от удара из жертвы вылетают частицы её цвета, по дуге падают на дно и остаются там каплями
 function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(16,6+Math.round(m/4)),sg=a?Math.sign(v.x-a.x)||1:0,h=dims(v.k).h;
  for(let i=0;i<n;i++)B.push({x:v.x+R(-5,5),y:v.y+R(-3,5),z:h*R(.3,.6),vx:sg*R(10,70)+R(-35,35),vy:R(-14,14),vz:R(30,120),c:v.c.a,r:R(.7,1.5),t:0});
- if(B.length>260)B.splice(0,B.length-260)}
+ if(B.length>420)B.splice(0,B.length-420)}
 // взрыв частиц: разлетаются во все стороны, падают на дно и остаются каплями
 function burst(x,y,z,cols,n){const B=S.blood=S.blood||[];for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,130);B.push({x,y,z:z+R(0,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:R(40,170),c:cols[i%cols.length],r:R(1.6,3.6),t:0})}fx('flash',x,y-z,{life:.22})}
 function hit(a,v,dmg,melee){if(!alive(v))return;const rk=react(a,v);if(!rk)return;let m=dmg*1.7*rk;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
@@ -183,7 +183,12 @@ function fx(k,x,y,o){S.fx.push(Object.assign({k,x,y,t:0},o||{}))}
 // откуда летит выстрел: у Эвглены — из красного глазка (его место на рисунке, с учётом поворота и покачивания)
 function muzzle(u){if(u.k==='eugl'){const k=SPR.eugl.K*VSC;return[u.x+(15+33*u.f)*k,u.y-(891+150)*k]}return[u.x+u.f*RV(u.k)*.6,u.y-dims(u.k).h*.45]}
 function shoot(u,v,k,dmg,da,only){const[ox,oy]=muzzle(u),a=Math.atan2(bodyY(v)-oy,v.x-ox)+(da||0),sp=k==='laser'?260:k==='dart'?320:300;S.proj.push({k,only:only?v:null,x:ox,y:oy,sx:ox,sy:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,dmg,team:u.team,life:1.4,by:u})}
-function death(u){u.alive=0;fx('pop',u.x,u.y-K[u.k].r,{c:u.c.a});
+function death(u){u.alive=0;
+ {// лопается: всё тело разлетается частицами своих цветов, вспышка, капли остаются на дне
+  const P=SPR[u.k]?SPR[u.k].pal(u.team):{},cols=Object.values(P).filter(c=>typeof c==='string'&&c[0]==='#'&&c.toUpperCase()!=='#14112B').slice(0,5),h=dims(u.k).h,w=RV(u.k),B=S.blood=S.blood||[],n=K[u.k].mini?26:90;
+  if(!cols.length)cols.push(u.c.a);
+  for(let i=0;i<n;i++){const a=R(0,TAU),v=R(40,210),ox=R(-w,w)*.8,oz=R(.1,.95)*h;B.push({x:u.x+ox,y:u.y+R(-4,4),z:oz+(u.z||0),vx:Math.cos(a)*v+ox*2,vy:Math.sin(a)*v*.45,vz:R(40,230),c:cols[i%cols.length],r:R(1.4,K[u.k].mini?2.6:4.2),t:0})}
+  if(B.length>420)B.splice(0,B.length-420);fx('flash',u.x,u.y-h*.5-(u.z||0),{life:.26,big:K[u.k].mini?1:2.2})}
  if(u.inf>0&&u.infT!==u.team){for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+R(-14,14),u.y+R(-10,10));m.born=.4}}
  if(u.k==='diatom')for(let i=0;i<8;i++){const a=i/8*TAU;S.proj.push({k:'shard',x:u.x,y:u.y-30,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:8,team:u.team,life:.4})}
  if(u.dig){const v=u.dig;v.inside=null;v.x=u.x;v.y=u.y;u.dig=null}}
@@ -590,7 +595,7 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
    g.fillStyle=P.body;for(let i=0;i<6;i++){const a=i/6*TAU+.3,r=(10+q*30)*s;dotf(px+Math.cos(a)*r,py+Math.sin(a)*r*.45-q*14*s,(5-q*3)*s)}g.restore()}
   else if(f.k==='plus'){// плюсик лечения летит к тому, кого лечат
    const e=ez(q),x=px+(LAY.x+f.tx*s-px)*e,y=py+(LAY.y+f.ty*s-py)*e-Math.sin(q*Math.PI)*8*s,r=(4.6-1.4*q)*sc,w=r*.36;g.fillStyle='#1FB455';g.fillRect(x-r,y-w,2*r,2*w);g.fillRect(x-w,y-r,2*w,2*r)}
-  else if(f.k==='flash'){g.fillStyle='#fff';dotf(px,py,(8+q*18)*sc*(1-q))}
+  else if(f.k==='flash'){g.fillStyle='#fff';dotf(px,py,(8+q*18)*sc*(1-q)*(f.big||1))}
   else if(f.k==='guard'){g.save();g.translate(px,py);g.rotate(f.a);g.strokeStyle='#fff';g.lineCap='round';g.lineWidth=(3.2-2.6*q)*sc;g.beginPath();g.arc(-6*sc,0,(13+q*5)*sc,-1,1);g.stroke();g.restore()} // закрылся: белая дуга-щиток со стороны удара
   else if(f.k==='miss'){g.fillStyle='#fff';for(let i=0;i<5;i++)dotf(px+(i-2)*5*sc*(1+q),py-q*5*sc,(2.4-2.2*q)*sc)} // отпрыгнул: облачко на прежнем месте
   else if(f.k==='snap'){g.save();g.globalAlpha=1-q;g.fillStyle='#fff';for(let i=0;i<5;i++){const a=i*1.26;dotf(px+Math.cos(a)*(3+q*10)*sc,py+Math.sin(a)*(3+q*10)*sc,(1.6-q)*sc)}g.restore()}
