@@ -72,7 +72,7 @@ const K={
   d:['<b>Роль — добивала.</b> Идёт на самого раненого врага. Наплывает и обволакивает слизью; у кого осталось меньше трети сил — втягивает в себя целиком и переваривает.','<b>Защита:</b> раненая (меньше половины сил) отбрасывает приманку, по которой бьют враги.']},
  param:{n:'Туфелька',t:'Охотница на стрелков',hp:90,atk:11,rate:.8,spd:78,rng:6,r:18,lo:'cilia',c:{a:'#36BCEB',b:'#73D4F4',c:'#9BE6FD'},
   d:['<b>Роль — охотница на стрелков.</b> Самая быстрая: обходит передних и летит к вражеским стрелкам, на лету всаживает колючки.','<b>Защита:</b> кто ударит её вплотную, отлетает назад оглушённый.']},
- phage:{n:'Фаг',t:'Зараза',hp:98,atk:13,rate:1,spd:42,rng:6,r:16,lo:'legs6',c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},
+ phage:{n:'Фаг',t:'Зараза',hp:102,atk:15,rate:1,spd:42,rng:6,r:16,lo:'legs6',c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},
   d:['<b>Роль — зараза.</b> Прыгает на того, кто ещё не заражён, и колет: яд жрёт силы 5 секунд.','<b>Особое:</b> если заражённый погибает, из него вылупляются два маленьких фага на твоей стороне.']},
  volvox:{n:'Вольвокс',t:'Прыгун с мячиками',hp:130,atk:7,rate:1.6,spd:20,rng:6,r:27,lo:'roll',c:{a:'#D2F62E',b:'#4CCB5B',c:'#A7E138'},
   d:['<b>Роль — прыгун с мячиками.</b> Ходит подскоками. Бьёт большим прыжком: в верхней точке выпускает дочку-мячик, которая скачет от врага к врагу, а сама, приземляясь, встряхивает всех рядом.','<b>Особое:</b> самая толстая.']},
@@ -91,7 +91,7 @@ const K={
   d:['<b>Защита:</b> стеклянный панцирь, урона получает почти вдвое меньше.','<b>Особое:</b> встаёт между врагом и самым раненым своим и ловит выстрелы на себя.','<b>Смерть:</b> разбитая взрывается осколками.']},
  didi:{n:'Дидиниум',t:'Пушка по куче',hp:105,atk:30,rate:3.8,spd:8,rng:250,r:22,lo:'legs3',c:{a:'#FE8258',b:'#F26A34',c:'#FEE7B6'},
   d:['<b>Роль — пушка.</b> Редко, но мощно: ядро навесом в самую плотную кучу врагов, ранит всех рядом.','<b>Слабость:</b> медленный, по одиночкам бьёт впустую.']},
- vamp:{n:'Кольподелла',t:'Вампир-лекарь',hp:122,atk:31,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
+ vamp:{n:'Кольподелла',t:'Вампир-лекарь',hp:120,atk:28,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
   d:['<b>Роль — вампир-лекарь.</b> Пьёт самого здорового врага и лечится сама; после трёх глотков несёт сок самому раненому своему.','<b>Слабость:</b> раздувшись, летает медленно.']},
  // мелочь, которая появляется в бою
  mini:{n:'Фажонок',t:'',hp:18,atk:3,rate:1,spd:50,rng:5,r:9,lo:'legs6',mini:1,c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},d:['Вылупился из заражённого.']},
@@ -157,15 +157,16 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
   if(u.k==='eugl'&&u.lastHit>3)u.hp=Math.min(u.mhp,u.hp+3*dt);
   if(u.hp<=0){death(u);continue}
   u.lx=u.x;u.ly=u.y;u.stI=0;u.walking=0;if(!u.lunge&&!u.ram&&!(u.windT>0))u.wind=0;if(u.stun>0||u.born>0)continue;u.want=0;AI(u,dt);u.stand=!u.want&&!u.walking&&S.t>OPEN;
-  if(u.want)u.wantT=(u.wantT||0)+dt;u.chkT=(u.chkT||0)+dt;if(u.chkT>=.4){if(u.wantT>.3&&u.cx!=null&&Math.hypot(u.x-u.cx,u.y-u.cy)<5&&!u.lunge&&!u.leap&&!u.dash&&!u.ram&&!u.pass)u.holdG=[u.gx,u.gy];u.cx=u.x;u.cy=u.y;u.chkT=0;u.wantT=0}}
+  if(u.want)u.wantT=(u.wantT||0)+dt;u.chkT=(u.chkT||0)+dt;if(u.chkT>=.4){{const gd=Math.hypot((u.gx||0)-u.x,(u.gy||0)-u.y);u.gdN=u.gdP!=null&&u.gdP-gd<4;u.gdP=u.want?gd:null}if(u.wantT>.3&&u.cx!=null&&(u.gdN||Math.hypot(u.x-u.cx,u.y-u.cy)<5)&&!u.lunge&&!u.leap&&!u.dash&&!u.ram&&!u.pass){u.holdG=[u.gx,u.gy];u.holdAt=S.t}u.cx=u.x;u.cy=u.y;u.chkT=0;u.wantT=0}}
  // пойманный ложноножкой летит в рот амёбе
  for(const v of U)if(v.alive&&v.pull){const P=v.pull,a=P.by;P.t+=dt;if(!alive(a)){v.pull=null;continue}const k=ez(cl(P.t/.35,0,1));v.x=P.x0+(a.x+a.f*RV(a.k)*.3-P.x0)*k;v.y=P.y0+(a.y-P.y0)*k;v.z=Math.sin(k*Math.PI)*20;if(k>=1){v.pull=null;v.z=0;if(!a.dig){a.dig=v;a.digT=4;v.inside=a;fx('gulp',a.x,a.y-20)}}}
  // проглоченный переваривается
  for(const u of U)if(u.alive&&u.dig){const v=u.dig;v.x=u.x;v.y=u.y;v.hp-=8*dt;u.digT-=dt;if(v.hp<=0){v.inside=null;death(v);u.hp=Math.min(u.mhp,u.hp+20);u.dig=null}else if(u.digT<=0){v.inside=null;v.x=u.x+u.f*30;v.stun=.6;u.dig=null;fx('spit',u.x+u.f*20,u.y-16)}}
  // расталкивание
  spread(U.filter(u=>alive(u)&&!u.leap&&!u.dash&&!u.lunge&&!u.ram&&!u.pull),dt);
- for(const u of U)if(u.stI>0&&Math.hypot(u.x-u.lx,u.y-u.ly)<u.stI*.4){u.dist-=u.stI;u.walking=0}
  for(const u of U){u.x=cl(u.x,-DR*.82,DR*.82);u.y=cl(u.y,-DR*.4,DR*.8)}
+ // ноги шагают ровно настолько, насколько боец на самом деле сдвинулся (упёрся в борт или врага — стоят)
+ for(const u of U)if(u.stI>0){const a=Math.hypot(u.x-u.lx,u.y-u.ly);u.dist+=Math.min(u.stI,a<u.stI*.5?0:a)-u.stI;if(a<u.stI*.5)u.walking=0}
  // снаряды
  for(const p of S.proj){
   if(p.kb){// дочка-мячик: скачет по сцене от врага к врагу, каждый скок — одна доля
@@ -194,7 +195,7 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
 
 function moveTo(u,x,y,dt,sp){
  // упёрся и не может пройти — встаёт и стоит спокойно, пока его цель заметно не сдвинется
- if(u.holdG){if(Math.hypot(x-u.holdG[0],y-u.holdG[1])<28)return;u.holdG=null}
+ if(u.holdG){if(Math.hypot(x-u.holdG[0],y-u.holdG[1])<28&&S.t-u.holdAt<1.5)return;u.holdG=null}
  u.want=1;u.gx=x;u.gy=y;const dx=x-u.x,dy=y-u.y,l=Math.hypot(dx,dy);if(l<1)return;const D=K[u.k];let v=(sp||D.spd)*1.5*u.slow;
  // ходьба по закону анимации: ползуны двигаются только когда тянутся
  if(D.lo==='crawl'){u.ph+=dt*1.6;u.gate=Math.max(0,Math.sin(u.ph*TAU));v*=u.gate*2.2}
