@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:375,height:667},deviceScaleFactor:2,hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file:///home/claude/battle-lab/index.html');await p.waitForTimeout(400);
+await p.tap('#b1');await p.waitForTimeout(200);await p.tap('#roster .rc:nth-child(8)');await p.tap('#bFoe');await p.tap('#bFoe');await p.waitForTimeout(500);
+console.log(await p.evaluate(()=>JSON.stringify({pick:S.pick,enemy:S.enemy,n:S.units.length,foe:document.getElementById('bFoe').textContent})));
+await p.screenshot({path:'duel.png'});
+await p.tap('#bGo');await p.evaluate(()=>S.spd=3);await p.waitForFunction(()=>S.st==='end',null,{timeout:60000});
+console.log('end',await p.evaluate(()=>S.res+' t='+S.t.toFixed(1)));
+await p.tap('#bGo');await p.waitForTimeout(300);console.log(await p.evaluate(()=>JSON.stringify({pick:S.pick,enemy:S.enemy})));
+await p.reload();await p.waitForTimeout(300);console.log('после перезагрузки',await p.evaluate(()=>S.duel+' '+S.enemy));
+await p.tap('#b1');await p.waitForTimeout(200);console.log('выкл',await p.evaluate(()=>S.duel+' '+S.pick.length+' '+S.enemy.length));
+console.log('errs',JSON.stringify(errs));await b.close()})();

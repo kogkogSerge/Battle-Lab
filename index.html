@@ -33,10 +33,14 @@ button.mut{opacity:.5;text-decoration:line-through}
 .rc canvas{width:100%;height:46px;display:block;object-fit:contain}
 .rc.on{background:#fff;transform:translateY(-5px);box-shadow:0 4px 0 #2F6BFF}
 .rc.off{opacity:.55}
+.rc.foe{box-shadow:0 3px 0 #F2559A;border-color:#C2186A}
+button.on1{background:#14112B;color:#fff}
+#bFoe{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#FBD3E6}
 .bdg{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .bdg.big{position:static;display:inline-flex;width:26px;height:26px;vertical-align:-6px;margin-right:2px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:6px 10px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;justify-content:center}
-.bar button{height:44px;min-width:46px}
+.bar button{height:44px;min-width:44px;white-space:nowrap;padding:7px 11px}
+.bar{gap:6px}
 #card{position:fixed;left:10px;right:10px;max-width:430px;margin:0 auto;background:#fff;border:1px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 5px 0 var(--sh);font-weight:400;font-size:14px;line-height:1.35;display:none;pointer-events:none}
 #card .x{pointer-events:auto}
 #card h3{margin:0 0 2px;font-size:18px;font-weight:700}
@@ -55,7 +59,7 @@ button.mut{opacity:.5;text-decoration:line-through}
 <div class="top"><span class="pill" id="score">Battle Lab</span></div>
 <div id="hud"><span class="pill" id="hudT"></span></div>
 <div id="roster"></div>
-<div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button><button id="bSnd" aria-label="звук">♪</button></div>
+<div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button><button id="bSnd" aria-label="звук">♪</button><button id="b1">1×1</button><button id="bFoe" hidden></button></div>
 <div id="card"><button class="x" id="cX">×</button><div id="cIn"></div></div>
 <div id="over" hidden><span class="pill" id="overT"></span></div>
 <script src="sound.js?v=1796830947"></script>
@@ -443,11 +447,13 @@ const BACK=k=>K[k].rng>=100||K[k].spd===0; // стрелки и неподвиж
 function placeTeam(keys,team){for(const k of keys){let x=0,y=0,ok=false;for(let t=0;t<200&&!ok;t++){x=R(-DR*.7,DR*.7);y=R(-DR*.28,DR*.7);const m=t<120?62:44;ok=S.units.every(v=>Math.hypot(v.x-x,(v.y-y)*1.3)>=m)}
  const u=mk(k,team,x,y);u.f=x>0?-1:1}}
 function prep(){S.waves=[];S.later=[];S.blood=[];S.tb0=S.tb1=null;S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;if(window.SND)SND.state('prep');document.getElementById('over').hidden=true;
- S.pick=S.pick.filter(k=>ROST.includes(k));if(!S.pick.length)S.pick=['phage','param','volvox','eugl'];S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
+ S.pick=S.pick.filter(k=>ROST.includes(k));if(!S.pick.length)S.pick=['phage','param','volvox','eugl'];
+ if(S.duel){S.pick=S.pick.slice(0,1);if(!ROST.includes(S.foe))S.foe=ROST.find(k=>k!==S.pick[0]);S.enemy=[S.foe]} // бой 1×1: один свой и один враг, враг остаётся тем же, пока его не сменишь
+ else S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
 function fight(){if(S.st!=='prep'||!S.pick.length)return;S.st='fight';S.t=0;if(window.SND)SND.state('fight');for(const u of S.units){u.acd=Math.max(u.acd||0,OPEN);u.cd1=Math.max(u.cd1||0,OPEN)} // первые секунды только сходятся
  closeCard();ui()}
 function endFight(win){if(S.st!=='fight')return;S.st='end';S.res=win;if(window.SND)SND.state('end',win);if(win)S.wins++;else S.loss++;const o=document.getElementById('over');document.getElementById('overT').textContent=win?'Победа':'Поражение';o.hidden=false;ui()}
-function togglePick(k){if(S.st!=='prep')return;const i=S.pick.indexOf(k);if(i>=0){if(S.pick.length>1)S.pick.splice(i,1)}else if(S.pick.length<4)S.pick.push(k);else{S.pick.shift();S.pick.push(k)}S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);snd('ui',{on:S.pick.includes(k)});ui()}
+function togglePick(k){if(S.st!=='prep')return;if(S.duel){S.pick=[k];S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);snd('ui',{on:1});ui();return}const i=S.pick.indexOf(k);if(i>=0){if(S.pick.length>1)S.pick.splice(i,1)}else if(S.pick.length<4)S.pick.push(k);else{S.pick.shift();S.pick.push(k)}S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);snd('ui',{on:S.pick.includes(k)});ui()}
 
 // ===== интерфейс =====
 // карточка бойца: рисуем на черновике, находим края рисунка и вписываем его в карточку
@@ -473,14 +479,19 @@ const IC={
 };
 const icon=(k,px)=>IC[k]?`<svg class="ic" viewBox="0 0 24 24" width="${px}" height="${px}" fill="currentColor">${IC[k]}</svg>`:'';
 function buildRoster(){const ro=document.getElementById('roster');ro.innerHTML='';for(const k of ROST){const d=document.createElement('div');d.className='rc';d.dataset.k=k;d.appendChild(thumb(k));d.insertAdjacentHTML('beforeend','<span class="bdg">'+icon(k,11)+'</span>');const s=document.createElement('div');s.innerHTML=K[k].n;d.appendChild(s);d.onclick=()=>{if(S.st==='end')prep();if(S.st==='prep')togglePick(k);showCard(k)};ro.appendChild(d)}}
-function ui(){for(const d of document.querySelectorAll('.rc')){const on=S.pick.includes(d.dataset.k);d.classList.toggle('on',on);d.classList.toggle('off',S.st!=='prep'&&!on)}
+function ui(){for(const d of document.querySelectorAll('.rc')){const on=S.pick.includes(d.dataset.k);d.classList.toggle('on',on);d.classList.toggle('foe',!!S.duel&&d.dataset.k===S.foe);d.classList.toggle('off',S.st!=='prep'&&!on)}
  const b=document.getElementById('bGo');b.textContent=S.st==='prep'?'в бой':S.st==='fight'?'идёт бой':'ещё бой';b.disabled=S.st==='fight';
  document.getElementById('score').textContent='Battle Lab · побед '+S.wins+' · поражений '+S.loss;
- document.getElementById('hudT').innerHTML=S.st==='prep'?'<b>Выбери до 4 бойцов внизу и жми «в бой»</b><br>тап по карточке или по существу — что он умеет':S.st==='fight'?'<b>Бой</b> · твоих '+S.units.filter(u=>alive(u)&&!u.team).length+' · чужих '+S.units.filter(u=>alive(u)&&u.team).length:(S.res?'<b>Победа!</b>':'<b>Поражение</b>')+' Жми «ещё бой» — новые враги'}
+ {const b1=document.getElementById('b1'),bf=document.getElementById('bFoe');b1.classList.toggle('on1',!!S.duel);b1.disabled=S.st==='fight';bf.hidden=!S.duel;bf.disabled=S.st==='fight';if(S.duel)bf.textContent=K[S.foe].n+' ▸'}
+ document.getElementById('hudT').innerHTML=S.st==='prep'?(S.duel?'<b>Бой 1×1: выбери своего внизу</b><br>врага меняет розовая кнопка':'<b>Выбери до 4 бойцов внизу и жми «в бой»</b><br>тап по карточке или по существу — что он умеет'):S.st==='fight'?'<b>Бой</b> · твоих '+S.units.filter(u=>alive(u)&&!u.team).length+' · чужих '+S.units.filter(u=>alive(u)&&u.team).length:(S.res?'<b>Победа!</b>':'<b>Поражение</b>')+(S.duel?' Жми «ещё бой» — тот же враг':' Жми «ещё бой» — новые враги')}
 function showCard(k){snd('tap');const D=K[k];document.getElementById('cIn').innerHTML=`<h3>${IC[k]?'<span class="bdg big">'+icon(k,18)+'</span> ':''}${D.n}${D.t?' «'+D.t+'»':''}</h3><div class="role">сил ${D.hp} · удар ${D.atk}${D.rng>50?' издалека':''} · скорость ${D.spd||'стоит на месте'}</div>${D.d.map(s=>'<p>'+s+'</p>').join('')}`;document.getElementById('card').style.display='block'}
 function closeCard(){document.getElementById('card').style.display='none'}
 document.getElementById('cX').onclick=closeCard;
 document.getElementById('overT').onclick=()=>{if(S.st==='end')prep()};
+// бой 1×1 — для проверки бойцов; режим запоминается
+try{S.duel=localStorage.getItem('bl_duel')==='1';S.foe=localStorage.getItem('bl_foe')||''}catch(e){}
+document.getElementById('b1').onclick=()=>{if(S.st==='fight')return;S.duel=!S.duel;try{localStorage.setItem('bl_duel',S.duel?'1':'0')}catch(e){}snd('ui',{on:S.duel});prep()};
+document.getElementById('bFoe').onclick=()=>{if(S.st==='fight')return;S.foe=ROST[(ROST.indexOf(S.foe)+1)%ROST.length];try{localStorage.setItem('bl_foe',S.foe)}catch(e){}snd('tap');prep()};
 document.getElementById('bGo').onclick=()=>{if(S.st==='prep')fight();else if(S.st==='end')prep()};
 document.getElementById('bSp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?3:1;document.getElementById('bSp').textContent='▶ ×'+S.spd;snd('tick')};
 {const b=document.getElementById('bSnd'),up=()=>{b.classList.toggle('mut',!!(window.SND&&SND.muted))};b.onclick=()=>{if(window.SND){SND.mute(!SND.muted);up();snd('tap')}};up()}
