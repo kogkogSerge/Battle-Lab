@@ -89,7 +89,7 @@ function drawShroom(o){const t=o.t||0,sw=o.sway||0;
  g.restore();if(!o.legs){g.beginPath();cr(LE,false);strokeNow();g.beginPath();cr(RE,false);strokeNow()}
  // тень под шапкой (отражённая): косой край идёт снизу слева вверх направо, сверху её закрывает шапка
  {const LX=[[-215,-690],...LE],RX=[...RE,[235,-690]];g.save();g.beginPath();cr(LX,false);g.lineTo(RX[0][0],RX[0][1]);crTo(RX);g.closePath();g.clip();
-  const D=[[-300,-700],[320,-700],bend([320,-590]),bend([210,-560]),bend([-170,-438]),bend([-300,-400])];
+  const D=[[-320,-700],[340,-700],bend([340,-560]),bend([-320,-372])]; // нижний край — одна ровная косая линия
   g.beginPath();g.moveTo(...D[0]);for(const p of D)g.lineTo(...p);g.closePath();g.fillStyle=COL.under;g.fill();g.restore();
   g.beginPath();cr([[-215,-690],...LE.slice(0,6)],false);strokeNow();g.beginPath();cr([...RE.slice(-6),[235,-690]],false);strokeNow()}
  // шапка: каждая точка мягко гуляет, как желе; при сжатии шапка приплющивается

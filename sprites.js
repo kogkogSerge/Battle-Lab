@@ -18,17 +18,18 @@ const _sp=(()=>{
  // Свои — оттенки от бирюзового до жёлтого, чужие — от фиолетового до розового.
  // У каждого бойца свой тон в этих пределах: [наш, вражеский]. Остальные цвета рисунка сдвигаются вместе с главным.
  // третье число — насколько наш боец светлее (+) или темнее (−) остальных: чтобы зелёные различались не только тоном
- const TONE={didi:[24,332,.05],slime:[66,320,.04,{stem:74,stripe:80,blob:60}],eugl:[48,305,.04,{chl:36,spot:6,spotHi:10}],volvox:[160,290,.03,{kid:80,spot:164,inner:170}],phage:[188,278,-.04],radio:[84,296,-.09,{hole:96,face:100}],tryp:[47,326,-.05,{mem:34,dot:38}],vamp:[28,312,-.01],param:[198,270,.04],amoeba:[168,300],stentor:[120,316],diatom:[172,276]};
- const ALIAS={mini:'phage',kid:'volvox',decoy:'amoeba'},RNG=[[4,214],[268,335]],REG={};
+ // [оттенок своих, оттенок врагов, сдвиг светлоты своих, оттенки отдельных деталей своих, то же у врагов, сдвиг светлоты врагов]
+ const TONE={didi:[24,366,.05,0,0,.04],slime:[66,342,.04,{stem:74,stripe:80,blob:60},{stem:340,stripe:334,blob:338},.14],eugl:[48,354,.04,{chl:36,spot:6,spotHi:10},{chl:350,spot:362,spotHi:366},.1],volvox:[160,286,.06,{kid:80,spot:164,inner:170},{kid:336,spot:282,inner:272,hi:292},.11],phage:[188,278,-.04,0,0,.02],radio:[84,330,-.09,{hole:96,face:100},{hole:332,face:334},-.02],tryp:[47,348,-.05,{mem:34,dot:38},{mem:344,dot:340},.04],vamp:[28,362,-.01,0,0,.02],param:[198,270,.04,0,0,-.06],amoeba:[168,300],stentor:[120,316],diatom:[172,276]};
+ const ALIAS={mini:'phage',kid:'volvox',decoy:'amoeba'},RNG=[[4,214],[258,378]],REG={};
  function remap(c,main,tone,ti,dl){if(typeof c!=='string'||c[0]!=='#')return c;const[H,S,L]=hsl(hx(c));if(L<.16||S<.12)return c;
   const[lo,hi]=RNG[ti];let h=tone+((H-main+540)%360)-180,L1=L;
   // цвет выпал из пределов: чуть-чуть — отражаем обратно, сильно (акцент, вроде глазка или иглы) — ставим на дальний край
   if(h<lo||h>hi){const over=h<lo?lo-h:h-hi;if(over<=30){h=h<lo?lo+over*.8:hi-over*.8;L1=L*(1-.012*over)}else h=tone-lo<hi-tone?hi:lo} // отражённый цвет чуть темнее, чтобы не слился с соседним
   // обе команды светлые и насыщенные, но не кислотные: насыщенность в меру, светлота собрана к середине
-  if(L>.89)return !ti&&H>=22&&H<=66?c:hex(h,.5,.86);if(!ti)return hex(h,clamp(S*.95,.55,.84),clamp(.24+L1*.55+(dl||0),.14,.82));return hex(h,clamp(S*.9,.46,.72),clamp(.2+L1*.55,.12,.8))}
+  if(L>.89)return H>=22&&H<=66?c:hex(h,.5,.86);if(!ti)return hex(h,clamp(S*.95,.55,.84),clamp(.24+L1*.55+(dl||0),.14,.82));return hex(h,clamp(S*.9,.5,.8),clamp(.26+L1*.55+(dl||0),.14,.84))}
  const mainHue=COL=>{for(const k in COL){const c=COL[k];if(typeof c==='string'&&c[0]==='#'){const[H,S,L]=hsl(hx(c));if(L>=.16&&S>=.12)return H}}return 0};
  // одиночный цвет вне рисунка (кровь, эффекты): если он из чьей-то палитры — красим как у того бойца
- function one(c,ti){if(typeof c!=='string'||c[0]!=='#')return c;const r=REG[c.toUpperCase()];if(r){if(!ti&&r[2])return r[2];return remap(c,r[0],r[1][ti],ti,r[1][2])}const H=hsl(hx(c))[0];return remap(c,H,RNG[ti][0]+H/360*(RNG[ti][1]-RNG[ti][0]),ti)}
+ function one(c,ti){if(typeof c!=='string'||c[0]!=='#')return c;const r=REG[c.toUpperCase()];if(r){if(r[2+ti])return r[2+ti];return remap(c,r[0],r[1][ti],ti,r[1][ti?5:2])}const H=hsl(hx(c))[0];return remap(c,H,RNG[ti][0]+H/360*(RNG[ti][1]-RNG[ti][0]),ti)}
  const foeHex=c=>one(c,1),ownHex=c=>one(c,0);
 
  // ----- глаза: у своих — чёрные, у чужих — жёлтые с вертикальной щелью -----
@@ -41,7 +42,7 @@ const _sp=(()=>{
  // SIZE — общий масштаб бойцов относительно чаши
  const api={FPS:12,SIZE:.85,VS,eye,foeHex,ownHex,get foe(){return FOE},make};
  function make(c){const{COL,H,init,step,params,render,setG,setLW,setTurn}=c,mirror=!!c.mirror,K=c.K*api.SIZE,RAW=Object.assign({},COL),tone=TONE[ALIAS[c.id]||c.id]||[110,300],mh=mainHue(RAW),COL0={},COLF={},id={};
-  const ov=tone[3]||{};for(const k in RAW){const v=RAW[k],hs=typeof v==='string'&&v[0]==='#';COL0[k]=hs&&k in ov?remap(v,hsl(hx(v))[0],ov[k],0,tone[2]):remap(v,mh,tone[0],0,tone[2]);if(hs&&!REG[v.toUpperCase()])REG[v.toUpperCase()]=[mh,tone,k in ov?COL0[k]:0];COLF[k]=remap(v,mh,tone[1],1)}Object.assign(COL,COL0);
+  const ov=tone[3]||{},fv=tone[4]||{};for(const k in RAW){const v=RAW[k],hs=typeof v==='string'&&v[0]==='#',vh=hs?hsl(hx(v))[0]:0;COL0[k]=hs&&k in ov?remap(v,vh,ov[k],0,tone[2]):remap(v,mh,tone[0],0,tone[2]);COLF[k]=hs&&k in fv?remap(v,vh,fv[k],1,tone[5]):remap(v,mh,tone[1],1,tone[5]);if(hs&&!REG[v.toUpperCase()])REG[v.toUpperCase()]=[mh,tone,k in ov?COL0[k]:0,k in fv?COLF[k]:0]}Object.assign(COL,COL0);
   function paint(ctx,scale,lw,team,fn){setG(ctx);setLW(lw/scale);if(team){Object.assign(COL,COLF);FOE=1}
    ctx.save();ctx.scale(scale,scale);try{fn()}finally{ctx.restore();if(team){Object.assign(COL,COL0);FOE=0}}}
   return{K,H,mirror,pal:team=>team?COLF:COL0,paint,
@@ -796,7 +797,7 @@ function drawShroom(o){const t=o.t||0,sw=o.sway||0;
  g.restore();if(!o.legs){g.beginPath();cr(LE,false);strokeNow();g.beginPath();cr(RE,false);strokeNow()}
  // тень под шапкой (отражённая): косой край идёт снизу слева вверх направо, сверху её закрывает шапка
  {const LX=[[-215,-690],...LE],RX=[...RE,[235,-690]];g.save();g.beginPath();cr(LX,false);g.lineTo(RX[0][0],RX[0][1]);crTo(RX);g.closePath();g.clip();
-  const D=[[-300,-700],[320,-700],bend([320,-590]),bend([210,-560]),bend([-170,-438]),bend([-300,-400])];
+  const D=[[-320,-700],[340,-700],bend([340,-560]),bend([-320,-372])]; // нижний край — одна ровная косая линия
   g.beginPath();g.moveTo(...D[0]);for(const p of D)g.lineTo(...p);g.closePath();g.fillStyle=COL.under;g.fill();g.restore();
   g.beginPath();cr([[-215,-690],...LE.slice(0,6)],false);strokeNow();g.beginPath();cr([...RE.slice(-6),[235,-690]],false);strokeNow()}
  // шапка: каждая точка мягко гуляет, как желе; при сжатии шапка приплющивается
