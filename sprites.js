@@ -700,7 +700,7 @@ function spike(a,len,k,sh){if(k<=.02)return;const rb=SPK_RB,L=rb+(len-rb)*k,hw=3
  const C=[ca*(rb-hw*.8),sa*(rb-hw*.8)];
  const pth=()=>{g.beginPath();g.moveTo(B1[0],B1[1]);g.lineTo(T[0],T[1]);g.lineTo(B2[0],B2[1]);g.bezierCurveTo(B2[0]-ca*hw*.75,B2[1]-sa*hw*.75,C[0]+sa*hw*.6,C[1]-ca*hw*.6,C[0],C[1]);g.bezierCurveTo(C[0]-sa*hw*.6,C[1]+ca*hw*.6,B1[0]-ca*hw*.75,B1[1]-sa*hw*.75,B1[0],B1[1]);g.closePath();};pth();g.fillStyle=COL.spike;g.fill();
  // на нижних иглах лежит тень от шара: круг, сдвинутый вниз, обрезанный по игле
- if(sh&&sa>.1){g.save();g.clip();g.beginPath();g.arc(0,112,R+12,0,TAU);g.fillStyle=COL.spikeSh;g.fill();g.restore();pth()}
+ if(sh&&sa>.1){g.save();g.clip();g.beginPath();g.arc(0,62,R+12,0,TAU);g.fillStyle=COL.spikeSh;g.fill();g.restore();pth()}
  strokeNow()}
 
 // o: rot — поворот решётки и игл, puff — надутость, spk — длина каждой иглы 0..1, t — время
