@@ -22,6 +22,7 @@ button{font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:#
 button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sh)}
 button.hot{background:var(--hot)}
 button:disabled{opacity:.45}
+button.mut{opacity:.5;text-decoration:line-through}
 .top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 6px;display:flex;justify-content:center;pointer-events:none}
 .pill{background:#fff;border:1px solid var(--ink);border-radius:16px;padding:6px 14px;box-shadow:0 3px 0 var(--sh);font-size:16px;white-space:nowrap}
 #hud{position:fixed;left:0;right:0;text-align:center;pointer-events:none}
@@ -52,9 +53,11 @@ button:disabled{opacity:.45}
 <div class="top"><span class="pill" id="score">Battle Lab</span></div>
 <div id="hud"><span class="pill" id="hudT"></span></div>
 <div id="roster"></div>
-<div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button></div>
+<div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button><button id="bSnd" aria-label="звук">♪</button></div>
 <div id="card"><button class="x" id="cX">×</button><div id="cIn"></div></div>
 <div id="over" hidden><span class="pill" id="overT"></span></div>
+<script src="sound.js?v=1796811541"></script>
+<script>if(window.SND)SND.selfClock=true;const snd=(n,o)=>{if(window.SND)SND.play(n,o)}</script>
 <script src="sprites.js?v=1796800540"></script>
 <script>
 'use strict';
@@ -140,7 +143,7 @@ const alive=u=>u.alive&&!u.inside;
 const foesOf=u=>S.units.filter(v=>alive(v)&&v.team!==u.team);
 const d2=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.15);
 function nearest(u,L){let b=null,bd=1e9;for(const v of L){const d=d2(u,v);if(d<bd){bd=d;b=v}}return b}
-function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;v.hurtT=.3;v.lastHit=0;fx('hit',v.x,v.y-K[v.k].r*1.1);
+function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;snd('hit',{x:v.x,m,ak:a?a.k:''});v.hurtT=.3;v.lastHit=0;fx('hit',v.x,v.y-K[v.k].r*1.1);
  if(melee&&a&&alive(a)){if(v.k==='radio')a.hp-=m*.3;if(v.k==='param'&&v.cd2<=0){v.cd2=3;const dx=a.x-v.x,dy=a.y-v.y,l=Math.hypot(dx,dy)||1;a.x+=dx/l*45;a.y+=dy/l*45;a.stun=.5;a.hp-=6;fx('spray',v.x,v.y-18,{a:Math.atan2(dy,dx)})}}
  if(v.k==='stentor'&&v.cd2<=0&&m>6){v.con=2;v.cd2=5}
  if(v.k==='volvox'&&v.kids>0&&v.hp<v.mhp*(v.kids===2?.66:.33)){v.kids--;const k=mk('kid',v.team,v.x+v.f*24,v.y+R(-10,10));k.born=.4}
@@ -149,7 +152,7 @@ function fx(k,x,y,o){S.fx.push(Object.assign({k,x,y,t:0},o||{}))}
 // откуда летит выстрел: у Эвглены — из красного глазка (его место на рисунке, с учётом поворота и покачивания)
 function muzzle(u){if(u.k==='eugl'){const k=SPR.eugl.K*VSC;return[u.x+(15+33*u.f)*k,u.y-(891+150)*k]}return[u.x,u.y-20]}
 function shoot(u,v,k,dmg){const[ox,oy]=muzzle(u),a=Math.atan2(v.y-K[v.k].r-oy,v.x-ox),sp=k==='laser'?260:300;S.proj.push({k,x:ox,y:oy,sx:ox,sy:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,dmg,team:u.team,life:1.4,by:u})}
-function death(u){u.alive=0;fx('pop',u.x,u.y-K[u.k].r,{c:u.c.a});
+function death(u){u.alive=0;snd('death',{x:u.x,k:u.k});fx('pop',u.x,u.y-K[u.k].r,{c:u.c.a});
  if(u.inf>0&&u.infT!==u.team){for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+R(-14,14),u.y+R(-10,10));m.born=.4}}
  if(u.k==='diatom')for(let i=0;i<8;i++){const a=i/8*TAU;S.proj.push({k:'shard',x:u.x,y:u.y-30,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:8,team:u.team,life:.4})}
  if(u.dig){const v=u.dig;v.inside=null;v.x=u.x;v.y=u.y;u.dig=null}}
@@ -254,12 +257,12 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;let tg=nearest(
 const OPEN=1.2;
 const BACK=k=>K[k].rng>=100||K[k].spd===0; // стрелки и неподвижные — во втором ряду
 function placeTeam(keys,team){const n=keys.length;keys.forEach((k,i)=>{const x=(team?1:-1)*((BACK(k)?125:65)+(i%2)*24),y=n>1?-35+i*175/(n-1):60;const u=mk(k,team,x,y);u.f=team?-1:1})}
-function prep(){S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;document.getElementById('over').hidden=true;
+function prep(){S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;if(window.SND)SND.state('prep');document.getElementById('over').hidden=true;
  S.pick=S.pick.filter(k=>ROST.includes(k));if(!S.pick.length)S.pick=['phage','param','volvox','eugl'];S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
-function fight(){if(S.st!=='prep'||!S.pick.length)return;S.st='fight';S.t=0;for(const u of S.units){u.acd=Math.max(u.acd||0,OPEN);u.cd1=Math.max(u.cd1||0,OPEN)} // первые секунды только сходятся
+function fight(){if(S.st!=='prep'||!S.pick.length)return;S.st='fight';S.t=0;if(window.SND)SND.state('fight');for(const u of S.units){u.acd=Math.max(u.acd||0,OPEN);u.cd1=Math.max(u.cd1||0,OPEN)} // первые секунды только сходятся
  closeCard();ui()}
-function endFight(win){if(S.st!=='fight')return;S.st='end';S.res=win;if(win)S.wins++;else S.loss++;const o=document.getElementById('over');document.getElementById('overT').textContent=win?'Победа':'Поражение';o.hidden=false;ui()}
-function togglePick(k){if(S.st!=='prep')return;const i=S.pick.indexOf(k);if(i>=0){if(S.pick.length>1)S.pick.splice(i,1)}else if(S.pick.length<4)S.pick.push(k);else{S.pick.shift();S.pick.push(k)}S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);ui()}
+function endFight(win){if(S.st!=='fight')return;S.st='end';S.res=win;if(window.SND)SND.state('end',win);if(win)S.wins++;else S.loss++;const o=document.getElementById('over');document.getElementById('overT').textContent=win?'Победа':'Поражение';o.hidden=false;ui()}
+function togglePick(k){if(S.st!=='prep')return;const i=S.pick.indexOf(k);if(i>=0){if(S.pick.length>1)S.pick.splice(i,1)}else if(S.pick.length<4)S.pick.push(k);else{S.pick.shift();S.pick.push(k)}S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);snd('ui',{on:S.pick.includes(k)});ui()}
 
 // ===== интерфейс =====
 // карточка бойца: рисуем на черновике, находим края рисунка и вписываем его в карточку
@@ -275,12 +278,13 @@ function ui(){for(const d of document.querySelectorAll('.rc')){const on=S.pick.i
  const b=document.getElementById('bGo');b.textContent=S.st==='prep'?'в бой':S.st==='fight'?'идёт бой':'ещё бой';b.disabled=S.st==='fight';
  document.getElementById('score').textContent='Battle Lab · побед '+S.wins+' · поражений '+S.loss;
  document.getElementById('hudT').innerHTML=S.st==='prep'?'<b>Выбери до 4 бойцов внизу и жми «в бой»</b><br>тап по карточке или по существу — что он умеет':S.st==='fight'?'<b>Бой</b> · твоих '+S.units.filter(u=>alive(u)&&!u.team).length+' · чужих '+S.units.filter(u=>alive(u)&&u.team).length:(S.res?'<b>Победа!</b>':'<b>Поражение</b>')+' Жми «ещё бой» — новые враги'}
-function showCard(k){const D=K[k];document.getElementById('cIn').innerHTML=`<h3>${D.n}${D.t?' «'+D.t+'»':''}</h3><div class="role">сил ${D.hp} · удар ${D.atk}${D.rng>50?' издалека':''} · скорость ${D.spd||'стоит на месте'}</div>${D.d.map(s=>'<p>'+s+'</p>').join('')}`;document.getElementById('card').style.display='block'}
+function showCard(k){snd('tap');const D=K[k];document.getElementById('cIn').innerHTML=`<h3>${D.n}${D.t?' «'+D.t+'»':''}</h3><div class="role">сил ${D.hp} · удар ${D.atk}${D.rng>50?' издалека':''} · скорость ${D.spd||'стоит на месте'}</div>${D.d.map(s=>'<p>'+s+'</p>').join('')}`;document.getElementById('card').style.display='block'}
 function closeCard(){document.getElementById('card').style.display='none'}
 document.getElementById('cX').onclick=closeCard;
 document.getElementById('overT').onclick=()=>{if(S.st==='end')prep()};
 document.getElementById('bGo').onclick=()=>{if(S.st==='prep')fight();else if(S.st==='end')prep()};
-document.getElementById('bSp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?3:1;document.getElementById('bSp').textContent='▶ ×'+S.spd};
+document.getElementById('bSp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?3:1;document.getElementById('bSp').textContent='▶ ×'+S.spd;snd('tick')};
+{const b=document.getElementById('bSnd'),up=()=>{b.classList.toggle('mut',!!(window.SND&&SND.muted))};b.onclick=()=>{if(window.SND){SND.mute(!SND.muted);up();snd('tap')}};up()}
 cv.addEventListener('pointerup',e=>{if(S.st==='end'){prep();return}const s=LAY.R/DR,x=(e.clientX-LAY.x)/s,y=(e.clientY-LAY.y)/s;let b=null,bd=1e9;for(const u of S.units){if(!alive(u))continue;const d=Math.hypot(u.x-x,(u.y-K[u.k].r*1.2)-y);if(d<K[u.k].r*1.8&&d<bd){bd=d;b=u}}if(b)showCard(b.k);else closeCard()});
 
 // ===== кадр =====
@@ -356,7 +360,7 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
    g.fillStyle=P.ball;for(let i=0;i<6;i++){const a=i/6*TAU+.3,r=(10+k*30)*s;g.beginPath();g.arc(px+Math.cos(a)*r,py+Math.sin(a)*r*.45-k*14*s,(5-k*3)*s,0,TAU);g.fill()}g.globalAlpha=1}
   else if((f.k==='burst'||f.k==='block'||f.k==='inject'||f.k==='gulp'||f.k==='spit'||f.k==='dash')&&k<3){g.strokeStyle=f.k==='block'?'#fff':INK;g.lineWidth=2;g.beginPath();g.arc(px,py,8+k*7,0,TAU);g.stroke()}}}
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S.st==='fight')for(let i=0;i<S.spd;i++)tick(dt);
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.SND)SND.pump();if(S.st==='fight')for(let i=0;i<S.spd;i++)tick(dt);
  S.at+=dt*(S.st==='fight'?S.spd:1);const t=S.at;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#C5DEF7';g.fillRect(0,0,W,H);
  // сетка стола
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();for(let x=12;x<W;x+=28){g.moveTo(x,0);g.lineTo(x,H)}for(let y=12;y<H;y+=28){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();

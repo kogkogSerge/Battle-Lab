@@ -165,5 +165,7 @@ return{play,unlock,boot,
  // в бою шаг музыки приходит из самого боя — сердце и калимба идут в ногу с ударами даже на ускорении
  step(){if(live()&&M.st==='fight')doStep(now()+.012)},
  // вне боя музыка идёт по своим часам; звать каждый кадр
- pump(){if(!live()||M.st==='fight')return;const t=now();if(M.next<t-.3)M.next=t+.05;while(M.next<t+.13){doStep(M.next);M.next+=STEP}}};
+ // selfClock — у страницы нет своего ритма боя (основная игра): музыка и в бою идёт по своим часам
+ selfClock:false,
+ pump(){if(!live()||(M.st==='fight'&&!SND.selfClock))return;const t=now();if(M.next<t-.3)M.next=t+.05;while(M.next<t+.13){doStep(M.next);M.next+=STEP}}};
 })();
