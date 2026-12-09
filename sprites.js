@@ -423,6 +423,7 @@ function step(u,A,dt,t){let byT=8*Math.sin(t*2.4),leanT=.02*Math.sin(t*1.3),ndT=
  // прыжок: ноги поджаты, потом посадка — и сразу укол
  const leap=u.leapK!==undefined;A.air+=((leap?1:0)-A.air)*Math.min(1,dt*(leap?14:20));if(leap)byT=10;
  if(A.wasLeap&&!leap){A.stab=.25;A.bv-=300}A.wasLeap=leap;
+ if(u.jab){if(!A.jab){A.jab=1;A.stab=.25}}else A.jab=0; // рывок: игла выставлена с первого шага разбега
  if(u.atkT>0&&!A.atk){A.atk=1;if(A.stab<0)A.stab=0}if(!(u.atkT>0))A.atk=0;
  // укол: голова наклоняется, игла выстреливает, хвост качает впрыск
  A.pump=-1;A.flash=Math.max(0,A.flash-dt*3);
