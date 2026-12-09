@@ -1338,10 +1338,10 @@ function drawVamp(o){const f=clamp(o.f,0,1.15),S=segsAt(Math.min(1,f)),t=o.t,T=T
  const tb=[lerp(FACE.tb[0][0],FACE.tb[1][0],ff),lerp(FACE.tb[0][1],FACE.tb[1][1],ff)],tt=[lerp(FACE.tt[0][0],FACE.tt[1][0],ff),lerp(FACE.tt[0][1],FACE.tt[1][1],ff)];
  const B=[h[0]+fx(tb[0]),h[1]+tb[1]*h[2]],dx0=(tt[0]-tb[0])*h[2]*T,dy0=(tt[1]-tb[1])*h[2],L0=Math.hypot(dx0,dy0),a0=Math.atan2(dy0,dx0)+(o.aim||0)*T,Lt=L0*(o.ext||1);
  const E=[B[0]+Math.cos(a0)*Lt,B[1]+Math.sin(a0)*Lt],C=[];for(let j=0;j<=14;j++){const u=j/14;C.push([lerp(B[0],E[0],u),lerp(B[1],E[1],u)+Math.sin(Math.PI*u)*10*(o.ext||1)])}
- const gw=u=>{let w=lerp(19,12,u);if(o.gul>=0)w+=(o.gulA||0)*Math.exp(-Math.pow((u-(1-o.gul))/.1,2));return w};
+ const gw=u=>{let w=lerp(30,20,u);if(o.gul>=0)w+=(o.gulA||0)*Math.exp(-Math.pow((u-(1-o.gul))/.1,2));return w};
  ribbon(C,gw);g.fillStyle=COL.tube;g.fill();strokeNow();
  // кончик-присоска: кольцо и тёмное отверстие
- g.beginPath();g.ellipse(E[0],E[1],21,25,a0,0,TAU);g.fillStyle=COL.tube;g.fill();strokeNow();g.beginPath();g.ellipse(E[0]+Math.cos(a0)*5,E[1]+Math.sin(a0)*5,8,11,a0,0,TAU);g.fillStyle=COL.hole;g.fill();
+ g.beginPath();g.ellipse(E[0],E[1],31,36,a0,0,TAU);g.fillStyle=COL.tube;g.fill();strokeNow();g.beginPath();g.ellipse(E[0]+Math.cos(a0)*6,E[1]+Math.sin(a0)*6,12,16,a0,0,TAU);g.fillStyle=COL.hole;g.fill();
  for(const[ex,ey]of[0,1].map(k=>[lerp(FACE.eyes[0][k][0],FACE.eyes[1][k][0],ff),lerp(FACE.eyes[0][k][1],FACE.eyes[1][k][1],ff)])){const er=lerp(FACE.er[0],FACE.er[1],ff)*h[2];
   _sp.eye(g,h[0]+fx(ex),h[1]+ey*h[2],er,er*(o.blink??1),LWR,0)}
  g.restore();

@@ -51,7 +51,7 @@ button:disabled{opacity:.45}
 <div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button></div>
 <div id="card"><button class="x" id="cX">×</button><div id="cIn"></div></div>
 <div id="over" hidden><span class="pill" id="overT"></span></div>
-<script src="sprites.js?v=1796777479"></script>
+<script src="sprites.js?v=1796779755"></script>
 <script>
 'use strict';
 // ===== основа =====
@@ -297,7 +297,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    // мягкая волна: расплылась, поднялась гребнем и наплыла вперёд
    sx+=.28*w;sy-=.24*w;lean-=.12*w;sy+=.26*e;sx-=.1*e;lean+=.4*e;dx+=10*Math.max(0,e);break;
   case'vamp': // плавно парит стоймя, не дёргается; пока пьёт — быстро раздувается и опадает
-   dy-=4*Math.sin(S.at*1.4+u.id);if(u.gulpT>0){const k=1-u.gulpT/.3,q=Math.exp(-5*k);sx+=.3*q;sy+=.08*q}break;
+   {const fl=Math.min(3,u.full||0)/3;dy-=(4-2.5*fl)*Math.sin(S.at*(1.4-.7*fl)+u.id)-7*fl}if(u.gulpT>0){const k=1-u.gulpT/.3,q=Math.exp(-5*k);sx+=.3*q;sy+=.08*q}break;
   case'eugl': // плавно парит; перед выстрелом заметно надувается, после — отдача назад
    dy-=5*Math.sin(S.at*1.6+u.id);sx+=.38*w;sy+=.14*w;lean+=.1*w;lean-=.34*e;dx-=8*Math.max(0,e);sx-=.12*Math.max(0,e);break;
   case'didi':{// наводка — присел, выстрел — откат с приседом
