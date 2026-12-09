@@ -564,8 +564,9 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
    switch(f.ak){
     case'amoeba':{// шлепок слизи: мелкие капли её цвета разлетаются от места удара
      g.fillStyle=C;for(let i=0;i<7;i++){const a=f.sd+i*.9,d=(3+q*11)*sc;dotf(Math.cos(a)*d,Math.sin(a)*d*.8+q*q*8*sc,(2-1.4*q)*sc)}break}
-    case'param':{// кусь: два ряда белых зубов клацают на цели
-     const o=(1-pop)*12*sc+.5*sc;g.fillStyle='#fff';for(const sg of[-1,1])for(let i=0;i<4;i++){const x=(-10.5+i*7+(sg>0?0:3.5)-1.75)*sc;g.beginPath();g.moveTo(x-3.4*sc,sg*(o+8*sc));g.lineTo(x+3.4*sc,sg*(o+8*sc));g.lineTo(x,sg*o);g.fill()}break}
+    case'param':{// кусь: два ряда белых зубов сходятся и смыкаются полностью, зуб в зуб; у зубов тонкий контур
+     const c=Math.min(1,q/.3),e=c*c*(3-2*c),o=(13-17*e)*sc;g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=.9;g.lineJoin='round';
+     for(const sg of[-1,1])for(let i=0;i<4;i++){const x=(-10.5+i*7+(sg>0?0:3.5)-1.75)*sc;g.beginPath();g.moveTo(x-3.5*sc,sg*(o+8*sc));g.lineTo(x+3.5*sc,sg*(o+8*sc));g.lineTo(x,sg*o);g.closePath();g.fill();g.stroke()}break}
     case'phage':{// мелкие пузырьки яда поднимаются от укола
      g.fillStyle=C;for(let i=0;i<5;i++){const a=f.sd+i*1.25,d=(3+q*9)*sc;dotf(Math.cos(a)*d*.8,Math.sin(a)*d*.5-q*12*sc,(1.9-1.2*q)*sc)}break}
     case'volvox':break; // от мячика и от волны на цели ничего не рисуем: цель белеет
