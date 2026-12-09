@@ -36,6 +36,8 @@ button.mut{opacity:.5;text-decoration:line-through}
 .rc.foe{box-shadow:0 3px 0 #F2559A;border-color:#C2186A}
 button.on1{background:#14112B;color:#fff}
 #bFoe{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#FBD3E6}
+.inf{position:absolute;top:1px;right:1px;width:20px;height:20px;border-radius:50%;background:#fff;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;font:italic 700 12px/1 Georgia,serif;color:var(--ink);cursor:pointer}
+.inf:active{background:#FFE08A}
 .bdg{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .bdg.big{position:static;display:inline-flex;width:26px;height:26px;vertical-align:-6px;margin-right:2px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:6px 10px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;justify-content:center}
@@ -123,7 +125,7 @@ function mk(k,team,x,y){const D=K[k];const u={id:nid++,k,team,x,y,hp:D.hp,mhp:D.
 // ===== рисование =====
 // бойцы — спрайты из sprites.js: рисунок со страниц concepts/*-anim.html, движение — от состояния бойца в бою
 const LWS=.6;
-const VSC=1.82; // масштаб рисунков бойцов на поле: крупнее, чтобы читались // толщина обводки бойцов на экране, px — одна на всех
+const VSC=1.64; // масштаб рисунков бойцов на поле: крупнее, чтобы читались // толщина обводки бойцов на экране, px — одна на всех
 const op=u=>u.atkT>0?Math.sin(cl(1-u.atkT/.3,0,1)*Math.PI):0; // выпад вперёд при ударе
 
 // ===== чаша =====
@@ -470,7 +472,7 @@ function prep(){S.waves=[];S.later=[];S.blood=[];S.tb0=S.tb1=null;S.units=[];S.p
  else S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
 function fight(){if(S.st!=='prep'||!S.pick.length)return;S.st='fight';S.t=0;if(window.SND)SND.state('fight');for(const u of S.units){u.acd=Math.max(u.acd||0,OPEN);u.cd1=Math.max(u.cd1||0,OPEN)} // первые секунды только сходятся
  closeCard();ui()}
-function endFight(win){if(S.st!=='fight')return;S.st='end';S.res=win;if(window.SND)SND.state('end',win);if(win)S.wins++;else S.loss++;const o=document.getElementById('over');document.getElementById('overT').textContent=win?'Победа':'Поражение';o.hidden=false;ui()}
+function endFight(win){if(S.st!=='fight')return;S.st='end';S.res=win;if(window.SND)SND.state('end',win);if(win)S.wins++;else S.loss++;ui()} /* сцена не замирает: выжившие стоят в покое, итог — надписью над полем */
 function togglePick(k){if(S.st!=='prep')return;if(S.duel){S.pick=[k];S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);snd('ui',{on:1});ui();return}const i=S.pick.indexOf(k);if(i>=0){if(S.pick.length>1)S.pick.splice(i,1)}else if(S.pick.length<4)S.pick.push(k);else{S.pick.shift();S.pick.push(k)}S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);snd('ui',{on:S.pick.includes(k)});ui()}
 
 // ===== интерфейс =====
@@ -496,12 +498,14 @@ const IC={
  vamp:'<path d="M12 21C3.5 14.5 2.5 9.5 6 6.8 8.6 4.8 11.2 6 12 8.2 12.8 6 15.4 4.8 18 6.8 21.5 9.5 20.5 14.5 12 21Z"/><path d="M12 9.5v6M9 12.5h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' // лечит
 };
 const icon=(k,px)=>IC[k]?`<svg class="ic" viewBox="0 0 24 24" width="${px}" height="${px}" fill="currentColor">${IC[k]}</svg>`:'';
-function buildRoster(){const ro=document.getElementById('roster');ro.innerHTML='';for(const k of ROST){const d=document.createElement('div');d.className='rc';d.dataset.k=k;d.appendChild(thumb(k));d.insertAdjacentHTML('beforeend','<span class="bdg">'+icon(k,11)+'</span>');const s=document.createElement('div');s.innerHTML=K[k].n;d.appendChild(s);d.onclick=()=>{if(S.st==='end')prep();if(S.st==='prep')togglePick(k);showCard(k)};ro.appendChild(d)}}
+function buildRoster(){const ro=document.getElementById('roster');ro.innerHTML='';for(const k of ROST){const d=document.createElement('div');d.className='rc';d.dataset.k=k;d.appendChild(thumb(k));d.insertAdjacentHTML('beforeend','<span class="bdg">'+icon(k,11)+'</span>');const s=document.createElement('div');s.innerHTML=K[k].n;d.appendChild(s);d.onclick=()=>{if(S.st==='end')prep();if(S.st==='prep')togglePick(k)};
+  // описание бойца — только по отдельной кнопке «i» на карточке
+  const inf=document.createElement('span');inf.className='inf';inf.textContent='i';inf.onclick=e=>{e.stopPropagation();showCard(k)};d.appendChild(inf);ro.appendChild(d)}}
 function ui(){for(const d of document.querySelectorAll('.rc')){const on=S.pick.includes(d.dataset.k);d.classList.toggle('on',on);d.classList.toggle('foe',!!S.duel&&d.dataset.k===S.foe);d.classList.toggle('off',S.st!=='prep'&&!on)}
  const b=document.getElementById('bGo');b.textContent=S.st==='prep'?'в бой':S.st==='fight'?'идёт бой':'ещё бой';b.disabled=S.st==='fight';
  document.getElementById('score').textContent='Battle Lab · побед '+S.wins+' · поражений '+S.loss;
  {const b1=document.getElementById('b1'),bf=document.getElementById('bFoe');b1.classList.toggle('on1',!!S.duel);b1.disabled=S.st==='fight';bf.hidden=!S.duel;bf.disabled=S.st==='fight';if(S.duel)bf.textContent=K[S.foe].n+' ▸'}
- document.getElementById('hudT').innerHTML=S.st==='prep'?(S.duel?'<b>Бой 1×1: выбери своего внизу</b><br>врага меняет розовая кнопка':'<b>Выбери до 4 бойцов внизу и жми «в бой»</b><br>тап по карточке или по существу — что он умеет'):S.st==='fight'?'<b>Бой</b> · твоих '+S.units.filter(u=>alive(u)&&!u.team).length+' · чужих '+S.units.filter(u=>alive(u)&&u.team).length:(S.res?'<b>Победа!</b>':'<b>Поражение</b>')+(S.duel?' Жми «ещё бой» — тот же враг':' Жми «ещё бой» — новые враги')}
+ document.getElementById('hudT').innerHTML=S.st==='prep'?(S.duel?'<b>Бой 1×1: выбери своего внизу</b><br>врага меняет розовая кнопка':'<b>Выбери до 4 бойцов внизу и жми «в бой»</b><br>кнопка «i» на карточке — что он умеет'):S.st==='fight'?'<b>Бой</b> · твоих '+S.units.filter(u=>alive(u)&&!u.team).length+' · чужих '+S.units.filter(u=>alive(u)&&u.team).length:(S.res?'<b style="font-size:1.25em;color:#1E7BD6">Победа!</b>':'<b style="font-size:1.25em;color:#C2186A">Поражение</b>')+' · '+(S.duel?'«ещё бой» — тот же враг':'«ещё бой» — новые враги')}
 function showCard(k){snd('tap');const D=K[k];document.getElementById('cIn').innerHTML=`<h3>${IC[k]?'<span class="bdg big">'+icon(k,18)+'</span> ':''}${D.n}${D.t?' «'+D.t+'»':''}</h3><div class="role">сил ${D.hp} · удар ${D.atk}${D.rng>50?' издалека':''} · скорость ${D.spd||'стоит на месте'}</div>${D.d.map(s=>'<p>'+s+'</p>').join('')}`;document.getElementById('card').style.display='block'}
 function closeCard(){document.getElementById('card').style.display='none'}
 document.getElementById('cX').onclick=closeCard;
@@ -513,7 +517,7 @@ document.getElementById('bFoe').onclick=()=>{if(S.st==='fight')return;S.foe=ROST
 document.getElementById('bGo').onclick=()=>{if(S.st==='prep')fight();else if(S.st==='end')prep()};
 document.getElementById('bSp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?3:1;document.getElementById('bSp').textContent='▶ ×'+S.spd;snd('tick')};
 {const b=document.getElementById('bSnd'),up=()=>{b.classList.toggle('mut',!!(window.SND&&SND.muted))};b.onclick=()=>{if(window.SND){SND.mute(!SND.muted);up();snd('tap')}};up()}
-cv.addEventListener('pointerup',e=>{if(S.st==='end'){prep();return}const s=LAY.R/DR,x=(e.clientX-LAY.x)/s,y=(e.clientY-LAY.y)/s;let b=null,bd=1e9;for(const u of S.units){if(!alive(u))continue;const d=Math.hypot(u.x-x,(u.y-K[u.k].r*1.2)-y);if(d<K[u.k].r*1.8&&d<bd){bd=d;b=u}}if(b)showCard(b.k);else closeCard()});
+cv.addEventListener('pointerup',e=>{const s=LAY.R/DR,x=(e.clientX-LAY.x)/s,y=(e.clientY-LAY.y)/s;let b=null,bd=1e9;for(const u of S.units){if(!alive(u))continue;const d=Math.hypot(u.x-x,(u.y-K[u.k].r*1.2)-y);if(d<K[u.k].r*1.8&&d<bd){bd=d;b=u}}if(b)showCard(b.k);else closeCard()});
 
 // ===== кадр =====
 // гипертрофированные, как в мультфильме, движения тела вокруг ног — у каждого бойца своё
@@ -650,7 +654,7 @@ function drawTeamBar(){if(S.st==='prep')return;let a=0,b=0;for(const u of S.unit
 function drawSplats(){if(!S.blood)return;for(const b of S.blood)if(b.z<=0){const L=b.life||3.5,k=Math.min(1,(L-b.t)/.8),sp=b.pool?Math.min(1,b.t/.25)*.6+1.6:1; /* капля лужи растекается после падения */ g.fillStyle=b.c;g.beginPath();g.ellipse(b.x,b.y,b.r*1.3*k*sp,b.r*.65*k*sp,0,0,TAU);g.fill()}}
 function drawBlood(){if(!S.blood)return;const s=LAY.R/DR;for(const b of S.blood)if(b.z>0){g.fillStyle=b.c;g.beginPath();g.arc(LAY.x+b.x*s,LAY.y+(b.y-b.z)*s,b.r*s,0,TAU);g.fill()}}
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.SND)SND.pump();if(S.st==='fight')for(let i=0;i<S.spd;i++)tick(dt);else if(S.st==='end')bloodTick(dt);
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.SND)SND.pump();if(S.st==='fight'||S.st==='end')for(let i=0;i<(S.st==='fight'?S.spd:1);i++)tick(dt);
  S.at+=dt*(S.st==='fight'?S.spd:1);const t=S.at;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#C5DEF7';g.fillRect(0,0,W,H);
  // сетка стола
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();for(let x=12;x<W;x+=28){g.moveTo(x,0);g.lineTo(x,H)}for(let y=12;y<H;y+=28){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
