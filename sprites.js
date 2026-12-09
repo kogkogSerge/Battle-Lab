@@ -338,7 +338,7 @@ function leg(pts,shd){const n=pts.length,W=[40,46,32,7],L=[],R=[];
  if(shd){const H=pts[0],K=pts[1],l=Math.hypot(K[0]-H[0],K[1]-H[1])||1,ux=(K[0]-H[0])/l,uy=(K[1]-H[1])/l,vx=-uy,vy=ux,Nx=shd[0]*ux+shd[1]*vx,Ny=shd[0]*uy+shd[1]*vy;
   // только у бедра: коробка вдоль первого отрезка ноги
   const U=Math.min(l*.8,150),box=[[-90,-90],[U,-90],[U,90],[-90,90]].map(([a,b])=>[H[0]+ux*a+vx*b,H[1]+uy*a+vy*b]);
-  g.save();path();g.clip();g.beginPath();box.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();hp([Nx,Ny,shd[2]+Nx*H[0]+Ny*H[1]]);g.fillStyle=INK;g.fill();g.restore()}
+  g.save();path();g.clip();g.beginPath();box.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();g.restore()}
  path();strokeNow()}
 
 // ноги перестраиваются от бедра к ступне, сохраняя рисунок с эскиза: если ступня ближе — колени поднимаются выше
@@ -352,10 +352,10 @@ function drawBody(o){
  // тарелка, хвост, воротник
  const ring=(k)=>{const[[x0,y0],[x1,y1]]=RINGS[k],f=o.pump>=0?Math.max(0,1-Math.abs(o.pump-k)):0,sx=1+.12*f,sy=1-.25*f,cx=(x0+x1)/2,cy=(y0+y1)/2;
   const rr=()=>rrect(cx+(x0-cx)*sx,cy+(y0-cy)*sy,cx+(x1-cx)*sx,cy+(y1-cy)*sy,26);rr();g.fillStyle=k%2?COL.ring2:COL.ring1;g.fill();
-  g.save();g.clip();g.translate(cx,cy);g.scale(sx,sy);g.translate(-cx,-cy);hp(SH.rings[k]);g.fillStyle=INK;g.fill();g.restore();rr();strokeNow()};
+  g.save();g.clip();g.translate(cx,cy);g.scale(sx,sy);g.translate(-cx,-cy);g.restore();rr();strokeNow()};
  for(let k=0;k<4;k++)ring(k);
  const pl=()=>rrect(PLATE[0][0],PLATE[0][1],PLATE[1][0],PLATE[1][1],30);pl();g.fillStyle=COL.neck;g.fill();
- g.save();g.clip();hp(SH.plate);g.fillStyle=INK;g.fill();hp(SH.plateR);g.fill();g.restore();pl();strokeNow();
+ g.save();g.clip();g.restore();pl();strokeNow();
  // голова с воротником наклоняются вокруг шеи
  const nk=[0,COLLAR[1][1]];g.save();g.translate(nk[0],nk[1]);g.rotate(o.lean);g.translate(-nk[0],-nk[1]);
  // голова — точно как на эскизе (воротник просто рисуется поверх её низа)
@@ -363,7 +363,7 @@ function drawBody(o){
  g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.fillStyle=COL.head;g.fill();
  g.save();g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();g.clip();
  for(const f of FACETS){g.beginPath();g.moveTo(...f[0]);for(const p of f)g.lineTo(...p);strokeNow(2.4,COL.facet)}
- hp(SH.head);g.fillStyle=INK;g.fill();g.beginPath();SH.needle.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();
+ 
  if(o.flash>0){g.globalAlpha=o.flash*.35;g.fillStyle='#fff';g.fillRect(-300,-1200,700,800);g.globalAlpha=1}
  g.restore();
  g.beginPath();g.moveTo(...HEAD[0]);for(const p of HEAD)g.lineTo(...p);g.closePath();strokeNow(LWR*1.2);
@@ -376,7 +376,7 @@ function drawBody(o){
  // воротник с шипами — поверх низа головы
  for(const s of SPIKES){g.beginPath();g.moveTo(...s[0]);g.lineTo(...s[1]);g.lineTo(...s[2]);g.closePath();g.fillStyle=INK;g.fill()}
  const cl=()=>rrect(COLLAR[0][0],COLLAR[0][1],COLLAR[1][0],COLLAR[1][1],36);cl();g.fillStyle=COL.neck;g.fill();
- g.save();g.clip();hp(SH.collar);g.fillStyle=INK;g.fill();g.restore();cl();strokeNow();
+ g.save();g.clip();g.restore();cl();strokeNow();
  g.restore()}
 function dot(x,y,r,a4){if(_sp.foe&&typeof a4!=='string')return _sp.eye(g,x,y,r,a4===undefined?r:a4,LWR);_dot0(x,y,r,a4)}
 function setG(x){g=x}
@@ -999,7 +999,7 @@ function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.rv+=(Math.random()<.5?-1:1)*3}}else A.hurt=0;
  A.charge=lerp(A.charge,charge,Math.min(1,dt*20));A.spot=lerp(A.spot,spotT,Math.min(1,dt*14));
  A.rv+=(-40*(A.rot-rotT)-6*A.rv)*dt;A.rot+=A.rv*dt;A.ph+=dt*phs}
-function params(u,A,t){return{t,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV+20*Math.sin(t*1.7)}}
+function params(u,A,t){return{t,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV}}
 function render(o){g.save();g.translate(0,-o.bob);g.translate(CX,CY);g.rotate(o.rot);g.translate(-CX,-CY);drawEug(o);g.restore()}
 SPR.eugl=_sp.make({COL,K:.058,H:1320,init,step,params,render,setG,setLW,setTurn});
 })();

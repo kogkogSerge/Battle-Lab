@@ -142,7 +142,7 @@ function hit(a,v,dmg,melee){if(!alive(v))return;let m=dmg*1.7;if(K[v.k].arm)m*=K
  if(v.k==='amoeba'&&!v.decoyed&&v.hp<v.mhp*.5){v.decoyed=1;const k=mk('decoy',v.team,v.x-v.f*26,v.y+R(-8,8));k.born=.4}}
 function fx(k,x,y,o){S.fx.push(Object.assign({k,x,y,t:0},o||{}))}
 // откуда летит выстрел: у Эвглены — из красного глазка (его место на рисунке, с учётом поворота и покачивания)
-function muzzle(u){if(u.k==='eugl'){const k=SPR.eugl.K*VSC;return[u.x+(15+33*u.f)*k,u.y-(891+150+20*Math.sin(S.at*1.7))*k]}return[u.x+u.f*RV(u.k)*.6,u.y-dims(u.k).h*.45]}
+function muzzle(u){if(u.k==='eugl'){const k=SPR.eugl.K*VSC;return[u.x+(15+33*u.f)*k,u.y-(891+150)*k]}return[u.x+u.f*RV(u.k)*.6,u.y-dims(u.k).h*.45]}
 function shoot(u,v,k,dmg,da){const[ox,oy]=muzzle(u),a=Math.atan2(bodyY(v)-oy,v.x-ox)+(da||0),sp=k==='laser'?260:k==='dart'?320:300;S.proj.push({k,x:ox,y:oy,sx:ox,sy:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,dmg,team:u.team,life:1.4,by:u})}
 function death(u){u.alive=0;fx('pop',u.x,u.y-K[u.k].r,{c:u.c.a});
  if(u.inf>0&&u.infT!==u.team){for(let i=0;i<2;i++){const m=mk('mini',u.infT,u.x+R(-14,14),u.y+R(-10,10));m.born=.4}}
@@ -304,7 +304,7 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   if(ready&&inR(tg)){const v=tg;startAtk(u,STEP,()=>{const n=6,x0=u.x+u.f*RV(u.k)*.8,y0=u.y,tx=v.x,ty=v.y,l=Math.hypot(tx-x0,ty-y0)||1,nx=-(ty-y0)/l,ny=(tx-x0)/l;
    for(let i=1;i<=n;i++){const k=i/n,j=i<n?R(-9,9):0;setTimeout0(u,(i-1)*STEP/5,()=>{if(i<n)fx('sprout',x0+(tx-x0)*k+nx*j,y0+(ty-y0)*k+ny*j+3,{team:u.team,life:.8,sz:.55+.35*k});else if(alive(v)){fx('sprout',v.x,v.y+5,{team:u.team,life:1,sz:1.15});hit(u,v,D.atk,false);v.stun=Math.max(v.stun||0,.9);v.windT=0;v.wind=0}})}});return}post(u,tg,dt);return}
  if(u.k==='eugl'){const far=F.reduce((a,v)=>d2(u,v)>d2(u,a)?v:a,F[0]),aim=inR(far)?far:tg;post(u,tg,dt);u.f=aim.x>u.x?1:-1;
-  if(ready&&inR(aim)){u.atkT=.3;const[ox,oy]=muzzle(u);fx('beam',ox,oy,{by:u,tx:aim.x-(Math.sign(aim.x-u.x)||1)*RV(aim.k)*.4,ty:bodyY(aim),team:u.team,life:.28});hit(u,aim,D.atk,false)}return}
+  if(ready&&inR(aim)){const v=aim;startAtk(u,STEP,()=>{if(!alive(v))return;u.f=v.x>u.x?1:-1;const[ox,oy]=muzzle(u);fx('beam',ox,oy,{by:u,tx:v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.4,ty:bodyY(v),team:u.team,life:.28});hit(u,v,D.atk,false)})}return}
  if(u.k==='didi'){if(u.rec>0){u.x-=u.f*60*dt;return}
   if(u.aim>0){u.aim-=dt;if(u.aim<=0){const v=alive(u.aimV)?u.aimV:tg,G=F.filter(w=>d2(v,w)<60),cx=G.reduce((a,w)=>a+w.x,0)/G.length,cy=G.reduce((a,w)=>a+w.y,0)/G.length;
     S.proj.push({k:'ball',lob:1,x:u.x,y:u.y,x0:u.x,y0:u.y,x1:cx,y1:cy,z0:46,z:46,t:0,dur:STEP*3,dmg:D.atk,team:u.team,life:9,by:u});u.fired=(u.fired||0)+1;u.rec=.35;u.f=cx>u.x?1:-1}return}
@@ -385,8 +385,8 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    sx+=.28*w;sy-=.24*w;lean-=.12*w;sy+=.26*e;sx-=.1*e;lean+=.4*e;dx+=10*Math.max(0,e);break;
   case'vamp': // клевок трубочкой: откинулась и вытянулась вперёд, раздувшись
    lean-=.2*w;lean+=.32*e;sx+=.15*Math.abs(e);sy+=.12*Math.abs(e);break;
-  case'eugl': // отдача после выстрела: откинуло назад
-   lean+=.12*w;lean-=.34*e;dx-=8*Math.max(0,e);break;
+  case'eugl': // плавно парит; перед выстрелом заметно надувается, после — отдача назад
+   dy-=5*Math.sin(S.at*1.6+u.id);sx+=.38*w;sy+=.14*w;lean+=.1*w;lean-=.34*e;dx-=8*Math.max(0,e);sx-=.12*Math.max(0,e);break;
   case'didi':{// наводка — присел, выстрел — откат с приседом
    const a=u.aim>0&&u.aimD?1-u.aim/u.aimD:0,r=u.rec>0?u.rec/.35:0;sy-=.16*a;sx+=.1*a;sy-=.22*r;sx+=.18*r;lean-=.25*r;break}
   case'radio': // сжался в комок и разом распахнул иглы
@@ -397,7 +397,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    if(u.dash){sx+=.32;sy-=.16}break;
   default: dy-=8*hop}
  if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.32*h;sy-=.32*h;lean-=.18*h;dx-=5*h;dx+=Math.floor(u.hurtT*40)%2?1.5:-1.5} // попали: сплющило
- if(typeof BPM!=='undefined'&&S.st==='fight'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
+ if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
  if(u.stand){lean+=.08;sy-=.04;sx+=.03} // дошёл и встал: боевая стойка — чуть присел и подался к врагу
  if(K[u.k].spd===0)dx=0;
  return{sx,sy,dx,dy,lean}}
@@ -420,7 +420,7 @@ function drawUnit(u,t){const D=K[u.k],s=LAY.R/DR,vs=s*VSC;const px=LAY.x+u.x*s,p
 // грибок слизевика выстреливает из-под земли у ног врага
 function drawSprout(f,t){const s=LAY.R/DR,vs=s*VSC;g.save();g.translate(LAY.x+f.x*s,LAY.y+f.y*s);const z=vs*(f.sz||1);g.scale(z,z);try{SPR.slime.sprout(g,cl(f.t/f.life,0,1),t,LWS/z,f.team)}catch(e){console.error('sprout',e)}g.restore()}
 // где на экране красный глазок эвглены прямо сейчас — с учётом покачивания, отдачи и сплющивания
-function eyeScreen(u){const s=LAY.R/DR,k=SPR.eugl.K*s*VSC,T=toon(u),tq=Math.floor(S.at*12)/12,X=(15+35*u.f)*k,Y=-(891+150+20*Math.sin(tq*1.7))*k;
+function eyeScreen(u){const s=LAY.R/DR,k=SPR.eugl.K*s*VSC,T=toon(u),X=(15+35*u.f)*k,Y=-(891+150)*k;
  return[LAY.x+u.x*s+u.f*T.dx*s+X*T.sx-u.f*T.lean*Y*T.sy,LAY.y+(u.y-(u.z||0))*s+T.dy*s+Y*T.sy]}
 function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
  for(const u of S.units)if(alive(u)&&u.k==='stentor'&&u.vort>0){const px=LAY.x+u.x*s,py=LAY.y+u.y*s;g.strokeStyle=tint(K.stentor.c.a,u.team);g.lineWidth=2;for(let i=0;i<3;i++){const r=(170-((t*120+i*55)%165))*s,a0=t*4+i*2;g.beginPath();g.ellipse(px,py,r,r*.4,0,a0,a0+1.6);g.stroke()}}
