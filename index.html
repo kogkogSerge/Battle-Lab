@@ -232,7 +232,8 @@ function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S
  // проглоченный переваривается
  for(const u of U)if(u.alive&&u.dig){const v=u.dig;v.x=u.x;v.y=u.y;v.hp-=v.mhp*.16*dt;u.digT-=dt;if(v.hp<=0){v.inside=null;death(v);u.hp=Math.min(u.mhp,u.hp+25);u.dig=null;fx('num',u.x,u.y-dims(u.k).h-6,{n:25,heal:1,life:.9})}else if(u.digT<=0){v.inside=null;v.x=u.x+u.f*30;v.stun=.6;u.dig=null;fx('spit',u.x+u.f*20,u.y-16)}}
  // расталкивание
- spread(U.filter(u=>alive(u)&&!u.leap&&!u.dash&&!u.lunge&&!u.pass&&!u.jump&&!u.pull&&!u.ret&&!u.dodge),dt); // кто в прыжке, рывке или возвращается — пролетает насквозь
+ spread(U.filter(u=>alive(u)&&!u.leap&&!u.dash&&!u.lunge&&!u.pass&&!u.jump&&!u.pull&&!u.ret&&!u.dodge),dt);
+ bump(U.filter(u=>alive(u)&&!K[u.k].mini&&!u.leap&&!u.dash&&!u.lunge&&!u.pass&&!u.jump&&!u.pull&&!u.ret&&!u.inside&&!(u.z>3)),dt); // кто в прыжке, рывке или возвращается — пролетает насквозь
  for(const u of U){u.x=cl(u.x,-DR*.82,DR*.82);u.y=cl(u.y,-DR*.4,DR*.8)}
  // ноги шагают ровно настолько, насколько боец на самом деле сдвинулся (упёрся в борт или врага — стоят)
  for(const u of U)if(u.stI>0){const a=Math.hypot(u.x-u.lx,u.y-u.ly);u.dist+=Math.min(u.stI,a)-u.stI;if(a<u.stI*.3)u.walking=0}
@@ -302,6 +303,15 @@ function dims(k){if(DIM[k])return DIM[k];const sp=SPR[k];let hw=K[k].r*1.6,h=K[k
 const RV=k=>dims(k).hw;
 // расстановка без наложений: рядом стоящие не касаются, а кто дальше (выше на экране) — встаёт так,
 // чтобы передний закрывал ему только низ. Враги дополнительно держат небольшой зазор GAP.
+// каучуковые мячики: кто на кого случайно налетел — оба один раз отскакивают друг от друга, потом пауза
+function bump(A,dt){for(const u of A)if(u.bmp>0)u.bmp-=dt;
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(a.bmp>0||b.bmp>0)continue;
+  const dx=b.x-a.x,dy=(b.y-a.y)*1.6,d=Math.hypot(dx,dy)||.01,W=(RV(a.k)+RV(b.k))*1.05;if(d>=W)continue;
+  const nx=dx/d,ny=dy/d/1.6,va=[(a.x-(a.lx??a.x))/dt,(a.y-(a.ly??a.y))/dt],vb=[(b.x-(b.lx??b.x))/dt,(b.y-(b.ly??b.y))/dt],cv=(va[0]-vb[0])*nx+(va[1]-vb[1])*ny*1.6;
+  if(cv<6||a.tg===b||b.tg===a)continue; // только если сближались, а не стоят рядом; к своей цели в бою подходят без отскока
+  const ma=K[a.k].spd===0?0:1,mb=K[b.k].spd===0?0:1;
+  for(const[u,sg,m]of[[a,-1,ma],[b,1,mb]]){if(!m)continue;push(u,sg*nx*16,sg*ny*11);u.hop=.22;u.bmp=1.6}
+  S.bmpN=(S.bmpN||0)+1;snd('bounce',{x:(a.x+b.x)/2})}}
 function spread(A,dt){for(const u of A){u.px_=0;u.py_=0}
  for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];
   const en=a.team!==b.team,tie=(x,y)=>x.link&&x.link.v===y;if(en&&(tie(a,b)||tie(b,a)))continue;
