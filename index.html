@@ -298,8 +298,8 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    dy-=5*Math.sin(S.at*1.6+u.id);sx+=.38*w;sy+=.14*w;lean+=.1*w;lean-=.34*e;dx-=8*Math.max(0,e);sx-=.12*Math.max(0,e);break;
   case'didi':{// наводка — присел, выстрел — откат с приседом
    const a=u.aim>0&&u.aimD?1-u.aim/u.aimD:0,r=u.rec>0?u.rec/.35:0;sy-=.16*a;sx+=.1*a;sy-=.22*r;sx+=.18*r;lean-=.25*r;break}
-  case'radio': // сжался в комок и разом распахнул иглы
-   sx-=.22*w;sy-=.22*w;sx+=.36*e;sy+=.36*e;break;
+  case'radio': // надулась перед залпом, после — сжалась и отпружинила
+   sx+=.22*w;sy+=.22*w;sx-=.2*e;sy-=.2*e;break;
   case'slime': // присел, потом вытянулся вверх — гриб у врага вырастает в тот же миг
    sy-=.25*w;sx+=.15*w;sy+=.32*e;sx-=.15*e;break;
   case'tryp': // в рывке вытягивается в струну
@@ -307,6 +307,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
   default: dy-=8*hop}
  if(u.hurtT>0){const q=1-u.hurtT/.3,h=Math.exp(-4*q)*Math.cos(q*13);sx+=.32*h;sy-=.32*h;lean-=.18*h;dx-=5*h;dx+=Math.floor(u.hurtT*40)%2?1.5:-1.5} // попали: сплющило
  if(typeof BPM!=='undefined'&&S.st==='fight'&&u.k!=='eugl'&&u.k!=='vamp'){const ph=(S.t/(STEP*2)+(u.team?.5:0))%1,pu=Math.exp(-5*ph);sy-=.07*pu;sx+=.06*pu} // общий пульс: все слегка приседают на каждую долю
+ if(u.tired>0&&u.tiredD&&!(u.atkT>0)){const q=u.tired/u.tiredD;sy-=.06*q;sx+=.045*q;sy+=.03*q*Math.sin(S.at*11+u.id)} // передышка: осел и часто дышит
  if(u.stand){lean+=.08;sy-=.04;sx+=.03} // дошёл и встал: боевая стойка — чуть присел и подался к врагу
  if(K[u.k].spd===0)dx=0;
  return{sx,sy,dx,dy,lean}}

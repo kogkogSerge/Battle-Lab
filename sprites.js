@@ -700,13 +700,15 @@ function step(u,A,dt,t){let syT=1+.012*Math.sin(t*2.4);const v=Math.abs(A.v);
  A.run+=((v>20?1:0)-A.run)*Math.min(1,dt*6);A.d+=A.v*dt;
  // залп во все стороны: надулся — выпустил иглы — они отрастают заново
  const cd=u.cd1||0;if(cd>A.pcd+2){A.shoot=0;A.fired=0}A.pcd=cd;
+ if((u.volley||0)!==(A.vol||0)){A.vol=u.volley;A.shoot=.12;A.fired=0} // залп по команде игры: иглы слетают сразу
+ A.idle=(A.idle||0)+dt*.45; // в покое медленно вращается
  if(A.shoot>=0){A.shoot+=dt;const s=A.shoot;if(s<.12)A.puff=1+.1*ease(s/.12);else if(!A.fired){A.fired=1;A.puff=.94;A.syv+=2.5;A.spk=A.spk.map(()=>0)}else{A.puff=lerp(A.puff,1,dt*6);if(s>1.2)A.shoot=-1}}
  A.spk=A.spk.map(x=>Math.min(1,x+dt*1.1));
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.syv-=4}}else A.hurt=0;
  A.syv+=(-170*(A.sy-syT)-12*A.syv)*dt;A.sy=clamp(A.sy+A.syv*dt,.82,1.15)}
 function params(u,A,t){
  // катится прыжками: каждый прыжок — поворот на 45° и посадка на соседнюю иглу
- const p=A.d/HOP,k=p-Math.floor(p),hop=Math.sin(k*Math.PI)*120*A.run,rot=(Math.floor(p)+ease(k))*Math.PI/4;
+ const p=A.d/HOP,k=p-Math.floor(p),hop=Math.sin(k*Math.PI)*120*A.run+14*(.5+.5*Math.sin(t*2.1)),rot=(Math.floor(p)+ease(k))*Math.PI/4+(A.idle||0);
  return{rot,spk:A.spk.slice(),t,air:hop,sy:A.sy*(1-.06*A.run*Math.sin(k*Math.PI*2)),puff:A.puff}}
 function render(o){const sx=(2-o.sy)*o.puff,sy=o.sy*o.puff;g.save();g.translate(0,-o.air);g.scale(sx,sy);g.translate(0,-CH);drawRad(o);g.restore()}
 SPR.radio=_sp.make({COL,K:.06,H:1120,init,step,params,render,setG,setLW,setTurn});
