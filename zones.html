@@ -95,7 +95,7 @@ const K={
  didi:{n:'Дидиниум',t:'Пушка по куче',hp:105,atk:41,rate:3.8,spd:8,rng:250,r:22,lo:'legs3',c:{a:'#FE8258',b:'#F26A34',c:'#FEE7B6'},
   d:['<b>Роль — пушка.</b> Один выстрел за четыре секунды, зато самый мощный: ядро навесом в самую плотную кучу врагов, ранит всех рядом с местом падения.','<b>Слабость:</b> очень медленный; ядро летит долго, и от него можно успеть отойти.']},
  vamp:{n:'Кольподелла',t:'Вампир-лекарь',hp:120,atk:22,rate:1.15,spd:52,rng:38,r:17,lo:'fly',fly:1,c:{a:'#F57AA4',b:'#E5679D',c:'#FCE5CB'},
-  d:['<b>Роль — вампир-лекарь.</b> Подлетает к самому здоровому врагу, присасывается тонкой трубочкой и тянет из него кровь, пока жертва не отойдёт так далеко, что трубочка порвётся. Лечится сама; раздувшись, несёт сок самому раненому своему.','<b>Слабость:</b> пока пьёт, висит на месте. Оглушение или отброс жертвы рвёт трубочку.']},
+  d:['<b>Роль — вампир-лекарь.</b> Подлетает к самому здоровому врагу и раз в секунду быстро колет хоботком: попала — сразу надулась и подлечилась. После трёх уколов несёт сок самому раненому своему.','<b>Слабость:</b> раздувшись, летает медленно.']},
  // мелочь, которая появляется в бою
  mini:{n:'Фажонок',t:'',hp:18,atk:3,rate:1,spd:50,rng:5,r:9,lo:'legs6',mini:1,c:{a:'#D886EA',b:'#B45FCF',c:'#FBF4E4'},d:['Вылупился из заражённого.']},
  kid:{n:'Дочь вольвокса',t:'',hp:38,atk:5,rate:1,spd:46,rng:5,r:11,lo:'roll',mini:1,c:{a:'#D2F62E',b:'#4CCB5B',c:'#A7E138'},d:['Выкатилась из матки.']},
@@ -359,25 +359,20 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
    u.dash={dx:best.ux,dy:best.uy,left:Math.min(300,best.l+140),hit:new Set(),x0:u.x,y0:u.y};u.f=best.ux>0?1:-1;fx('dash',u.x,u.y-12,{team:u.team});return}
   post(u,tg,dt);return}
  if(u.k==='vamp'){u.full=u.full||0;u.juice=u.juice||0;
-  if(u.suckT>0){u.suckT-=dt;const v=u.suckV;if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);bleed(v,u,m);fx('imp',v.x,bodyY(v),{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
-   if(u.suckT<=0){tire(u);u.home=null;u.rest=STEP*3;u.restG=[u.x+(u.team?1:-1)*44,u.y-6]}return} // выпила — отлетает передохнуть
+  if(u.suckT>0){u.suckT-=dt;const v=u.suckV;if(!u.gulped&&u.suckT<=u.suckD*.35){u.gulped=1;if(alive(v)){let m=D.atk*1.7;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8})}u.full=Math.min(3,u.full+1)}
+   if(u.suckT<=0){tire(u);u.rest=STEP}return}
   if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k}if(u.giveT<=0){u.full=0;u.juice=0;u.home2=null}return}
   const sp=1-.18*u.full;
   if(u.full>=3){u.link=null;if(!u.home2)u.home2={x:u.x,y:u.y};const al=S.units.filter(w=>alive(w)&&w.team===u.team&&w!==u&&w.k!=='decoy'&&w.hp<w.mhp*.95);const w=al.length?al.sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0]:null;
    if(!w||d2(u,w)<RV(u.k)+RV(w.k)+16){u.giveT=1.75;u.giveTo=w;if(w)u.f=w.x>u.x?1:-1;return}moveTo(u,w.x-Math.sign(w.x-u.x)*(RV(u.k)+RV(w.k)),w.y,dt,D.spd*sp*1.6);return}
-  // присосалась: висит на месте и тянет кровь по тонкой провисшей трубочке, пока жертва не отойдёт так, что трубочка порвётся
-  if(u.link){const L=u.link,v=L.v,d=alive(v)?Math.hypot(v.x-u.x,v.y-u.y):1e9;u.f=v.x>u.x?1:-1;
-   if(d>TUBE||u.stun>0){u.link=null;u.rest=STEP*4;tire(u);if(d<1e9)fx('snap',(u.x+v.x)/2,(bodyY(u)+bodyY(v))/2,{life:.3});return}
-   L.t+=dt;if(S.newStep&&(S.step+(u.team?2:0))%4===0){let m=D.atk*1.7*.5;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hurtT=.3;v.lastHit=0;u.juice+=m;u.hp=Math.min(u.mhp,u.hp+m*.4);bleed(v,u,m*.5);fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});L.n++;u.gulpT=.3;if(L.n%2===0)u.full=Math.min(3,u.full+1)}
-   return}
   if(u.rest>0){u.f=tg.x>u.x?1:-1;return}
   let fat=null;for(const v of F)if(inR(v)&&(!fat||v.hp>fat.hp))fat=v;
   if(!fat){post(u,tg,dt);return}
   if(u.fat&&alive(u.fat)&&u.fat.team!==u.team&&inR(u.fat)&&u.fat.hp>fat.hp*.7)fat=u.fat;u.fat=fat;
-  // подлетает на длину трубочки и присасывается
-  {const[gx,gy]=slotPos(u,fat,14),far=Math.hypot(gx-u.x,gy-u.y),d=Math.hypot(fat.x-u.x,fat.y-u.y);
-   if(far<10||d<TUBE*.7||(u.holdG&&d<TUBE*.95)){u.link={v:fat,t:0,n:0};u.holdG=null;return}
-   if(far>3)moveTo(u,gx,gy,dt,D.spd*1.5*sp);u.f=fat.x>u.x?1:-1}
+  // подлетает и колет хоботком: быстрый укол; попала — сразу резко надулась
+  {const[gx,gy]=slotPos(u,fat,6),far=Math.hypot(gx-u.x,gy-u.y);u.f=fat.x>u.x?1:-1;
+   if(ready&&(far<14||u.holdG)){u.suckT=u.suckD=.3;u.suckV=fat;u.gulped=0;return}
+   if(wantGo(u,far,12,3))moveTo(u,gx,gy,dt,D.spd*1.5*sp);u.f=fat.x>u.x?1:-1}
   return}
  // прочие (спрятанные) — по-старому вплотную
  const reach=D.r+K[tg.k].r+D.rng;if(d2(u,tg)>reach){if(D.spd>0)moveTo(u,tg.x-Math.sign(tg.x-u.x)*(D.r+K[tg.k].r)*.8,tg.y,dt);return}
@@ -450,7 +445,7 @@ function toon(u){let sx=1,sy=1,dx=0,dy=0,lean=0;const w=u.wind>0?u.wind:0,at=u.a
    // мягкая волна: расплылась, поднялась гребнем и наплыла вперёд
    sx+=.28*w;sy-=.24*w;lean-=.12*w;sy+=.26*e;sx-=.1*e;lean+=.4*e;dx+=10*Math.max(0,e);break;
   case'vamp': // плавно парит стоймя, не дёргается; пока пьёт — быстро раздувается и опадает
-   dy-=4*Math.sin(S.at*1.4+u.id);if(u.gulpT>0){const q=Math.sin((1-u.gulpT/.3)*Math.PI);sx+=.16*q;sy+=.04*q}break;
+   dy-=4*Math.sin(S.at*1.4+u.id);if(u.gulpT>0){const k=1-u.gulpT/.3,q=Math.exp(-5*k);sx+=.3*q;sy+=.08*q}break;
   case'eugl': // плавно парит; перед выстрелом заметно надувается, после — отдача назад
    dy-=5*Math.sin(S.at*1.6+u.id);sx+=.38*w;sy+=.14*w;lean+=.1*w;lean-=.34*e;dx-=8*Math.max(0,e);sx-=.12*Math.max(0,e);break;
   case'didi':{// наводка — присел, выстрел — откат с приседом
@@ -508,11 +503,6 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
   else{g.fillStyle='#fff';g.beginPath();g.arc(px,py,3*s,0,TAU);g.fill()}}
  // эффекты без контуров; у каждой атаки свой рисунок и свой цвет (цвет бойца, перекрашенный под команду)
  const sc=Math.max(.8,s)*1.35,lens=(L,w)=>{g.beginPath();g.moveTo(-L,0);g.quadraticCurveTo(0,-w,L,0);g.quadraticCurveTo(0,w,-L,0);g.fill()},dotf=(x,y,r)=>{g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);g.fill()};
- for(const u of S.units)if(alive(u)&&u.link&&alive(u.link.v)){// трубочка кольподеллы: тонкая, провисает, по ней к ней бегут кружочки крови
-  const v=u.link.v,T=toon(u),x0=LAY.x+(u.x+u.f*RV(u.k)*1.1)*s,y0=LAY.y+(u.y-(u.z||0)-dims(u.k).h*.8)*s+T.dy*s,x1=LAY.x+(v.x-u.f*RV(v.k)*.35)*s,y1=LAY.y+bodyY(v)*s,d=Math.hypot(v.x-u.x,v.y-u.y),
-   sag=(8+Math.max(0,TUBE-d)*.9)*s+3*s*Math.sin(S.at*3),cx=(x0+x1)/2,cy=(y0+y1)/2+sag,P=SPR.vamp.pal(u.team),at=k=>[(1-k)*(1-k)*x1+2*(1-k)*k*cx+k*k*x0,(1-k)*(1-k)*y1+2*(1-k)*k*cy+k*k*y0];
-  g.save();g.lineCap='round';for(const[c,w]of[[INK,2.4*s],[P.tube,1.4*s]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(cx,cy,x1,y1);g.stroke()}
-  g.fillStyle=v.c.a;for(let i=0;i<4;i++){const[bx,by]=at((S.t*1.1+i/4)%1);g.beginPath();g.arc(bx,by,2.1*s,0,TAU);g.fill()}g.restore()}
  for(const u of S.units)if(alive(u)&&u.dash){// бур трипаносомы: полосы скорости позади
   const px=LAY.x+u.x*s,py=LAY.y+(u.y-dims(u.k).h*.35)*s,a=Math.atan2(u.dash.dy,u.dash.dx),C=tint(K.tryp.c.a,u.team);g.save();g.translate(px,py);g.rotate(a);for(let i=-1;i<=1;i++){g.globalAlpha=.55;g.fillStyle=i?C:'#fff';g.save();g.translate(-(34+8*Math.abs(i))*sc,i*7*sc);lens(20*sc,2.2*sc);g.restore()}g.restore()}
  for(const f of S.fx){const px=LAY.x+f.x*s,py=LAY.y+f.y*s,q=cl(f.t/(f.life||.6),0,1),fade=q<.6?1:1-(q-.6)/.4;
@@ -537,8 +527,8 @@ function drawFx(t){const s=LAY.R/DR,vs=s*VSC;
      g.rotate(q*5*f.f);g.strokeStyle=C;g.lineCap='round';g.lineWidth=2.6*sc*(1-q*.6);for(let i=0;i<3;i++){g.beginPath();g.arc(0,0,(5+i*4+q*5)*sc,i*2.1,i*2.1+1.9);g.stroke()}break}
     case'eugl':{// чисто белая звёздочка на конце луча, вспыхивает и сразу гаснет
      const k2=cl(q/.55,0,1);g.globalAlpha=1;g.fillStyle='#fff';const r=(4+9*Math.sin(k2*Math.PI))*sc*(k2<1?1:0);for(const a of[0,Math.PI/2]){g.save();g.rotate(a);lens(r,r*.22);g.restore()}break}
-    case'vamp':{// капли сока тянутся от жертвы к трубочке
-     const dx=(f.tx-f.x)*s,dy=(f.ty-f.y)*s;for(let i=0;i<5;i++){const k=cl(q*1.6-i*.12,0,1);if(k<=0||k>=1)continue;g.fillStyle=i%2?C:'#fff';dotf(dx*k,dy*k-Math.sin(k*Math.PI)*8*sc,(3.2-1.4*k)*sc)}break}
+    case'vamp':{// укол: короткая белая искра
+     g.fillStyle='#fff';for(const a of[.5,-.5]){g.save();g.rotate(a);lens((3+pop*7)*sc*(1-q),1.3*sc);g.restore()}break}
     case'didi':break; // у ядра свой взрыв
     default:g.fillStyle='#fff';dotf(0,0,(3+pop*4)*sc*(1-q))}
    g.restore();continue}
