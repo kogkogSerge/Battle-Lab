@@ -51,7 +51,7 @@ button:disabled{opacity:.45}
 <div class="bar"><button id="bGo" class="hot">в бой</button><button id="bSp">▶ ×1</button></div>
 <div id="card"><button class="x" id="cX">×</button><div id="cIn"></div></div>
 <div id="over" hidden><span class="pill" id="overT"></span></div>
-<script src="sprites.js?v=1796776278"></script>
+<script src="sprites.js?v=1796776476"></script>
 <script>
 'use strict';
 // ===== основа =====
@@ -80,7 +80,7 @@ const K={
   d:['<b>Атака:</b> стоит на месте и раз в 6 секунд закручивает вихрь — врагов рядом тянет прямо в раструб, а там сильный укус.','<b>Защита:</b> от удара сжимается в комок и 2 секунды получает меньше урона.','<b>Поведение:</b> не ходит. Ставь туда, куда враги придут сами.']},
  radio:{n:'Радиолярия',t:'Ёж против ближних',hp:122,atk:11,rate:1.2,spd:26,rng:8,r:22,lo:'roll',c:{a:'#E0B8F8',b:'#AD5CBF',c:'#FBF6E2'},
   d:['<b>Роль — ёж.</b> Выпускает кольцо игл во все стороны — бьёт всех, кто рядом.','<b>Защита:</b> кто ударит её вплотную, сам колется и получает треть своего удара.']},
- slime:{n:'Слизевик',t:'Глушитель',hp:110,atk:11,rate:1.2,spd:16,rng:8,r:22,lo:'crawl',c:{a:'#FDD206',b:'#F8890A',c:'#FDF79A'},
+ slime:{n:'Слизевик',t:'Глушитель',hp:110,atk:11,rate:1.2,spd:9,rng:8,r:22,lo:'crawl',c:{a:'#FDD206',b:'#F8890A',c:'#FDF79A'},
   d:['<b>Роль — глушитель.</b> Издалека выращивает гриб под самым опасным врагом: урон маленький, но споры оглушают — враг пропускает свой удар.','<b>Слабость:</b> медленный и сам почти не ранит.']},
  tryp:{n:'Трипаносома',t:'Бур сквозь строй',hp:100,atk:21,rate:2.1,spd:36,rng:6,r:18,lo:'slither',c:{a:'#FD7FC0',b:'#BF80FB',c:'#FDF2D5'},
   d:['<b>Роль — бур.</b> Пронзает насквозь всех, кто стоит на одной линии, и возвращается.','<b>Совет:</b> сильнее всего, когда враги выстроились в ряд.']},
@@ -255,7 +255,7 @@ function doLunge(u,dt){const L=u.lunge,v=L.v;L.t+=dt;if(L.t<0){u.wind=1+L.t/.16;
 // ===== бой «каждый со своего места» =====
 // Бойцы стоят на своих местах и бьют своим приёмом на расстоянии. Если враг дальше, чем достаёт приём,
 // боец подходит, но не дальше своей половины (LINE). Вылазки Фага, Трипаносомы и Кольподеллы — с возвратом.
-const REACH={amoeba:150,volvox:999,param:230,phage:260,volvox:270,radio:175,slime:270,tryp:260,eugl:300,didi:320,vamp:280,diatom:60,stentor:60};
+const REACH={amoeba:150,volvox:999,param:230,phage:260,volvox:270,radio:175,slime:175,tryp:260,eugl:300,didi:320,vamp:280,diatom:60,stentor:60};
 const LINE=26;
 function bodyY(v){return v.y-dims(v.k).h*.45}
 function post(u,tg,dt){const D=K[u.k];u.f=tg.x>u.x?1:-1;if(D.spd<=0)return;const RR=REACH[u.k]||60,d=d2(u,tg);if(d<=RR*.92)return;
@@ -311,8 +311,8 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
   post(u,tg,dt);return}
  if(u.k==='slime'){// сеть ползёт к врагу, гриб вырастает у него под ногами
   {const dz=F.filter(v=>inR(v)&&K[v.k].atk>0&&!(v.stun>0)).sort((a,b)=>K[b.k].atk-K[a.k].atk)[0];if(dz)tg=dz}
-  if(ready&&inR(tg)){const v=tg;startAtk(u,STEP,()=>{const n=6,x0=u.x+u.f*RV(u.k)*.8,y0=u.y,tx=v.x,ty=v.y,l=Math.hypot(tx-x0,ty-y0)||1,nx=-(ty-y0)/l,ny=(tx-x0)/l;
-   for(let i=1;i<=n;i++){const k=i/n,j=i<n?R(-9,9):0;setTimeout0(u,(i-1)*STEP/5,()=>{if(i<n)fx('sprout',x0+(tx-x0)*k+nx*j,y0+(ty-y0)*k+ny*j+3,{team:u.team,life:.8,sz:.55+.35*k});else if(alive(v)){fx('sprout',v.x,v.y+5,{team:u.team,life:1,sz:1.15});hit(u,v,D.atk,false);v.stun=Math.max(v.stun||0,.9);v.windT=0;v.wind=0}})}});return}post(u,tg,dt);return}
+  if(ready&&inR(tg)){const v=tg;startAtk(u,STEP,()=>{const n=11,x0=u.x+u.f*RV(u.k)*.8,y0=u.y,tx=v.x,ty=v.y,l=Math.hypot(tx-x0,ty-y0)||1,nx=-(ty-y0)/l,ny=(tx-x0)/l;
+   for(let i=1;i<=n;i++){const k=i/n,j=i<n?R(-7,7):0;setTimeout0(u,(i-1)*STEP/10,()=>{if(i<n)fx('sprout',x0+(tx-x0)*k+nx*j,y0+(ty-y0)*k+ny*j+3,{team:u.team,life:.8,sz:.55+.35*k});else if(alive(v)){fx('sprout',v.x,v.y+5,{team:u.team,life:1,sz:1.15});hit(u,v,D.atk,false);v.stun=Math.max(v.stun||0,.9);v.windT=0;v.wind=0}})}});return}post(u,tg,dt);return}
  if(u.k==='eugl'){const far=F.reduce((a,v)=>d2(u,v)>d2(u,a)?v:a,F[0]),aim=inR(far)?far:tg;post(u,tg,dt);u.f=aim.x>u.x?1:-1;
   if(ready&&inR(aim)){const v=aim;startAtk(u,STEP,()=>{if(!alive(v))return;u.f=v.x>u.x?1:-1;const[ox,oy]=muzzle(u);fx('beam',ox,oy,{by:u,tx:v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.4,ty:bodyY(v),team:u.team,life:.28});hit(u,v,D.atk,false)})}return}
  if(u.k==='didi'){if(u.rec>0){u.x-=u.f*60*dt;return}

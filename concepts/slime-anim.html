@@ -50,8 +50,8 @@ const poly=(P)=>{g.beginPath();cr(P,true)};
 // корни-ножки: передний ряд сливается с ножкой, задний темнее и стоит позади
 const LH=130; // высота корней: от низа ножки до земли
 const ROOTS=[];
-[-94,-56,-19,19,56,94].forEach(bx=>ROOTS.push({row:1,bx,fx:bx*1.98,w0:20,w1:5.5}));
-[-112,-75,-38,0,38,75,112].forEach(bx=>ROOTS.push({row:0,bx,fx:bx*1.92,w0:25,w1:6.5}));
+[-88,-30,30,88].forEach(bx=>ROOTS.push({row:1,bx,fx:bx*1.98,w0:27,w1:8.5}));
+[-108,-54,0,54,108].forEach(bx=>ROOTS.push({row:0,bx,fx:bx*1.92,w0:35,w1:10.5}));
 ROOTS.forEach((r,i)=>{r.i=i;r.s=r.fx<0?-1:1;r.off=((-(r.fx/480)*1.5)%1+1)%1});
 const FRONT=ROOTS.filter(r=>r.row===0).sort((a,b)=>Math.abs(b.fx)-Math.abs(a.fx));
 function sampleCR(P,n){const N=P.length,at=i=>P[clamp(i,0,N-1)],out=[];
