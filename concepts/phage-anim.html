@@ -151,7 +151,7 @@ function draw(){g.fillStyle=BG;g.fillRect(0,0,W,c.height);
  const bx=(st.x+shx)/SC,by=-st.by-st.air/SC,d=st.dir;
  // ноги: бедро на теле, ступня на земле (или поджата в прыжке)
  // ноги не зеркалятся (их рисунок почти симметричен) — разворачивается только корпус с головой и иглой
- st.feet.forEach((f,i)=>{const L0=LEGS[i];const hip=[bx+L0[0][0],L0[0][1]+by];let foot=[f.x/SC,-f.lift/SC];
+ [1,0,2,3,4,5].forEach(i=>{const f=st.feet[i],L0=LEGS[i];const hip=[bx+L0[0][0],L0[0][1]+by];let foot=[f.x/SC,-f.lift/SC];
   if(st.air>0){const k=Math.min(1,st.air/50),tuck=[bx+L0[3][0]*.85,by-170];foot=[lerp(foot[0],tuck[0],k),lerp(foot[1],tuck[1],k)]}
   leg(legPose(i,hip,foot),SH.legs[i])});
  g.save();g.translate(bx,by);g.scale(d,1);drawBody({lean:st.lean,nd:st.nd,pump:st.pump,flash:st.flash});g.restore();
