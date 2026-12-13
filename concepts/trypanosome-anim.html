@@ -72,7 +72,7 @@ function drawTryp(o){const t=o.t,P=bodyLine(o),F=frames(P);
   const C=sampleCR([[q.p[0]+bx*30,q.p[1]+by*30+0],...pts.slice(1)],48);const Lp=[],Rp=[];
   for(let k=0;k<C.length;k++){const a=C[Math.max(0,k-1)],b=C[Math.min(C.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||1,u=k/(C.length-1),w=u<.15?15:lerp(15,2.2,Math.pow((u-.15)/.85,1.2));
    Lp.push([C[k][0]-dy/m*w,C[k][1]+dx/m*w]);Rp.push([C[k][0]+dy/m*w,C[k][1]-dx/m*w])}
-  g.beginPath();g.moveTo(Lp[0][0],Lp[0][1]);for(const p of Lp)g.lineTo(p[0],p[1]);const e=C[C.length-1];g.arc(e[0],e[1],2.2,0,Math.PI);for(let k=Rp.length-1;k>=0;k--)g.lineTo(Rp[k][0],Rp[k][1]);g.closePath();g.fillStyle=COL.body;g.fill();strokeNow()}
+  g.beginPath();g.moveTo(Lp[0][0],Lp[0][1]);for(const p of Lp)g.lineTo(p[0],p[1]);const e=C[C.length-1];g.arc(e[0],e[1],2.2,0,Math.PI);for(let k=Rp.length-1;k>=0;k--)g.lineTo(Rp[k][0],Rp[k][1]);g.closePath();g.fillStyle=INK;g.fill()} // хвостик сплошь чёрный, без контура
  // волнистая мембрана-гребень: кружки за телом, по ним бежит волна
  SCAL.forEach(([s,d,r],i)=>{const wv=Math.sin(t*o.memW-i*.9)*o.memA,s2=s-o.memDrag*28,d2=d-wv*9+o.memDrag*14;const[x,y]=pt(F,s2,d2*o.wf);g.beginPath();g.arc(x,y,r*(1+.05*wv),0,TAU);g.fillStyle=COL.mem;g.fill();strokeNow()});
  // тело-трубка: левый край, нос, правый край, скруглённый хвостовой конец

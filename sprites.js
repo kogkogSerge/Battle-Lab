@@ -237,9 +237,8 @@ function drawPara(o){const T=bodyT(o),t=o.t;
   for(let k=0;k<n;k++){const u=k/(n-1),s=ease(u),top=T(L[k],0),foot=[L[k][0]+lg.r+lg.lift*.35*u*u*o.mdir,L[k][1]-lg.lift*u*u+o.air];
    const wig=o.wig*Math.sin(u*TAU*.9-t*o.wigW+i*1.3)*Math.sin(Math.PI*u);pts.push([lerp(top[0],foot[0],s)+wig,lerp(top[1],foot[1],s)])}
   const C=sampleCR(pts,3*n),wf=u=>{const f=u*(n-1),k=Math.min(n-2,Math.floor(f)),q=f-k;return lerp(L[k][2],L[k+1][2],q)};
-  ribbon(C,wf);g.fillStyle=COL.leg;g.fill();strokeNow();
-  // косая тень от тела: привязана к телу и стоит на месте, ножки проходят сквозь неё
-  g.save();g.beginPath();LSH.map(p=>T(p,0)).forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();ribbon(C,wf);g.fillStyle=INK;g.fill();strokeNow();g.restore()});
+  ribbon(C,wf);g.fillStyle=INK;g.fill(); // ножки сплошь чёрные, без контура и тени
+  });
  // тело: светлая кайма, внутри синее
  const BP=BM.map(p=>T(p)),IP=IM.map(p=>T(p));
  g.beginPath();cr(BP,true);g.fillStyle=COL.rim;g.fill();
@@ -916,7 +915,7 @@ function drawTryp(o){const t=o.t,P=bodyLine(o),F=frames(P);
   const C=sampleCR([[q.p[0]+bx*30,q.p[1]+by*30+0],...pts.slice(1)],48);const Lp=[],Rp=[];
   for(let k=0;k<C.length;k++){const a=C[Math.max(0,k-1)],b=C[Math.min(C.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||1,u=k/(C.length-1),w=u<.15?15:lerp(15,2.2,Math.pow((u-.15)/.85,1.2));
    Lp.push([C[k][0]-dy/m*w,C[k][1]+dx/m*w]);Rp.push([C[k][0]+dy/m*w,C[k][1]-dx/m*w])}
-  g.beginPath();g.moveTo(Lp[0][0],Lp[0][1]);for(const p of Lp)g.lineTo(p[0],p[1]);const e=C[C.length-1];g.arc(e[0],e[1],2.2,0,Math.PI);for(let k=Rp.length-1;k>=0;k--)g.lineTo(Rp[k][0],Rp[k][1]);g.closePath();g.fillStyle=COL.body;g.fill();strokeNow()}
+  g.beginPath();g.moveTo(Lp[0][0],Lp[0][1]);for(const p of Lp)g.lineTo(p[0],p[1]);const e=C[C.length-1];g.arc(e[0],e[1],2.2,0,Math.PI);for(let k=Rp.length-1;k>=0;k--)g.lineTo(Rp[k][0],Rp[k][1]);g.closePath();g.fillStyle=INK;g.fill()} // хвостик сплошь чёрный, без контура
  // волнистая мембрана-гребень: кружки за телом, по ним бежит волна
  SCAL.forEach(([s,d,r],i)=>{const wv=Math.sin(t*o.memW-i*.9)*o.memA,s2=s-o.memDrag*28,d2=d-wv*9+o.memDrag*14;const[x,y]=pt(F,s2,d2*o.wf);g.beginPath();g.arc(x,y,r*(1+.05*wv),0,TAU);g.fillStyle=COL.mem;g.fill();strokeNow()});
  // тело-трубка: левый край, нос, правый край, скруглённый хвостовой конец
@@ -1010,7 +1009,7 @@ function drawEug(o){const t=o.t||0,BP=bodyPts(o);
  g.save();g.beginPath();cr(BP,true);g.clip();
  if(o.glow>0){g.globalAlpha=o.glow*.5;g.fillStyle=COL.light;g.fillRect(-500,-1400,1000,1400);g.globalAlpha=1}
  CHL.forEach((p,i)=>{const cx=p.reduce((a,q)=>a+q[0],0)/p.length,cy=p.reduce((a,q)=>a+q[1],0)/p.length,k=1+.04*Math.sin(t*1.6+i*1.3)+o.glow*.06*Math.sin(t*8+i);
-  g.beginPath();cr(p.map(([x,y])=>[cx+(x-cx)*k+3*Math.sin(t*.9+i*2),cy+(y-cy)*k+3*Math.cos(t*.8+i)]),true);g.fillStyle=o.glow>0?mix(COL.chl,_sp.foe?_sp.foeHex('#8FD43A'):'#8FD43A',o.glow):COL.chl;g.fill()});
+  g.beginPath();cr(p.map(([x,y])=>[cx+(x-cx)*k+3*Math.sin(t*.9+i*2),cy+(y-cy)*k+3*Math.cos(t*.8+i)]),true);{let c=o.glow>0?mix(COL.chl,_sp.foe?_sp.foeHex('#8FD43A'):'#8FD43A',o.glow):COL.chl;if(o.zap>0)c=mix(c[0]==='#'?c:COL.chl,'#FFFFFF',o.zap);g.fillStyle=c;}g.fill()}); // заряд: узоры загораются белым
  g.restore();
  // контур тела закрыт: между хохолками галочка, жгутик уходит за голову
  g.beginPath();cr(BP,true);strokeNow();
@@ -1026,7 +1025,7 @@ let TURN=1;function SFX(x){return x-182+7+TURN*(TURN>0?175:200)}const FS=()=>TUR
 
 // --- в бою ---
 const HOV=150; // висит над дном
-function init(){return{rot:0,rv:0,ph:0,spot:1,charge:0,glow:0,shotT:-1}}
+function init(){return{rot:0,rv:0,ph:0,spot:1,charge:0,glow:0,shotT:-1,zap:0}}
 function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4,spotT=1,charge=0;
  if(v>20){rotT=.16*Math.sign(A.v);phs=10}
  // выстрел: глазок вспыхивает, отдача назад
@@ -1036,8 +1035,10 @@ function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4
  const heal=u.lastHit>3&&u.hp<u.mhp;A.glow+=((heal?1:0)-A.glow)*Math.min(1,dt*3);if(heal)phs=2;
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.rv+=(Math.random()<.5?-1:1)*3}}else A.hurt=0;
  A.charge=lerp(A.charge,charge,Math.min(1,dt*20));A.spot=lerp(A.spot,spotT,Math.min(1,dt*14));
+ // заряд: на замахе узоры наливаются белым, в миг выстрела горят полностью, потом гаснут
+ {let z=0;if(u.wind>0)z=ease(u.wind);if(A.shotT>=0)z=Math.max(z,1-ease(A.shotT/.45));A.zap=z>A.zap?z:lerp(A.zap,z,Math.min(1,dt*10))}
  A.rv+=(-40*(A.rot-rotT)-6*A.rv)*dt;A.rot+=A.rv*dt;A.ph+=dt*phs}
-function params(u,A,t){return{t,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV}}
+function params(u,A,t){return{t,zap:A.zap,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV}}
 function render(o){g.save();g.translate(0,-o.bob);g.translate(CX,CY);g.rotate(o.rot);g.translate(-CX,-CY);drawEug(o);g.restore()}
 SPR.eugl=_sp.make({id:'eugl',COL,K:.058,H:1320,init,step,params,render,setG,setLW,setTurn});
 })();
@@ -1356,7 +1357,7 @@ function drawVamp(o){const f=clamp(o.f,0,1.15),S=segsAt(Math.min(1,f)),t=o.t,T=T
  const r3=S[2][2],hb=S[2][1]+S[2][3]*.72,TL=lerp(300,200,fs)-Math.max(0,f-FMID)*200;
  for(let i=0;i<5;i++){const bx=(i-2)*r3*lerp(.22,.27,fs),P=[];
   for(let j=0;j<=8;j++){const u=j/8,w=(14+8*u)*Math.sin(u*TAU*.9-t*3.2*o.wig-i*1.1)*u;P.push([bx+(i-2)*u*18+w-o.trail*u*u*90,hb+TL*u+(Math.abs(i-2)===2?-18*u:0)])}
-  ribbon(P,u=>lerp(15,5,u));g.fillStyle=COL.body;g.fill();strokeNow()}
+  ribbon(P,u=>lerp(15,5,u));g.fillStyle=INK;g.fill()} // хвостики сплошь чёрные, без контура
  const P=outline(S,f<=FMID?lerp(150,30,fs):lerp(30,90,(f-FMID)/(1-FMID))); // худая — мягкие перешейки, сытая — складки между шарами
  // реснички как у Вольвокса: толстенькие сужающиеся ленты с S-изгибом, растут по нормали к краю — повторяют форму тела, бегут волной
  {const n=P.length;for(let i=1;i<n;i+=4){const b=P[i],a=P[(i+n-1)%n],d=P[(i+1)%n];if(b[1]>S[2][1]+S[2][3]*.5)continue;let tx=d[0]-a[0],ty=d[1]-a[1];const m=Math.hypot(tx,ty);tx/=m;ty/=m;let nx=ty,ny=-tx;

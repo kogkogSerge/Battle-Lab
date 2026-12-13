@@ -229,7 +229,7 @@ SPR.tryp=_sp.make({COL,K:.058,H:930,init,step,params,render,setG,setLW,setTurn,m
 
 //@@ euglena
 const HOV=150; // висит над дном
-function init(){return{rot:0,rv:0,ph:0,spot:1,charge:0,glow:0,shotT:-1}}
+function init(){return{rot:0,rv:0,ph:0,spot:1,charge:0,glow:0,shotT:-1,zap:0}}
 function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4,spotT=1,charge=0;
  if(v>20){rotT=.16*Math.sign(A.v);phs=10}
  // выстрел: глазок вспыхивает, отдача назад
@@ -239,8 +239,10 @@ function step(u,A,dt,t){const v=Math.abs(A.v);let rotT=.04*Math.sin(t*1.1),phs=4
  const heal=u.lastHit>3&&u.hp<u.mhp;A.glow+=((heal?1:0)-A.glow)*Math.min(1,dt*3);if(heal)phs=2;
  if(u.hurtT>0){if(!A.hurt){A.hurt=1;A.rv+=(Math.random()<.5?-1:1)*3}}else A.hurt=0;
  A.charge=lerp(A.charge,charge,Math.min(1,dt*20));A.spot=lerp(A.spot,spotT,Math.min(1,dt*14));
+ // заряд: на замахе узоры наливаются белым, в миг выстрела горят полностью, потом гаснут
+ {let z=0;if(u.wind>0)z=ease(u.wind);if(A.shotT>=0)z=Math.max(z,1-ease(A.shotT/.45));A.zap=z>A.zap?z:lerp(A.zap,z,Math.min(1,dt*10))}
  A.rv+=(-40*(A.rot-rotT)-6*A.rv)*dt;A.rot+=A.rv*dt;A.ph+=dt*phs}
-function params(u,A,t){return{t,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV}}
+function params(u,A,t){return{t,zap:A.zap,hair:Math.abs(A.v)>20?1.6:1,amp:Math.abs(A.v)>20?1:.6,ph:A.ph,spot:A.spot,charge:A.charge,glow:A.glow,rot:A.rot,bob:HOV}}
 function render(o){g.save();g.translate(0,-o.bob);g.translate(CX,CY);g.rotate(o.rot);g.translate(-CX,-CY);drawEug(o);g.restore()}
 SPR.eugl=_sp.make({COL,K:.058,H:1320,init,step,params,render,setG,setLW,setTurn});
 

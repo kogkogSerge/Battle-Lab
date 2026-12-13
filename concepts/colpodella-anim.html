@@ -85,7 +85,7 @@ function drawVamp(o){const f=clamp(o.f,0,1.15),S=segsAt(Math.min(1,f)),t=o.t,T=T
  const r3=S[2][2],hb=S[2][1]+S[2][3]*.72,TL=lerp(300,200,fs)-Math.max(0,f-FMID)*200;
  for(let i=0;i<5;i++){const bx=(i-2)*r3*lerp(.22,.27,fs),P=[];
   for(let j=0;j<=8;j++){const u=j/8,w=(14+8*u)*Math.sin(u*TAU*.9-t*3.2*o.wig-i*1.1)*u;P.push([bx+(i-2)*u*18+w-o.trail*u*u*90,hb+TL*u+(Math.abs(i-2)===2?-18*u:0)])}
-  ribbon(P,u=>lerp(15,5,u));g.fillStyle=COL.body;g.fill();strokeNow()}
+  ribbon(P,u=>lerp(15,5,u));g.fillStyle=INK;g.fill()} // хвостики сплошь чёрные, без контура
  const P=outline(S,f<=FMID?lerp(150,30,fs):lerp(30,90,(f-FMID)/(1-FMID))); // худая — мягкие перешейки, сытая — складки между шарами
  // реснички как у Вольвокса: толстенькие сужающиеся ленты с S-изгибом, растут по нормали к краю — повторяют форму тела, бегут волной
  {const n=P.length;for(let i=1;i<n;i+=4){const b=P[i],a=P[(i+n-1)%n],d=P[(i+1)%n];if(b[1]>S[2][1]+S[2][3]*.5)continue;let tx=d[0]-a[0],ty=d[1]-a[1];const m=Math.hypot(tx,ty);tx/=m;ty/=m;let nx=ty,ny=-tx;
