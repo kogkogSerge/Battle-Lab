@@ -67,7 +67,7 @@ button.on1{background:#14112B;color:#fff}
 <script>
 // самообновление: телефон и ярлык на главном экране держат старую страницу в кэше до 10 минут и дольше.
 // При открытии и при возврате в приложение сверяемся с version.txt мимо кэша; если вышла новая версия — перезагружаемся на неё.
-const BUILD='1797204760';
+const BUILD='1797205631';
 (function(){let busy=0;function chk(){if(busy||location.protocol==='file:')return;busy=1;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();busy=0;
   if(v&&v!==BUILD&&/^[0-9]+$/.test(v)){const k='bl_upd_'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{busy=0})}
@@ -406,7 +406,7 @@ function impact(){} // эффект удара теперь рисует hit() �
 function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
  if(u.windT>0){u.windT-=dt;u.wind=1-u.windT/u.windD;if(u.windT<=0){u.wind=0;u.atkT=.3;const f=u.windFn;u.windFn=null;f&&f()}return}
  if(u.lunge){doLunge(u,dt);return}
- if(u.ret){const r=u.ret;moveTo(u,r.x,r.y,dt,u.k==='tryp'?200:Math.max(D.spd,40)*2.4);if(Math.hypot(u.x-r.x,u.y-r.y)<5||u.holdG){u.ret=null;u.holdG=null}return}
+ if(u.ret){const r=u.ret;moveTo(u,r.x,r.y,dt,u.k==='tryp'?200:r.vamp?D.spd*1.2:Math.max(D.spd,40)*2.4);if(r.vamp&&u.suckV&&alive(u.suckV))u.f=u.suckV.x>u.x?1:-1; /* отплывает спиной, глядя на жертву */if(Math.hypot(u.x-r.x,u.y-r.y)<5||u.holdG){u.ret=null;u.holdG=null}return}
  let tg=nearest(u,F);if(u.tg&&alive(u.tg)&&u.tg.team!==u.team&&d2(u,u.tg)<d2(u,tg)*1.6+40)tg=u.tg;u.tg=tg;
  const RR=REACH[u.k]||60,inR=v=>d2(u,v)<=RR,ready=onBeat(u);
  if(D.atk<=0&&D.spd<=0)return; // приманка
@@ -477,7 +477,9 @@ function AI(u,dt){const D=K[u.k],F=foesOf(u);if(!F.length)return;
     if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;const w=u.giveV;if(alive(w)){const h=Math.min(w.mhp-w.hp,u.juice*1.1);w.hp+=h;snd('heal',{x:w.x});fx('num',w.x,w.y-dims(w.k).h-6,{n:Math.round(h),heal:1,life:.9});for(let i=0;i<8;i++)fx('plus',w.x+R(-6,6),bodyY(w)+R(-6,6),{tx:w.x+R(-24,24),ty:bodyY(w)-dims(w.k).h*.5-R(25,70),life:R(.7,1.1)})}u.full=0;u.juice=0}
     if(u.suckT<=0){u.giveV=null;tire(u);u.rest=STEP}return}
    if(!u.gulped&&u.suckT<=u.suckD*.6){u.gulped=1;const rk=alive(v)?react(u,v):0;if(rk){let m=D.atk*1.7*rk;if(K[v.k].arm)m*=K[v.k].arm;v.hp-=m;v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;u.juice+=m;snd('suck',{x:v.x});u.hp=Math.min(u.mhp,u.hp+m*.4);u.gulpT=.3;fx('plus',u.x,bodyY(u)-8,{tx:u.x+R(-8,8),ty:bodyY(u)-dims(u.k).h*.5-55,life:.9});bleed(v,u,m);fx('imp',v.x-(Math.sign(v.x-u.x)||1)*RV(v.k)*.55,bodyY(v)-dims(v.k).h*.1,{ak:'vamp',team:u.team,f:1,tx:u.x+u.f*RV(u.k),ty:u.y-dims(u.k).h*.8,life:.6,sd:0});fx('num',v.x,v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});u.full=Math.min(3,u.full+1)}}
-   if(u.suckT<=0){tire(u);u.rest=STEP}return}
+   if(u.suckT<=0){tire(u);u.rest=STEP;
+    // укусила — отплывает назад от жертвы, не висит над ней; потом снова подлетает
+    if(alive(v)){const a0=Math.atan2(u.y-v.y,u.x-v.x)+R(-.6,.6),d=R(85,120);u.ret={x:cl(u.x+Math.cos(a0)*d,-DR*.7,DR*.7),y:cl(u.y+Math.sin(a0)*d*.7,-DR*.55,DR*.55),vamp:1}}}return}
   if(u.giveT>0){u.giveT-=dt;const w=u.giveTo&&alive(u.giveTo)?u.giveTo:u,k=Math.min(u.juice,u.juice*dt/1.15+.01);if(u.giveT<1.5&&u.giveT>.35){w.hp=Math.min(w.mhp,w.hp+k*1.1);u.juice-=k;u.plT=(u.plT||0)-dt;if(u.plT<=0){u.plT=.1;const self=w===u;fx('plus',u.x+R(-5,5),bodyY(u)+R(-6,6),{tx:self?u.x+R(-12,12):w.x+R(-10,10),ty:self?bodyY(u)-34:bodyY(w)+R(-10,10),life:.5})}}if(u.giveT<=0){u.full=0;u.juice=0;u.home2=null}return}
   const sp=1-.27*u.full; // раздулась — тяжёлая и медленная
   if(u.full>=3){// раздулась — летит к самому раненому своему и колет его хоботком
