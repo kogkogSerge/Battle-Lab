@@ -65,6 +65,14 @@ function critter(t){const b=bus(R(-.8,.8),.9,mus),k=Math.random();
  else buzz(b,t,R(75,100),R(22,30),.3,.06,500)}
 function doStep(t){const n=M.n++,s=n%16,F=M.st==='fight';
  if(n%32===0||!M.pat){if(M.pat)M.ch=(M.ch+pick([1,1,1,2,3]))%4;setChord(M.ch,t)}
+ if(window.EVO && s===0){
+   const b=bus(n%32?-.35:.35,.48,mus)
+   const f=mf(F?38:45)
+   tone(b,t,'sine',f,f*.97,3.8,.16,.5)
+   tone(b,t,'sine',f*1.013,f*1.025,3.3,.09,.65)
+   noise(b,t,'bandpass',380,95,5,2.7,.068,.62)
+   cry(b,t+1.4,f*3,f*1.51,.92,.032)
+ }
  if(F){if(s%8===0)heart(t,1);else if(s%8===4)heart(t,.5);if(s%2&&Math.random()<.45)noise(bus(s%4===1?-.4:.4,.1,mus),t,'highpass',6500,0,.7,.03,R(.02,.05))}
  const m=M.pat[s];if(m&&(F||Math.random()<.6))mallet(t+R(0,.012),m+(Math.random()<.12?12:0),F?.24:.2,R(-.5,.5));
  if(n%32===8&&Math.random()<(F?.5:.8)){const P=M.pool,i=1+(Math.random()*(P.length-2)|0);flute(t,P[i]+12,R(1.6,2.4),.085);if(Math.random()<.6)flute(t+STEP*10,P[cl(i+pick([-1,1]),0,P.length-1)]+12,1.8,.07)}
@@ -72,8 +80,30 @@ function doStep(t){const n=M.n++,s=n%16,F=M.st==='fight';
 
 // ---------- эффекты ----------
 const PENT=[62,65,67,69,72,74,77,79,81,84,86]; // ре минор, пентатоника — в неё попадают все «звонкие» эффекты
-const VOICE={volvox:480,slime:400,didi:360,param:700,phage:1100,radio:900,tryp:800,eugl:1000,vamp:1300}; // у кого какой голос: крупные — ниже
+const VOICE={volvox:480,slime:400,holo:360,param:700,phage:1100,radio:900,tryp:800,eugl:1000,vamp:1300}; // у кого какой голос: крупные — ниже
 const FX={
+ pebble(t,o,p){
+  const b=bus(p,.24)
+  tone(b,t,'sine',235,110,.095,.48)
+  noise(b,t,'bandpass',1180,620,2,.032,.24)
+  bell(b,t+.004,74,.045,.095)
+ },
+ crystal(t,o,p){
+  const b=bus(p,.38)
+  for(const [i,n] of [74,81,86].entries())bell(b,t+i*.035,n,.08,.23)
+ },
+ pluck(t,o,p){
+  const b=bus(p,.18)
+  cry(b,t,280,95,.14,.12)
+  bub(b,t+.04,210,.17,.1)
+ },
+ splice(t,o,p){
+  const b=bus(p,.45)
+  noise(b,t,'bandpass',380,1400,4,.28,.45,.04)
+  cry(b,t+.06,240,125,.36,.13)
+  bub(b,t+.17,380,.16,.11)
+  bell(b,t+.29,74,.11,.52)
+ },
  // попадание: мокрый шлепок, сверху — почерк того, кто ударил
  hit(t,o,p){const k=cl(.4+(o.m||8)/45,.4,1.1),b=bus(p,.15),d=R(.85,1.2);
   noise(b,t,'bandpass',380*d,1500*d,3,.035,2.4*k);noise(b,t+.03,'bandpass',1400*d,240*d,2.5,.1,2*k);tone(b,t,'sine',180*d,70,.11,.4*k);tone(b,t,'sine',420*d,190,.07,.3*k);
@@ -106,7 +136,7 @@ const FX={
  bounce(t,o,p){const b=bus(p,.1),d=R(.85,1.15);tone(b,t,'sine',150*d,80*d,.06,.35);noise(b,t,'lowpass',500*d,200,.7,.04,.35)}, // скок дочки — глухой мягкий шлепок, высота случайная, без нот
  kidPop(t,o,p){const b=bus(p,.2);noise(b,t,'bandpass',1200,500,1,.08,.45);for(let i=0;i<2;i++)bub(b,t+R(0,.08),R(350,600),.1)},
  leap(t,o,p){const b=bus(p,.3);tone(b,t,'sine',420,1500,.22,.2,.01);noise(b,t,'bandpass',800,2600,2,.2,.5,.03)},
- // Дидиниум: надувается, плевок, взрыв
+ // Голотурия: надувается, плевок, взрыв
  aim(t,o,p){noise(bus(p,.2),t,'bandpass',300,950,2,.1,.7,.6)},
  lob(t,o,p){const b=bus(p,.25);tone(b,t,'sine',260,95,.13,.5);noise(b,t,'lowpass',900,300,.7,.06,.3);tone(b,t+.05,'sine',900,480,.65,.04,.05)},
  boom(t,o,p){const b=bus(p,.35);tone(b,t,'sine',100,36,.55,.9);noise(b,t,'lowpass',1800,150,.7,.4,.7);noise(b,t,'bandpass',2500,1200,.8,.3,.5,.02);for(let i=0;i<4;i++)bub(b,t+R(.1,.4),R(250,800),.12)},
