@@ -67,7 +67,7 @@ button.on1{background:#14112B;color:#fff}
 <script>
 // самообновление: телефон и ярлык на главном экране держат старую страницу в кэше до 10 минут и дольше.
 // При открытии и при возврате в приложение сверяемся с version.txt мимо кэша; если вышла новая версия — перезагружаемся на неё.
-const BUILD='1797205631';
+const BUILD='1797206665';
 (function(){let busy=0;function chk(){if(busy||location.protocol==='file:')return;busy=1;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();busy=0;
   if(v&&v!==BUILD&&/^[0-9]+$/.test(v)){const k='bl_upd_'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{busy=0})}
@@ -134,7 +134,7 @@ function mk(k,team,x,y){const D=K[k];const u={id:nid++,k,team,x,y,hp:D.hp,mhp:D.
 // ===== рисование =====
 // бойцы — спрайты из sprites.js: рисунок со страниц concepts/*-anim.html, движение — от состояния бойца в бою
 const LWS=.6;
-const VSC=1.64; // масштаб рисунков бойцов на поле: крупнее, чтобы читались // толщина обводки бойцов на экране, px — одна на всех
+const VSC0=1.64;let VSC=VSC0; // в бою 4×4 бойцы на 10 % мельче, в 1×1 — как есть (ставится в prep) // масштаб рисунков бойцов на поле: крупнее, чтобы читались // толщина обводки бойцов на экране, px — одна на всех
 const op=u=>u.atkT>0?Math.sin(cl(1-u.atkT/.3,0,1)*Math.PI):0; // выпад вперёд при ударе
 
 // ===== чаша =====
@@ -328,12 +328,12 @@ function onBeat(u){if(!S.newStep||S.t<OPEN||u.tired>0||u.prepT>0)return false;co
 const GAP=12,ez=t=>t*t*(3-2*t);
 // размеры рисунка бойца в единицах поля: полуширина и высота — меряем по самому рисунку один раз
 const DIM={};
-function dims(k){if(DIM[k])return DIM[k];const sp=SPR[k];let hw=K[k].r*1.6,h=K[k].r*3.5;
+function dims(k){const key=k+'@'+VSC;if(DIM[key])return DIM[key];const sp=SPR[k];let hw=K[k].r*1.6,h=K[k].r*3.5;
  if(sp)try{const B=document.createElement('canvas');B.width=B.height=400;const b=B.getContext('2d',{willReadFrequently:true}),s0=300/(sp.H*sp.K);b.translate(200,370);b.scale(s0,s0);
   sp.draw(b,{k,team:0,f:1,x:0,y:0,dist:0,hp:1,mhp:1,kids:2,atkT:0,hurtT:0,cd1:0,cd2:0,lastHit:0},0,2/s0);
   const d=b.getImageData(0,0,400,400).data;let x0=400,y0=400,x1=-1;for(let y=0;y<400;y++)for(let x=0;x<400;x++)if(d[(y*400+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y}
   if(x1>0){hw=(x1-x0)/2/s0*VSC*.85;h=(370-y0)/s0*VSC}}catch(e){}
- return DIM[k]={hw,h}}
+ return DIM[key]={hw,h}}
 const RV=k=>dims(k).hw;
 // расстановка без наложений: рядом стоящие не касаются, а кто дальше (выше на экране) — встаёт так,
 // чтобы передний закрывал ему только низ. Враги дополнительно держат небольшой зазор GAP.
@@ -509,7 +509,7 @@ const BACK=k=>K[k].rng>=100||K[k].spd===0; // стрелки и неподвиж
 // бойцы обеих команд встают вперемешку в случайных местах чаши, не ближе 62 друг к другу
 function placeTeam(keys,team){for(const k of keys){let x=0,y=0,ok=false;for(let t=0;t<200&&!ok;t++){x=R(-DR*.7,DR*.7);y=R(-DR*.28,DR*.7);const m=t<120?62:44;ok=S.units.every(v=>Math.hypot(v.x-x,(v.y-y)*1.3)>=m)}
  const u=mk(k,team,x,y);u.f=x>0?-1:1}}
-function prep(){S.waves=[];S.later=[];S.blood=[];S.tb0=S.tb1=null;S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;if(window.SND)SND.state('prep');document.getElementById('over').hidden=true;
+function prep(){VSC=S.duel?VSC0:VSC0*.9;S.waves=[];S.later=[];S.blood=[];S.tb0=S.tb1=null;S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;if(window.SND)SND.state('prep');document.getElementById('over').hidden=true;
  S.pick=S.pick.filter(k=>ROST.includes(k));if(!S.pick.length)S.pick=['phage','param','volvox','eugl'];
  if(S.duel){S.pick=S.pick.slice(0,1);if(!ROST.includes(S.foe))S.foe=ROST.find(k=>k!==S.pick[0]);S.enemy=[S.foe]} // бой 1×1: один свой и один враг, враг остаётся тем же, пока его не сменишь
  else S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
