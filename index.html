@@ -67,7 +67,7 @@ button.on1{background:#14112B;color:#fff}
 <script>
 // самообновление: телефон и ярлык на главном экране держат старую страницу в кэше до 10 минут и дольше.
 // При открытии и при возврате в приложение сверяемся с version.txt мимо кэша; если вышла новая версия — перезагружаемся на неё.
-const BUILD='1797206665';
+const BUILD='1797206947';
 (function(){let busy=0;function chk(){if(busy||location.protocol==='file:')return;busy=1;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();busy=0;
   if(v&&v!==BUILD&&/^[0-9]+$/.test(v)){const k='bl_upd_'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{busy=0})}
@@ -204,7 +204,7 @@ function bleed(v,a,m){const B=S.blood=S.blood||[],n=Math.min(16,6+Math.round(m/4
  if(B.length>700)B.splice(0,B.length-700)}
 // взрыв частиц: разлетаются во все стороны, падают на дно и остаются каплями
 function burst(x,y,z,cols,n){const B=S.blood=S.blood||[];for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,130);B.push({x,y,z:z+R(0,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:R(40,170),c:cols[i%cols.length],r:R(1.6,3.6),t:0})}fx('flash',x,y-z,{life:.22})}
-function hit(a,v,dmg,melee){if(!alive(v))return;const rk=react(a,v);if(!rk)return;let m=dmg*1.7*rk;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;v.hp-=m;snd('hit',{x:v.x,m,ak:a?(K[a.k].mini?'mini':a.k):''});v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
+function hit(a,v,dmg,melee){if(!alive(v))return;const rk=react(a,v);if(!rk)return;let m=dmg*1.7*rk;if(K[v.k].arm)m*=K[v.k].arm;if(v.con>0)m*=.4;if(window.CARDS)m=CARDS.mod(a,v,m);v.hp-=m;snd('hit',{x:v.x,m,ak:a?(K[a.k].mini?'mini':a.k):''});v.hitT=.3;v.white=.2;v.whiteC='#fff';v.lastHit=0;{const sg=a?Math.sign(v.x-a.x)||1:1,vy=a&&Math.abs(a.y-v.y)>Math.abs(a.x-v.x)?Math.sign(a.y-v.y)*dims(v.k).h*.25:0;fx('imp',v.x-(vy?0:sg*RV(v.k)*.4),bodyY(v)+vy,{ak:a?a.k:'',ml:melee?1:0,vc:v.c.a,team:a?a.team:0,f:sg,gx:v.x,gy:v.y,life:.5,sd:Math.random()*6})}fx('num',v.x+R(-6,6),v.y-dims(v.k).h-6,{n:Math.round(m),life:.8});bleed(v,a,m);
  if(melee&&a&&alive(a)){
   if(v.k==='radio'){const r=m*.3;a.hp-=r;snd('hit',{x:a.x,m:r,ak:'radio',key:'r'});a.hitT=.3;fx('imp',a.x+Math.sign(v.x-a.x)*RV(a.k)*.4,bodyY(a),{ak:'radio',team:v.team,f:1,life:.5,sd:1});fx('num',a.x,a.y-dims(a.k).h-6,{n:Math.round(r),life:.8});bleed(a,v,r)} // укололся об ежа
   if(v.k==='param'&&v.cd2<=0){v.cd2=3;const dx=a.x-v.x,dy=a.y-v.y,l=Math.hypot(dx,dy)||1;push(a,dx/l*42,dy/l*42);a.stun=Math.max(a.stun||0,.6);a.hp-=6;a.hitT=.3;fx('spray',v.x,bodyY(v),{a:Math.atan2(dy,dx),team:v.team,life:.45});fx('num',a.x,a.y-dims(a.k).h-6,{n:6,life:.8})}}
@@ -228,7 +228,7 @@ function death(u){u.alive=0;snd('death',{x:u.x,k:u.k,mini:K[u.k].mini?1:0});
  if(u.k==='diatom')for(let i=0;i<8;i++){const a=i/8*TAU;S.proj.push({k:'shard',x:u.x,y:u.y-30,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:8,team:u.team,life:.4})}
  if(u.dig){const v=u.dig;v.inside=null;v.x=u.x;v.y=u.y;u.dig=null}}
 
-function tick(dt){S.t+=dt;{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S.step=st;if(S.newStep&&window.SND)SND.step()}const U=S.units;
+function tick(dt){S.t+=dt;if(window.CARDS)CARDS.tick(dt);{const st=Math.floor(S.t/STEP);S.newStep=st!==S.step;S.step=st;if(S.newStep&&window.SND)SND.step()}const U=S.units;
  for(const u of U){if(!u.alive)continue;for(const f of['acd','cd1','cd2','hitT','guard','gulpT','hop','white','atkT','hurtT','stun','con','vort','born','rest','blockT','rec','flee','tired'])if(u[f]>0)u[f]-=dt;u.lastHit+=dt;{const bz=atking(u);if(bz&&!u.wasBz){u.turnV=u.tg;u.turnT=S.t;if(u.tg&&u.tg.turnV===u)u.tg.turnV=null}u.wasBz=bz} /* начал удар — ход переходит к сопернику */ if(u.inside)continue;
   if(u.inf>0){u.inf-=dt;u.hp-=4*dt}
   // жилы слизевика: чужих тормозят, своих лечат
@@ -512,10 +512,10 @@ function placeTeam(keys,team){for(const k of keys){let x=0,y=0,ok=false;for(let 
 function prep(){VSC=S.duel?VSC0:VSC0*.9;S.waves=[];S.later=[];S.blood=[];S.tb0=S.tb1=null;S.units=[];S.proj=[];S.fx=[];S.veins=[];S.st='prep';S.res=null;if(window.SND)SND.state('prep');document.getElementById('over').hidden=true;
  S.pick=S.pick.filter(k=>ROST.includes(k));if(!S.pick.length)S.pick=['phage','param','volvox','eugl'];
  if(S.duel){S.pick=S.pick.slice(0,1);if(!ROST.includes(S.foe))S.foe=ROST.find(k=>k!==S.pick[0]);S.enemy=[S.foe]} // бой 1×1: один свой и один враг, враг остаётся тем же, пока его не сменишь
- else S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);ui()}
+ else S.enemy=ROST.slice().sort(()=>Math.random()-.5).slice(0,4);placeTeam(S.pick,0);placeTeam(S.enemy,1);if(window.CARDS)CARDS.reset();ui()}
 function fight(){if(S.st!=='prep'||!S.pick.length)return;S.st='fight';S.t=0;if(window.SND)SND.state('fight');for(const u of S.units){u.acd=Math.max(u.acd||0,OPEN);u.cd1=Math.max(u.cd1||0,OPEN)} // первые секунды только сходятся
- closeCard();ui()}
-function endFight(win){if(S.st!=='fight')return;S.st='end';S.res=win;if(window.SND)SND.state('end',win);if(win)S.wins++;else S.loss++;ui()} /* сцена не замирает: выжившие стоят в покое, итог — надписью над полем */
+ closeCard();if(window.CARDS)CARDS.reset();ui()}
+function endFight(win){if(S.st!=='fight')return;S.st='end';S.res=win;if(window.SND)SND.state('end',win);if(win)S.wins++;else S.loss++;if(window.CARDS)CARDS.render();ui()} /* сцена не замирает: выжившие стоят в покое, итог — надписью над полем */
 function togglePick(k){if(S.st!=='prep')return;if(S.duel){S.pick=[k];S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);snd('ui',{on:1});ui();return}const i=S.pick.indexOf(k);if(i>=0){if(S.pick.length>1)S.pick.splice(i,1)}else if(S.pick.length<4)S.pick.push(k);else{S.pick.shift();S.pick.push(k)}S.units=S.units.filter(u=>u.team===1);placeTeam(S.pick,0);snd('ui',{on:S.pick.includes(k)});ui()}
 
 // ===== интерфейс =====
@@ -548,7 +548,7 @@ function ui(){for(const d of document.querySelectorAll('.rc')){const on=S.pick.i
  const b=document.getElementById('bGo');b.textContent=S.st==='prep'?'в бой':S.st==='fight'?'идёт бой':'ещё бой';b.disabled=S.st==='fight';
  document.getElementById('score').textContent='Battle Lab · побед '+S.wins+' · поражений '+S.loss;
  {const b1=document.getElementById('b1'),bf=document.getElementById('bFoe');b1.classList.toggle('on1',!!S.duel);b1.disabled=S.st==='fight';bf.hidden=!S.duel;bf.disabled=S.st==='fight';if(S.duel)bf.textContent=K[S.foe].n+' ▸'}
- document.getElementById('hudT').innerHTML=S.st==='prep'?(S.duel?'<b>Бой 1×1: выбери своего внизу</b><br>врага меняет розовая кнопка':'<b>Выбери до 4 бойцов внизу и жми «в бой»</b><br>кнопка «i» на карточке — что он умеет'):S.st==='fight'?'<b>Бой</b> · твоих '+S.units.filter(u=>alive(u)&&!u.team).length+' · чужих '+S.units.filter(u=>alive(u)&&u.team).length:(S.res?'<b style="font-size:1.25em;color:#1E7BD6">Победа!</b>':'<b style="font-size:1.25em;color:#C2186A">Поражение</b>')+' · '+(S.duel?'«ещё бой» — тот же враг':'«ещё бой» — новые враги')}
+ document.getElementById('hudT').innerHTML=S.st==='prep'?(S.duel?'<b>Бой 1×1: выбери своего внизу</b><br>врага меняет розовая кнопка':'<b>Выбери до 4 бойцов внизу и жми «в бой»</b><br>кнопка «i» на карточке — что он умеет'):S.st==='fight'?(window.CARDS&&CARDS.hint())||'<b>Бой</b> · твоих '+S.units.filter(u=>alive(u)&&!u.team).length+' · чужих '+S.units.filter(u=>alive(u)&&u.team).length:(S.res?'<b style="font-size:1.25em;color:#1E7BD6">Победа!</b>':'<b style="font-size:1.25em;color:#C2186A">Поражение</b>')+' · '+(S.duel?'«ещё бой» — тот же враг':'«ещё бой» — новые враги')}
 function showCard(k){snd('tap');const D=K[k];document.getElementById('cIn').innerHTML=`<h3>${IC[k]?'<span class="bdg big">'+icon(k,18)+'</span> ':''}${D.n}${D.t?' «'+D.t+'»':''}</h3><div class="role">сил ${D.hp} · удар ${D.atk}${D.rng>50?' издалека':''} · скорость ${D.spd||'стоит на месте'}</div>${D.d.map(s=>'<p>'+s+'</p>').join('')}`;document.getElementById('card').style.display='block'}
 function closeCard(){document.getElementById('card').style.display='none'}
 document.getElementById('cX').onclick=closeCard;
@@ -560,7 +560,7 @@ document.getElementById('bFoe').onclick=()=>{if(S.st==='fight')return;S.foe=ROST
 document.getElementById('bGo').onclick=()=>{if(S.st==='prep')fight();else if(S.st==='end')prep()};
 document.getElementById('bSp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?3:1;document.getElementById('bSp').textContent='▶ ×'+S.spd;snd('tick')};
 {const b=document.getElementById('bSnd'),up=()=>{b.classList.toggle('mut',!!(window.SND&&SND.muted))};b.onclick=()=>{if(window.SND){SND.mute(!SND.muted);up();snd('tap')}};up()}
-cv.addEventListener('pointerup',e=>{const s=LAY.R/DR,x=(e.clientX-LAY.x)/s,y=(e.clientY-LAY.y)/s;let b=null,bd=1e9;for(const u of S.units){if(!alive(u))continue;const d=Math.hypot(u.x-x,(u.y-K[u.k].r*1.2)-y);if(d<K[u.k].r*1.8&&d<bd){bd=d;b=u}}if(b)showCard(b.k);else closeCard()});
+cv.addEventListener('pointerup',e=>{if(window.CARDS&&CARDS.tapField(e.clientX,e.clientY))return;const s=LAY.R/DR,x=(e.clientX-LAY.x)/s,y=(e.clientY-LAY.y)/s;let b=null,bd=1e9;for(const u of S.units){if(!alive(u))continue;const d=Math.hypot(u.x-x,(u.y-K[u.k].r*1.2)-y);if(d<K[u.k].r*1.8&&d<bd){bd=d;b=u}}if(b)showCard(b.k);else closeCard()});
 
 // ===== кадр =====
 // гипертрофированные, как в мультфильме, движения тела вокруг ног — у каждого бойца своё
@@ -707,14 +707,15 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.SN
  S.at+=dt*(S.st==='fight'?S.spd:1);const t=S.at;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#C5DEF7';g.fillRect(0,0,W,H);
  // сетка стола
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();for(let x=12;x<W;x+=28){g.moveTo(x,0);g.lineTo(x,H)}for(let y=12;y<H;y+=28){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
- drawDish();for(const u of S.units)if(u.alive&&!u.inside)drawShadow(u); /* тени — самым нижним слоем: под каплями крови и под бойцами */ g.save();g.translate(LAY.x,LAY.y);g.scale(LAY.R/DR,LAY.R/DR);drawVeins();drawSplats();if(S.waves)for(const w of S.waves){const q=cl(w.t/w.life,0,1),r=w.r0+(w.maxR-w.r0)*ez(q);if(w.big){g.globalAlpha=.35*(1-q);g.fillStyle='#fff';g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.fill();g.globalAlpha=1;const q2=cl((w.t-.1)/w.life,0,1),r2=w.r0+(w.maxR-w.r0)*ez(q2)*.8;if(q2>0){g.strokeStyle='#fff';g.lineWidth=4*(1-q2)+.5;g.beginPath();g.ellipse(w.x,w.y,r2,r2/1.5,0,0,TAU);g.stroke()}}g.strokeStyle='#fff';g.lineWidth=(w.big?10:5)*(1-q)+.6;g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.stroke()}g.restore();
+ drawDish();for(const u of S.units)if(u.alive&&!u.inside)drawShadow(u); /* тени — самым нижним слоем: под каплями крови и под бойцами */ g.save();g.translate(LAY.x,LAY.y);g.scale(LAY.R/DR,LAY.R/DR);drawVeins();drawSplats();if(window.CARDS)CARDS.drawFloor();if(S.waves)for(const w of S.waves){const q=cl(w.t/w.life,0,1),r=w.r0+(w.maxR-w.r0)*ez(q);if(w.big){g.globalAlpha=.35*(1-q);g.fillStyle='#fff';g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.fill();g.globalAlpha=1;const q2=cl((w.t-.1)/w.life,0,1),r2=w.r0+(w.maxR-w.r0)*ez(q2)*.8;if(q2>0){g.strokeStyle='#fff';g.lineWidth=4*(1-q2)+.5;g.beginPath();g.ellipse(w.x,w.y,r2,r2/1.5,0,0,TAU);g.stroke()}}g.strokeStyle='#fff';g.lineWidth=(w.big?10:5)*(1-q)+.6;g.beginPath();g.ellipse(w.x,w.y,r,r/1.5,0,0,TAU);g.stroke()}g.restore();
  // бойцы и грибки — по глубине: кто ниже на экране, тот впереди
  // кто бьёт — рисуется поверх того, кого бьёт (пока идёт удар и они рядом)
  const dk=u=>DK(u);
- const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).map(o=>[dk(o),o]).sort((a,b)=>Math.abs(a[0]-b[0])<8&&a[1].dkI!=null&&b[1].dkI!=null?a[1].dkI-b[1].dkI:a[0]-b[0]).map(q=>q[1]);L.forEach((o,i)=>o.dkI=i); /* почти на одной линии — держим прежний порядок, чтобы не мигали */for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();drawTeamBar();
+ const L=S.units.filter(u=>u.alive&&!u.inside).concat(S.fx.filter(f=>f.k==='sprout')).map(o=>[dk(o),o]).sort((a,b)=>Math.abs(a[0]-b[0])<8&&a[1].dkI!=null&&b[1].dkI!=null?a[1].dkI-b[1].dkI:a[0]-b[0]).map(q=>q[1]);L.forEach((o,i)=>o.dkI=i); /* почти на одной линии — держим прежний порядок, чтобы не мигали */for(const o of L)if(o.mhp)drawUnit(o,t);else drawSprout(o,t);drawFx(t);drawBlood();if(window.CARDS)CARDS.drawTop();drawTeamBar();
  if(S.st==='fight'&&Math.floor(now/250)!==S._hu){S._hu=Math.floor(now/250);ui()}
  requestAnimationFrame(frame)}
 addEventListener('resize',layout);buildRoster();layout();prep();requestAnimationFrame(frame);
 </script>
+<script src="cards.js?v=2"></script>
 </body>
 </html>
