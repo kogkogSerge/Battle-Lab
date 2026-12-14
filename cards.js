@@ -4,6 +4,8 @@
 // Подключение к index.html: CARDS.reset() в prep/fight, CARDS.tick(dt) в tick, CARDS.mod() в hit,
 // CARDS.drawFloor()/CARDS.drawTop() в кадре, CARDS.tapField() в касании поля, CARDS.hint() в сообщении.
 (()=>{
+// Старый ярлык может загрузить новые карты до обновления страницы.
+const EVO=window.EVO ?? null;
 const EMAX=10,ERATE=1/2.2,E0=3; // энергия: максимум, сколько в секунду боя, сколько на старте
 const IC={
  rage:'<path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-9Z"/>',
